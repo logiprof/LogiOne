@@ -16,7 +16,9 @@ if (!defined('ABSPATH')) {
  *   les tables historiques (wp_gne_*, wp_gca_*), donc toutes les données existantes, sans copie.
  * - Les autres enseignants reçoivent des tables wp_gne_t{ID}_*, wp_gca_t{ID}_*, créées
  *   automatiquement à leur première utilisation.
- * - Seuls les administrateurs peuvent afficher l'espace d'un autre enseignant (sélecteur).
+ * - LogiOne 1.56.3 : AUCUN compte ne peut afficher ni modifier l'espace d'un autre enseignant, administrateur
+ *   compris (le rôle des enseignants a parfois « manage_options » : l'ancien sélecteur leur ouvrait les données
+ *   des collègues). Le sélecteur est supprimé ; un ancien choix enregistré est ignoré et effacé.
  * - LogiExam reste organisé par auteur (chaque évaluation appartient à son créateur) ; ses
  *   résultats sont publiés dans l'espace LogiNotes de l'auteur de l'évaluation.
  */
@@ -113,12 +115,10 @@ final class LogiPilot_Spaces
         if ($user_id <= 0) {
             return self::principal();
         }
+        // 1.56.3 : chacun travaille uniquement dans son propre espace (plus de consultation de l'espace d'un collègue).
         $space = $user_id;
-        if (self::is_admin_user($user_id)) {
-            $view = (int) get_user_meta($user_id, self::META_VIEW, true);
-            if ($view > 0 && self::exists($view)) {
-                $space = $view;
-            }
+        if (get_user_meta($user_id, self::META_VIEW, true)) {
+            delete_user_meta($user_id, self::META_VIEW);
         }
         self::$resolved = $space;
         if (self::may_use_modules($space)) {
@@ -417,6 +417,8 @@ final class LogiPilot_Spaces
         if (!is_user_logged_in()) {
             return '';
         }
+        // 1.56.3 : plus de sélecteur « Données affichées » : chacun ne voit que ses propres données.
+        return '';
         $current = self::current();
         $me = get_current_user_id();
         if (!self::is_admin_user()) {
@@ -441,6 +443,10 @@ final class LogiPilot_Spaces
 
     public static function handle_set_space(): void
     {
+        // 1.56.3 : consulter l'espace d'un autre enseignant n'est plus possible, pour personne.
+        delete_user_meta(get_current_user_id(), self::META_VIEW);
+        LogiPilot_Log::add('space_view_refused', 'space', absint($_POST['space'] ?? 0));
+        wp_die('Les données de chaque enseignant sont privées : il n’est pas possible d’afficher l’espace d’un autre enseignant.', 'Accès refusé', array('response' => 403));
         check_admin_referer('logipilot_set_space');
         $me = get_current_user_id();
         $space = absint($_POST['space'] ?? 0);
@@ -487,10 +493,16 @@ final class LogiPilot_Spaces
         );
     }
 
+    /** 1.56.3 : l'écran « Espaces enseignants » est réservé au propriétaire des données d'origine. */
+    public static function can_manage_spaces(): bool
+    {
+        return is_user_logged_in() && self::principal() > 0 && get_current_user_id() === self::principal();
+    }
+
     public static function render_page(): void
     {
-        if (!self::is_admin_user()) {
-            wp_die('Accès réservé aux administrateurs.', 403);
+        if (!self::can_manage_spaces()) {
+            wp_die('Accès réservé au propriétaire des données d’origine de LogiOne.', 403);
         }
         global $wpdb;
 
@@ -507,7 +519,7 @@ final class LogiPilot_Spaces
             echo '<div class="notice notice-' . (in_array($notice, array('refused', 'missing', 'master_only'), true) ? 'error' : 'success') . '"><p>' . esc_html($messages[$notice]) . '</p></div>';
         }
         echo '<p>Dans LogiNotes et LogiClass, <strong>chaque enseignant a ses propres données</strong> : ses classes, ses élèves, ses évaluations, ses notes, ses réglages et ses fichiers. Un enseignant ne voit jamais les données d’un collègue et ne peut pas les modifier. Dans LogiNotes, si deux enseignants suivent la même classe, chacun a sa propre copie. <strong>Dans LogiClass, une classe n’a qu’un maître de classe</strong> : lui seul la voit, la modifie et lance les actions ; un autre enseignant ne peut ni la créer ni l’importer chez lui.</p>';
-        echo '<p>Dans LogiExam, chaque évaluation appartient à celui qui l’a créée ; ses résultats sont publiés dans le LogiNotes de cet enseignant. Seuls les administrateurs peuvent afficher l’espace d’un autre enseignant, avec le sélecteur « Données affichées » en haut de LogiNotes et de LogiClass.</p>';
+        echo '<p>Dans LogiExam, chaque évaluation appartient à celui qui l’a créée ; ses résultats sont publiés dans le LogiNotes de cet enseignant. Personne, administrateur compris, ne peut afficher ni modifier l’espace d’un autre enseignant.</p>';
 
         echo '<h2>Espaces existants</h2><table class="widefat striped"><thead><tr><th>Enseignant</th><th>LogiNotes : classes · élèves · évaluations</th><th>LogiClass : classes · élèves</th></tr></thead><tbody>';
         foreach (self::all() as $space) {
@@ -564,8 +576,8 @@ final class LogiPilot_Spaces
 
     public static function handle_spaces_action(): void
     {
-        if (!self::is_admin_user()) {
-            wp_die('Accès réservé aux administrateurs.', 'Accès refusé', array('response' => 403));
+        if (!self::can_manage_spaces()) {
+            wp_die('Accès réservé au propriétaire des données d’origine de LogiOne.', 'Accès refusé', array('response' => 403));
         }
         check_admin_referer('logipilot_spaces');
         $op = sanitize_key(wp_unslash($_POST['op'] ?? ''));

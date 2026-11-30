@@ -25,13 +25,17 @@ class LogiProjet_Access {
 		return $user_id ? user_can( $user_id, 'manage_options' ) : current_user_can( 'manage_options' );
 	}
 
-	/** Un enseignant gère ses travaux ; un administrateur les gère tous. */
+	/**
+	 * Un enseignant gère uniquement ses propres travaux. LogiOne 1.56.3 : plus d'exception pour les
+	 * administrateurs (le rôle des enseignants a parfois « manage_options ») ; les travaux, dépôts, notes et
+	 * retours d'un collègue ne sont ni visibles ni modifiables.
+	 */
 	public static function can_manage_travail( $travail, $user_id = 0 ) {
 		$user_id = $user_id ? $user_id : get_current_user_id();
-		if ( ! $travail || ! self::is_teacher( $user_id ) ) {
+		if ( ! $travail || ! $user_id || ! self::is_teacher( $user_id ) ) {
 			return false;
 		}
-		return self::is_admin( $user_id ) || (int) $travail['author_id'] === (int) $user_id;
+		return (int) $travail['author_id'] === (int) $user_id;
 	}
 
 	public static function is_member( $depot, $user_id = 0 ) {

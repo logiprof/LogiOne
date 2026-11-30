@@ -36,7 +36,9 @@ final class LogiPilot_Admin
         add_menu_page('LogiOne', 'LogiOne', 'lp_access', 'logione', array(__CLASS__, 'render_dashboard'), self::menu_icon(), 2);
         add_submenu_page('logione', 'Tableau de bord', 'Tableau de bord', 'lp_access', 'logione', array(__CLASS__, 'render_dashboard'));
         add_submenu_page('logione', 'Permissions', 'Permissions', 'lp_admin_permissions', 'logione-permissions', array('LogiPilot_Permissions', 'render_page'));
-        add_submenu_page('logione', 'Espaces enseignants', 'Espaces enseignants', 'manage_options', 'logione-spaces', array('LogiPilot_Spaces', 'render_page'));
+        if (LogiPilot_Spaces::can_manage_spaces()) { // 1.56.3 : propriétaire des données d'origine seulement
+            add_submenu_page('logione', 'Espaces enseignants', 'Espaces enseignants', 'manage_options', 'logione-spaces', array('LogiPilot_Spaces', 'render_page'));
+        }
         add_submenu_page('logione', 'Correspondances', 'Correspondances', 'lp_integration_link', 'logione-links', array('LogiPilot_Links', 'render_links_page'));
         add_submenu_page('logione', 'Synchronisation', 'Synchronisation', 'lp_integration_sync', 'logione-sync', array(__CLASS__, 'render_sync'));
         add_submenu_page('logione', 'Modules', 'Modules', 'lp_admin_modules', 'logione-modules', array(__CLASS__, 'render_modules'));

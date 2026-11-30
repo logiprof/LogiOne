@@ -305,7 +305,7 @@ class LogiProjet_Rest {
 			'id'          => $u->ID,
 			'first_name'  => $u->first_name ? $u->first_name : $u->display_name,
 			'is_teacher'  => LogiProjet_Access::is_teacher(),
-			'is_admin'    => LogiProjet_Access::is_admin(),
+			'is_admin'    => false, // 1.56.3 : plus de vue « tous les enseignants »
 			'ai_ready'    => LogiProjet_AI::is_ready(),
 			'ai_label'    => LogiProjet_AI::PROVIDERS[ LogiProjet_AI::provider() ] . ' · ' . LogiProjet_AI::model( LogiProjet_AI::provider() ),
 			'max_mb'      => LogiProjet_Settings::max_mb(),
@@ -345,7 +345,7 @@ class LogiProjet_Rest {
 	 * Un administrateur peut afficher aussi ceux des autres enseignants (?tous=1), pour dépanner.
 	 */
 	public static function list_travaux( $req = null ) {
-		$tous = $req && LogiProjet_Access::is_admin() && ! empty( $req->get_param( 'tous' ) );
+		$tous = false; // 1.56.3 : plus d'affichage des travaux des autres enseignants, administrateur compris.
 		$args = $tous ? array() : array( 'author_id' => get_current_user_id() );
 		return array_map(
 			function ( $t ) {

@@ -17,8 +17,13 @@ trait LogiEval_Secure_Evaluations_Access {
 		return current_user_can( 'manage_options' );
 	}
 
-	/** L'administrateur voit tout, sauf s'il a choisi « Mes évaluations uniquement ». */
+	/**
+	 * LogiOne 1.56.3 : chaque enseignant ne voit que ses propres évaluations, questions, copies et corrections,
+	 * administrateur compris (le rôle des enseignants a parfois « manage_options »). La vue « Tous les
+	 * enseignants » est supprimée. L'administrateur garde seulement les réglages du site.
+	 */
 	public static function admin_sees_all(): bool {
+		return false;
 		if ( ! self::current_user_is_admin() ) {
 			return false;
 		}
@@ -39,7 +44,8 @@ trait LogiEval_Secure_Evaluations_Access {
 		if ( ! $evaluation ) {
 			return false;
 		}
-		return self::current_user_is_admin() || (int) ( $evaluation['created_by'] ?? 0 ) === get_current_user_id();
+		$me = get_current_user_id();
+		return $me > 0 && (int) ( $evaluation['created_by'] ?? 0 ) === $me; // 1.56.3 : l'auteur seulement
 	}
 
 	/** Lecture seule : ses propres évaluations, ou une évaluation partagée par un collègue. */
@@ -54,7 +60,8 @@ trait LogiEval_Secure_Evaluations_Access {
 		if ( ! $question ) {
 			return false;
 		}
-		return self::current_user_is_admin() || (int) ( $question['created_by'] ?? 0 ) === get_current_user_id();
+		$me = get_current_user_id();
+		return $me > 0 && (int) ( $question['created_by'] ?? 0 ) === $me; // 1.56.3 : l'auteur seulement
 	}
 
 	private static function require_managed_evaluation( int $evaluation_id ): array {
@@ -83,7 +90,7 @@ trait LogiEval_Secure_Evaluations_Access {
 	}
 
 	private static function render_scope_switch(): void {
-		if ( ! self::current_user_is_admin() ) {
+		if ( true ) { // 1.56.3 : plus de vue « Tous les enseignants »
 			return;
 		}
 		$all = self::admin_sees_all();

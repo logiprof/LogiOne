@@ -33,11 +33,11 @@ class LogiProjet_Modeles {
 	}
 
 	private static function can_see( $m ) {
-		return LogiProjet_Access::is_admin() || (int) $m['author_id'] === get_current_user_id() || ! empty( $m['shared'] );
+		return (int) $m['author_id'] === get_current_user_id() || ! empty( $m['shared'] ); // 1.56.3 : ses modèles et ceux partagés volontairement
 	}
 
 	private static function can_edit( $m ) {
-		return LogiProjet_Access::is_admin() || (int) $m['author_id'] === get_current_user_id();
+		return (int) $m['author_id'] === get_current_user_id(); // 1.56.3 : l'auteur seulement
 	}
 
 	private static function out( $m ) {

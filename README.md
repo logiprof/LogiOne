@@ -61,6 +61,15 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.3
+
+**Confidentialité stricte entre enseignants.** Chaque enseignant ne voit et ne modifie que ce qu’il a créé, administrateur compris (sur certains sites, le rôle des enseignants a le droit WordPress « manage_options », qui ouvrait l’accès aux données des collègues).
+- LogiNotes et LogiClass : le sélecteur « Données affichées » (afficher l’espace d’un autre enseignant) est supprimé ; un ancien choix enregistré est ignoré et effacé ; la demande directe est refusée.
+- LogiExam : plus de vue « Tous les enseignants » ; évaluations, questions, copies, corrections, exports, surveillance et publication dans LogiNotes réservés à l’auteur.
+- LogiProjet : travaux, dépôts, notes et retours réservés à l’auteur (plus d’option « tous ») ; modèles : les siens et ceux partagés volontairement.
+- LogiOne › Espaces enseignants : réservé au propriétaire des données d’origine.
+- Aucune donnée effacée ni déplacée, aucune table modifiée.
+
 ## Nouveautés 1.56.2
 
 **LogiEval : évaluation test pour présenter l’outil.** Sur son accueil LogiEval, l’enseignant reconnu par son compte LogiOne a une carte « Présenter LogiEval à des collègues ». Il reçoit une classe fictive de 5 élèves et une évaluation test de 2 objectifs à 2 sous-critères, avec 3 collègues fictifs (Paul a terminé, Marie a commencé, Sophie n’a pas commencé). Le bandeau jaune permet de passer de maître de classe à enseignant·e sans maîtrise de classe (et inversement) à tout moment, de recommencer l’essai, ou de le quitter (essai effacé, retour au vrai compte). Aucune table modifiée, aucun e-mail envoyé ; les vraies classes et les vrais objectifs ne sont pas touchés.
