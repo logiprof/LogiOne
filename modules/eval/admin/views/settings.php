@@ -52,10 +52,11 @@ $email_login_url = LOGIEVAL_Mailer::login_url();
     <tr><th>Présentation aux collègues</th>
         <td>
             <label><input type="checkbox" id="cfg-demo-on" <?= $demo_on ? 'checked' : '' ?>> <strong>Proposer « Essayer LogiEval » sur la page de connexion</strong></label>
-            <p class="description">Chaque collègue choisit son profil (<b>maître de classe</b> ou <b>enseignant·e</b>) et reçoit sa propre classe fictive de 5 élèves avec une évaluation courte (3 objectifs, 4 questions), sans identifiant.
+            <p class="description">Chaque collègue choisit son profil (<b>maître de classe</b> ou <b>enseignant·e</b>) et reçoit sa propre classe fictive de 5 élèves avec une évaluation test (2 objectifs de 2 sous-critères) et 3 collègues fictifs (Paul a terminé, Marie a commencé, Sophie n’a pas commencé), sans identifiant. Pendant l’essai, un bouton du bandeau jaune fait passer de maître de classe à enseignant·e sans maîtrise de classe, et inversement.
             Les essais n’envoient aucun e-mail, n’apparaissent pas dans vos listes (classes, élèves, enseignants, évaluations) et n’utilisent pas vos vrais objectifs. Ils sont effacés quand le collègue quitte la démonstration, ou au bout de 3 jours.</p>
             <p class="description" id="cfg-demo-state"><?= $demo_n ? esc_html( $demo_n . ' essai' . ( $demo_n > 1 ? 's' : '' ) . ' en cours.' ) : 'Aucun essai en cours.' ?></p>
             <p><button type="button" class="button" id="cfg-demo-purge">Effacer toutes les données de démonstration</button></p>
+            <p class="description">Un enseignant reconnu par son compte LogiOne n’a pas besoin de cette case : il lance la démonstration depuis son accueil LogiEval (carte jaune « Présenter LogiEval à des collègues »), et « Quitter la démonstration » le ramène à son compte.</p>
             <p class="description">Pensez à décocher la case après la présentation.</p>
         </td>
     </tr>

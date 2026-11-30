@@ -53,11 +53,29 @@ class LOGIEVAL_Public {
                 self::$auth_state = LOGIEVAL_Auth::is_rate_limited() ? 'rate' : 'fail';
             }
             nocache_headers();
-        } elseif ( isset( $_POST['logieval_demo_start'] ) && class_exists( 'LOGIEVAL_Demo' ) && LOGIEVAL_Demo::enabled() ) {
+        } elseif ( isset( $_POST['logieval_demo_switch'] ) || isset( $_POST['logieval_demo_restart'] ) ) {
+            // 1.56.2 : changer de rôle dans la démonstration, ou la recommencer.
+            if ( class_exists( 'LOGIEVAL_Demo' ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_lgedemo'] ?? '' ) ), 'logieval_demo_role_' . LOGIEVAL_Auth::current_enseignant_id() ) ) {
+                $switch = isset( $_POST['logieval_demo_switch'] );
+                $switch ? LOGIEVAL_Demo::switch_role() : LOGIEVAL_Demo::restart();
+            }
+            if ( ! headers_sent() ) {
+                nocache_headers();
+                // Changer de rôle garde la page ouverte (accueil ou évaluation) ; recommencer ramène à l'accueil.
+                wp_safe_redirect( remove_query_arg( ! empty( $switch ) ? [ 'logieval_logout', 'logieval_demo' ] : [ 'logieval_logout', 'logieval_eval', 'logieval_demo' ], add_query_arg( [] ) ), 303 );
+                exit;
+            }
+        } elseif ( isset( $_POST['logieval_demo_start'] ) && class_exists( 'LOGIEVAL_Demo' ) && ( LOGIEVAL_Demo::enabled() || LOGIEVAL_Auth::linked_enseignant_id() > 0 ) ) {
             // 1.53.19 : mode démonstration : un espace d'essai par visiteur, sans identifiant.
-            $profil = sanitize_key( wp_unslash( $_POST['logieval_demo_profil'] ?? '' ) );
-            $prenom = sanitize_text_field( wp_unslash( $_POST['logieval_demo_prenom'] ?? '' ) );
-            if ( wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_lgedemo'] ?? '' ) ), 'logieval_demo_start' ) && LOGIEVAL_Demo::start( $profil, $prenom ) ) {
+            // 1.56.2 : aussi pour l'enseignant reconnu par son compte LogiOne, depuis son accueil LogiEval.
+            $profil  = sanitize_key( wp_unslash( $_POST['logieval_demo_profil'] ?? '' ) );
+            $prenom  = sanitize_text_field( wp_unslash( $_POST['logieval_demo_prenom'] ?? '' ) );
+            $account = LOGIEVAL_Auth::linked_enseignant_id() > 0 && ! LOGIEVAL_Demo::current_sandbox();
+            if ( $account && '' === $prenom ) {
+                $real   = LOGIEVAL_Database::get_row( LOGIEVAL_Database::t( 'enseignants' ), [ 'id' => LOGIEVAL_Auth::linked_enseignant_id() ] );
+                $prenom = $real ? (string) $real['prenom'] : '';
+            }
+            if ( wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_lgedemo'] ?? '' ) ), 'logieval_demo_start' ) && LOGIEVAL_Demo::start( $profil, $prenom, $account ) ) {
                 self::$auth_state = 'ok';
                 if ( ! headers_sent() ) {
                     nocache_headers();
@@ -72,6 +90,12 @@ class LOGIEVAL_Public {
             $demo_sb = class_exists( 'LOGIEVAL_Demo' ) ? LOGIEVAL_Demo::current_sandbox() : null;
             LOGIEVAL_Auth::logout();
             if ( $demo_sb ) LOGIEVAL_Demo::delete_sandbox( (int) $demo_sb['classe_id'] ); // « Quitter la démonstration » : l'essai est effacé
+            if ( $demo_sb && LOGIEVAL_Auth::linked_enseignant_id() > 0 && ! headers_sent() ) {
+                // 1.56.2 : l'enseignant reconnu par son compte revient directement à son accueil.
+                nocache_headers();
+                wp_safe_redirect( remove_query_arg( [ 'logieval_logout', 'logieval_eval' ], add_query_arg( [] ) ), 303 );
+                exit;
+            }
             self::$auth_state = 'logout';
             nocache_headers();
         }
@@ -508,7 +532,7 @@ class LOGIEVAL_Public {
         <div class="logieval-login-card lge-demo-card">
             <span class="lge-demo-kicker">Démonstration</span>
             <h3>Essayer LogiEval sans identifiant</h3>
-            <p class="lge-demo-lead">Vous recevez votre propre classe fictive (5 élèves) et une évaluation courte : 3 objectifs, 4 questions. Rien n’est envoyé, rien ne compte : l’essai est effacé quand vous quittez la démonstration.</p>
+            <p class="lge-demo-lead">Vous recevez votre propre classe fictive (5 élèves) et une évaluation courte : 2 objectifs de 2 sous-critères, avec 3 collègues fictifs. Vous pouvez changer de rôle pendant l’essai. Rien n’est envoyé, rien ne compte : l’essai est effacé quand vous quittez la démonstration.</p>
             <?= $err ?>
             <form method="post" action="<?= $action ?>" class="lge-demo-form">
                 <input type="hidden" name="_lgedemo" value="<?= esc_attr( $nonce ) ?>">
@@ -539,15 +563,60 @@ class LOGIEVAL_Public {
         <?php return ob_get_clean();
     }
 
+    /**
+     * 1.56.2 : carte « Démonstration » sur l'accueil de l'enseignant reconnu par son compte LogiOne :
+     * pour présenter LogiEval aux collègues sans toucher à ses vraies classes.
+     */
+    private static function demo_portal_card(): string {
+        if ( ! class_exists( 'LOGIEVAL_Demo' ) || LOGIEVAL_Demo::current_sandbox() || LOGIEVAL_Auth::linked_enseignant_id() <= 0 ) return '';
+        $nonce  = wp_create_nonce( 'logieval_demo_start' );
+        $action = esc_url( remove_query_arg( [ 'logieval_logout', 'logieval_eval' ], wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ) );
+        ob_start(); ?>
+        <details class="lge-demo-portal">
+            <summary><span class="lge-demo-kicker">Démonstration</span> <b>Présenter LogiEval à des collègues</b> <span class="lge-demo-portal-hint">évaluation test, sans toucher à vos vraies classes</span></summary>
+            <p class="lge-demo-lead">Vous recevez une classe fictive de 5 élèves et une évaluation test : 2 objectifs de 2 sous-critères. Trois collègues fictifs y participent : Paul a terminé, Marie a commencé, Sophie n’a pas encore commencé. Pendant la démonstration, vous passez d’un rôle à l’autre d’un clic (bandeau jaune). Rien n’est envoyé, rien ne compte ; « Quitter la démonstration » efface l’essai et vous ramène à votre compte.</p>
+            <form method="post" action="<?= $action ?>" class="lge-demo-form">
+                <input type="hidden" name="_lgedemo" value="<?= esc_attr( $nonce ) ?>">
+                <input type="hidden" name="logieval_demo_start" value="1">
+                <p class="lge-demo-q">Commencer comme :</p>
+                <div class="lge-demo-choices">
+                    <button type="submit" name="logieval_demo_profil" value="maitre" class="lge-demo-choice"><b>Maître de classe</b><span>Vous suivez les collègues, voyez les désaccords, arbitrez, clôturez et imprimez les résultats.</span></button>
+                    <button type="submit" name="logieval_demo_profil" value="enseignant" class="lge-demo-choice"><b>Enseignant·e sans maîtrise de classe</b><span>Vous répondez pour chaque élève, puis marquez votre évaluation comme terminée.</span></button>
+                </div>
+            </form>
+        </details>
+        <style>
+        .lge-demo-portal{border:2px dashed #f5c400;background:#fffbea;border-radius:12px;padding:12px 16px;margin:22px 0}
+        .lge-demo-portal summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+        .lge-demo-portal-hint{color:#5b6672;font-size:14px}
+        .lge-demo-portal .lge-demo-kicker{display:inline-block;background:#f5c400;color:#313a45;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:99px}
+        .lge-demo-portal .lge-demo-lead{margin:12px 0;font-size:14px;line-height:1.5;color:#4a5563}
+        .lge-demo-portal .lge-demo-q{margin:4px 0 8px;font-weight:600;font-size:14px}
+        .lge-demo-portal .lge-demo-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+        .lge-demo-portal .lge-demo-choice{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 16px;border:2px solid #313a45;border-radius:12px;background:#fff;color:#313a45 !important;cursor:pointer;font:inherit}
+        .lge-demo-portal .lge-demo-choice:hover,.lge-demo-portal .lge-demo-choice:focus{border-color:#067030;background:#f0faf3}
+        .lge-demo-portal .lge-demo-choice b{font-size:16px}
+        .lge-demo-portal .lge-demo-choice span{font-size:13px;line-height:1.45;color:#4a5563}
+        </style>
+        <?php return ob_get_clean();
+    }
+
     /** 1.53.19 : bandeau du visiteur en démonstration (accueil et évaluation). */
     private static function demo_banner(): string {
         $sb = class_exists( 'LOGIEVAL_Demo' ) ? LOGIEVAL_Demo::current_sandbox() : null;
         if ( ! $sb ) return '';
-        $role = 'maitre' === $sb['profil'] ? 'maître de classe' : 'enseignant·e (Marie Exemple est la maîtresse de classe)';
-        $quit = self::logout_url();
-        return '<div class="lge-demo-banner" role="status"><b>Mode démonstration</b> · Vous essayez LogiEval comme <b>' . esc_html( $role ) . '</b>. Élèves et collègues fictifs, aucun e-mail envoyé. '
-            . '<a href="' . esc_url( $quit ) . '">Quitter la démonstration</a> (l’essai est effacé ; vous pourrez en recommencer un autre).</div>'
-            . '<style>.lge-demo-banner{background:#fffbea;border:2px dashed #f5c400;border-radius:12px;padding:10px 14px;margin:0 0 16px;font-size:14px;line-height:1.5;color:#313a45}.lge-demo-banner a{color:#067030;font-weight:600}</style>';
+        $maitre = 'maitre' === $sb['profil'];
+        $role   = $maitre ? 'maître de classe' : 'enseignant·e sans maîtrise de classe (Marie Exemple est la maîtresse de classe)';
+        $quit   = self::logout_url();
+        $nonce  = wp_create_nonce( 'logieval_demo_role_' . LOGIEVAL_Auth::current_enseignant_id() );
+        $action = esc_url( remove_query_arg( [ 'logieval_logout', 'logieval_eval' ], wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ) );
+        return '<div class="lge-demo-banner" role="status"><div class="lge-demo-banner-text"><b>Mode démonstration</b> · Vous êtes <b>' . esc_html( $role ) . '</b>. '
+            . 'Classe fictive de 5 élèves, 3 collègues fictifs : Paul a terminé, Marie a commencé, Sophie n’a pas encore commencé. Aucun e-mail n’est envoyé.</div>'
+            . '<form method="post" action="' . $action . '" class="lge-demo-banner-actions"><input type="hidden" name="_lgedemo" value="' . esc_attr( $nonce ) . '">'
+            . '<button type="submit" name="logieval_demo_switch" value="1" class="lge-demo-switch">⇄ Passer en ' . ( $maitre ? 'enseignant·e (sans maîtrise de classe)' : 'maître de classe' ) . '</button>'
+            . '<button type="submit" name="logieval_demo_restart" value="1" class="lge-demo-restart" onclick="return confirm(\'Recommencer la démonstration ? Vos réponses d’essai sont effacées et la classe fictive repart de zéro.\')">↺ Recommencer</button>'
+            . '<a href="' . esc_url( $quit ) . '">Quitter la démonstration</a></form></div>'
+            . '<style>.lge-demo-banner{background:#fffbea;border:2px dashed #f5c400;border-radius:12px;padding:10px 14px;margin:0 0 16px;font-size:14px;line-height:1.5;color:#313a45;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.lge-demo-banner-text{flex:1 1 380px}.lge-demo-banner-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}.lge-demo-banner a{color:#067030;font-weight:600}.lge-demo-switch,.lge-demo-restart{font:inherit;font-weight:700;border-radius:999px;padding:6px 14px;cursor:pointer;border:2px solid #313a45;background:#313a45;color:#fff}.lge-demo-restart{background:#fff;color:#313a45}</style>';
     }
 
     /**
@@ -800,6 +869,8 @@ class LOGIEVAL_Public {
                 <?php endif ?>
             </div>
             <?php endif ?>
+
+            <?= self::demo_portal_card() ?>
 
             <?php if (!empty($history)): ?>
             <details class="lge-history">

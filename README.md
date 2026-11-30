@@ -61,6 +61,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.2
+
+**LogiEval : évaluation test pour présenter l’outil.** Sur son accueil LogiEval, l’enseignant reconnu par son compte LogiOne a une carte « Présenter LogiEval à des collègues ». Il reçoit une classe fictive de 5 élèves et une évaluation test de 2 objectifs à 2 sous-critères, avec 3 collègues fictifs (Paul a terminé, Marie a commencé, Sophie n’a pas commencé). Le bandeau jaune permet de passer de maître de classe à enseignant·e sans maîtrise de classe (et inversement) à tout moment, de recommencer l’essai, ou de le quitter (essai effacé, retour au vrai compte). Aucune table modifiée, aucun e-mail envoyé ; les vraies classes et les vrais objectifs ne sont pas touchés.
+
 ## Nouveautés 1.56.1
 
 **LogiPlay : accès sans compte jeu par jeu.** Dans LogiPlay › Shortcodes et réglages, le tableau « Un jeu » a une colonne « Sans compte » : cochée, le jeu est accessible aux visiteurs non connectés ; décochée, il faut se connecter (bouton « Se connecter pour jouer », et l’adresse directe du jeu renvoie vers la connexion). Par défaut, tous les jeux restent accessibles sans compte. Réglage enregistré dans l’option « jrl_visiteurs_bloques » (liste des jeux fermés aux visiteurs), aucune table modifiée. Le réglage général « Les visiteurs non connectés peuvent jouer » reste prioritaire.
