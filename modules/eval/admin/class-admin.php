@@ -131,7 +131,12 @@ class LOGIEVAL_Admin {
         foreach ( $wpdb->get_results( "SELECT ce.enseignant_id, ce.est_maitre, c.nom FROM {$t['classe_enseignant']} ce INNER JOIN {$t['classes']} c ON c.id = ce.classe_id ORDER BY c.nom", ARRAY_A ) ?: [] as $r ) {
             $classes[ (int) $r['enseignant_id'] ][] = $r['nom'] . ( ! empty( $r['est_maitre'] ) ? ' (maître de classe)' : '' );
         }
-        $url    = LOGIEVAL_Mailer::login_url();
+        // Adresse de l'outil (réglage « logieval_access_url » ; sur logiprof.fontes-oliveira.ch : la page /logieval/).
+        $url = (string) get_option( 'logieval_access_url', '' );
+        if ( '' === $url ) {
+            $url = false !== strpos( (string) wp_parse_url( home_url(), PHP_URL_HOST ), 'logiprof.fontes-oliveira.ch' ) ? 'https://logiprof.fontes-oliveira.ch/logieval/' : LOGIEVAL_Mailer::login_url();
+        }
+        $url = (string) apply_filters( 'logieval_access_url', $url );
         $sheets = [];
         foreach ( $list as $e ) {
             $mine = $classes[ (int) $e['id'] ] ?? [];
@@ -141,12 +146,13 @@ class LOGIEVAL_Admin {
                 'title'      => 'Votre accès à LogiEval',
                 'details'    => [
                     [ 'Classes', $mine ? implode( ', ', $mine ) : 'Aucune classe pour le moment' ],
-                    [ 'Adresse de connexion', $url ],
                 ],
+                'link_label' => 'ADRESSE DE LOGIEVAL : À OUVRIR DANS VOTRE NAVIGATEUR',
+                'link'       => preg_replace( '#^https?://#', '', $url ),
                 'code_label' => 'IDENTIFIANT PERSONNEL',
                 'code'       => (string) $e['identifiant_unique'],
                 'note_title' => 'Comment vous connecter',
-                'note'       => "1. Ouvrez l’adresse de connexion indiquée ci-dessus.\n"
+                'note'       => "1. Ouvrez l’adresse de LogiEval indiquée ci-dessus (" . $url . ").\n"
                     . "2. Saisissez cet identifiant (majuscules et tiret compris), puis cliquez sur « Se connecter ».\n"
                     . "3. Vous voyez les évaluations de posture qui vous sont attribuées : répondez pour chaque élève, puis marquez votre évaluation comme terminée.\n"
                     . "• Avec un compte LogiOne à la même adresse e-mail, vous êtes reconnu automatiquement, sans identifiant.\n"

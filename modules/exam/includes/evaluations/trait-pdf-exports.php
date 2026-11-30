@@ -1172,6 +1172,18 @@ trait LogiEval_Secure_Evaluations_Pdf_Exports {	private static function codes_co
 			if ( ! empty( $sheet['details'] ) ) {
 				self::pdf_report_info_grid( $doc, (array) $sheet['details'] );
 			}
+			if ( ! empty( $sheet['link'] ) ) {
+				// Adresse mise en évidence : cadre jaune, adresse en grand.
+				$url  = (string) $sheet['link'];
+				$ltop = $doc['y'] - 6;
+				$lh   = 66;
+				$doc['content'] .= self::pdf_fill_rect( 42, $ltop - $lh, 511, $lh, 245, 196, 0 );
+				$doc['content'] .= self::pdf_fill_rect( 45, $ltop - $lh + 3, 505, $lh - 6, 255, 251, 230 );
+				$doc['content'] .= self::pdf_text_styled( 64, $ltop - 22, 9, (string) ( $sheet['link_label'] ?? 'ADRESSE' ), 'F2', array( 120, 90, 0 ) );
+				$lsize = strlen( $url ) > 48 ? 14 : 18;
+				$doc['content'] .= self::pdf_text_styled( 297.5 - self::pdf_text_width( $url, $lsize ) * 1.1 / 2, $ltop - 48, $lsize, $url, 'F2', array( 49, 58, 69 ) );
+				$doc['y'] = $ltop - $lh - 14;
+			}
 			$code = (string) ( $sheet['code'] ?? '' );
 			$top  = min( $doc['y'] - 4, 470 );
 			$h    = 118;
