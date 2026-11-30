@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Le menu Étiquettes imprime les codes-barres des articles, des emplacements et des palettes.

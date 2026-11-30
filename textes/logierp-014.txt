@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+En gestion détaillée, le stock est suivi par emplacement. Le plan de l'entrepôt montre les zones et leur remplissage.

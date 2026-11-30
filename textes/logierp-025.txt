@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Une fois la mission terminée, l'apprenti remet sa session. Elle est corrigée automatiquement, et il consulte son tableau d'indicateurs.

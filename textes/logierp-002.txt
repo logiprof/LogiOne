@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+LogiERP fonctionne dans le navigateur, sur ordinateur comme sur smartphone.

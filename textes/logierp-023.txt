@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Un clic sur Fiche ouvre la fiche de procédure du processus en cours : ici, la réception des marchandises.

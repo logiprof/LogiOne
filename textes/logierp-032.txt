@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+On les teste soi-même comme un apprenti, puis on les duplique pour les adapter.

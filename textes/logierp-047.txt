@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Les articles, les fournisseurs, les clients et l'entrepôt se modifient dans les données de base.

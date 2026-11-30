@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Et LogiERP se met à jour automatiquement depuis GitHub, avec un contrôle de chaque paquet avant l'installation.

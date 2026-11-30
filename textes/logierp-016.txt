@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Côté sorties, l'apprenti prépare les commandes clients, en série ou en parallèle par secteur, selon les règles FIFO et FEFO, jusqu'à la palette mixte, avec son étiquette S S C C.

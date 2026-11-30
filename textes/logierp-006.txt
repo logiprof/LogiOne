@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+L'écran de travail reprend les codes d'un vrai ERP : on tape un code de transaction, comme dans SAP.

@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Tout se pilote depuis le menu LogiERP du site, ou depuis l'espace enseignant.

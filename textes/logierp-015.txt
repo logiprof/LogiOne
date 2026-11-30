@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Chaque rangement est contrôlé selon les critères de la zone et les limites de l'emplacement.

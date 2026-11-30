@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+On envoie un message, on met une session en pause, ou on intervient : un client modifie sa commande, une rupture, une commande urgente.

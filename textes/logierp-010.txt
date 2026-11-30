@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Il enregistre ensuite l'entrée avec le bon statut de stock.

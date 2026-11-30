@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Le tableau de bord résume l'activité et rappelle les étapes pour démarrer.

@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Réception par S S C C, photo de l'avarie, rangement, prélèvement, comptage : la caméra lit les codes-barres.
