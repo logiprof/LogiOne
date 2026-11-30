@@ -26,6 +26,7 @@
         if (!r.ok) {
           var msg = data && data.message ? data.message : 'Erreur du serveur (' + r.status + ').';
           if (r.status === 403 && data && data.code === 'rest_cookie_invalid_nonce') { msg = 'Votre session a expiré. Rechargez la page.'; }
+          else if (!data && (r.status === 403 || r.status === 413)) { msg = 'Le serveur a refusé l’envoi (' + r.status + '). Réessayez ; si cela continue, prévenez votre enseignant.'; }
           throw new Error(msg);
         }
         return data;
@@ -1284,9 +1285,49 @@
     S.file = file;
     root.querySelectorAll('[data-file-label]').forEach(function (el) { el.textContent = file.name + ' · ' + size(file.size); });
   }
-  function fileForm() {
+  /* LogiOne 1.56.10 : le fichier part en morceaux de 1 Mo (un pare-feu du serveur refusait les gros envois : erreur 403). */
+  var CHUNK = 1048576;
+  function sendChunks(id, file, progress) {
+    var upload = (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g, '').slice(0, 32);
+    var total = Math.max(1, Math.ceil(file.size / CHUNK));
+    var sep = CFG.root.indexOf('?') >= 0 ? '&' : '?';
+    function one(i, tries) {
+      var url = CFG.root + 'eleve/travaux/' + id + '/morceau' + sep + 'upload=' + upload + '&index=' + i + '&total=' + total + '&taille=' + file.size;
+      return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'X-WP-Nonce': CFG.nonce, 'Content-Type': 'application/octet-stream' }, body: file.slice(i * CHUNK, Math.min(file.size, (i + 1) * CHUNK)) })
+        .then(function (r) {
+          return r.text().then(function (txt) {
+            var data = null; try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+            if (!r.ok) {
+              if (data && data.message) { throw new Error(data.message); }
+              var err = new Error('Le serveur a refusé un morceau du fichier (' + r.status + ').'); err.retry = true; throw err;
+            }
+            return data;
+          });
+        })
+        .catch(function (e) {
+          if (tries < 3 && (e.retry || e instanceof TypeError)) { return new Promise(function (ok) { setTimeout(ok, 800 * (tries + 1)); }).then(function () { return one(i, tries + 1); }); }
+          throw e;
+        });
+    }
+    function next(i) {
+      if (i >= total) { return Promise.resolve(upload); }
+      if (progress) { progress(Math.round(i * 100 / total)); }
+      return one(i, 0).then(function () { return next(i + 1); });
+    }
+    return next(0);
+  }
+  /** Formulaire de dépôt : le fichier est d'abord envoyé en morceaux, puis le formulaire n'en porte que l'identifiant. */
+  function fileFormSent(act, label) {
+    var fd = fileForm(true);
+    if (!fd) { return Promise.resolve(null); }
+    if (!S.file) { return Promise.resolve(fd); }
+    var btn = root.querySelector('[data-act="' + act + '"]');
+    return sendChunks(S.et.id, S.file, function (pct) { if (btn) { btn.innerHTML = '<span class="lpj-spinner"></span> ' + label + ' ' + pct + ' %'; } })
+      .then(function (upload) { fd.append('upload', upload); fd.append('upload_name', S.file.name); return fd; });
+  }
+  function fileForm(noFile) {
     var t = S.et, fd = new FormData();
-    if (S.file) { fd.append('fichier', S.file); }
+    if (S.file && !noFile) { fd.append('fichier', S.file); }
     if (!t.depot && (t.group_size || 2) > 1) {
       var ids = chosenPartners();
       if (!checkPartners(ids)) { return null; }
@@ -1304,24 +1345,26 @@
   function saveDraft() {
     var t = S.et;
     if (!S.file) { toast('Choisissez d’abord votre fichier.', true); return; }
-    var fd = fileForm();
-    if (!fd) { return; }
-    var undo = busyBtn('save-draft', 'Enregistrement…');
-    api('eleve/travaux/' + t.id + '/brouillon', { method: 'POST', form: fd }).then(function (nt) {
+    if (!fileForm(true)) { return; }
+    var undo = busyBtn('save-draft', 'Envoi…');
+    fileFormSent('save-draft', 'Envoi…').then(function (fd) {
+      return api('eleve/travaux/' + t.id + '/brouillon', { method: 'POST', form: fd });
+    }).then(function (nt) {
       S.file = null; return reloadStudent(nt, 'Fichier de travail enregistré. Il n’est pas encore remis.');
     }).catch(function (e) { toast(e.message, true); undo(); });
   }
   function handIn() {
     var t = S.et, dr = t.depot && t.depot.draft;
     if (!S.file && !dr) { toast('Choisissez le fichier à remettre.', true); return; }
-    var fd = S.file ? fileForm() : null;
-    if (S.file && !fd) { return; }
+    if (S.file && !fileForm(true)) { return; }
     var name = S.file ? S.file.name : dr.name;
     var lateTxt = t.retard_actuel && t.graded !== false ? ' Remise en retard (' + t.retard_actuel + ' j) : pénalité ' + (t.retard_actuel > 14 ? 'note 1' : penaltyLabel(t.retard_actuel)) + '.' : '';
     ask('Remettre le travail ?', 'Fichier remis : « ' + name + ' ». Après la remise, plus personne' + ((t.group_size || 2) > 1 ? ' du groupe' : '') + ' ne pourra ouvrir ni remplacer ce fichier.' + lateTxt, 'Remettre le travail').then(function (ok) {
       if (!ok) { return; }
       var undo = busyBtn('hand-in', 'Remise en cours…');
-      var req = S.file ? api('eleve/travaux/' + t.id + '/depot', { method: 'POST', form: fd }) : api('eleve/travaux/' + t.id + '/remettre', { method: 'POST', body: {} });
+      var req = S.file
+        ? fileFormSent('hand-in', 'Envoi…').then(function (fd) { return api('eleve/travaux/' + t.id + '/depot', { method: 'POST', form: fd }); })
+        : api('eleve/travaux/' + t.id + '/remettre', { method: 'POST', body: {} });
       req.then(function (nt) { S.file = null; return reloadStudent(nt, 'Travail remis. Bravo !'); }).catch(function (e) { toast(e.message, true); undo(); });
     });
   }

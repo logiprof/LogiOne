@@ -61,6 +61,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.10
+
+**LogiProjet, gros fichiers des apprentis.** Le fichier part maintenant en morceaux de 1 Mo, avec la progression en % sur le bouton et jusqu’à 3 nouveaux essais par morceau. Les pare-feu ou limites du serveur qui refusaient les gros envois (erreur 403 vers 9 Mo) ne bloquent plus le dépôt ; seule la taille maximale réglée dans LogiProjet (50 Mo par défaut) s’applique. Les morceaux sont gardés dans le dossier protégé de LogiProjet et effacés après l’envoi (ou après un jour). Aucune table modifiée.
+
 ## Nouveautés 1.56.9
 
 **LogiEval, fiches d’accès PDF.** L’adresse de l’outil est mise en évidence dans un cadre jaune, en grand, au-dessus de l’identifiant. Sur logiprof.fontes-oliveira.ch : https://logiprof.fontes-oliveira.ch/logieval/ (réglable avec l’option « logieval_access_url »).

@@ -90,6 +90,8 @@ class LogiProjet_Rest {
 		);
 		register_rest_route( self::NS, '/eleve/travaux/(?P<id>\d+)/brouillon', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'eleve_brouillon' ), 'permission_callback' => $logged, 'args' => $id ) );
 		register_rest_route( self::NS, '/eleve/travaux/(?P<id>\d+)/remettre', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'eleve_remettre' ), 'permission_callback' => $logged, 'args' => $id ) );
+		// LogiOne 1.56.10 : envoi du fichier en morceaux de 1 Mo (contourne les pare-feu qui refusent les gros envois, erreur 403).
+		register_rest_route( self::NS, '/eleve/travaux/(?P<id>\d+)/morceau', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'eleve_morceau' ), 'permission_callback' => $logged, 'args' => $id ) );
 		register_rest_route( self::NS, '/eleve/travaux/(?P<id>\d+)/depot', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'eleve_depot' ), 'permission_callback' => $logged, 'args' => $id ) );
 	}
 
@@ -1152,19 +1154,106 @@ class LogiProjet_Rest {
 	 * Reçoit et contrôle le fichier envoyé (format, taille, contenu), puis l'enregistre dans le dossier protégé.
 	 * Rend array( nom sur le serveur, nom d'origine, taille, extension ) ou une erreur.
 	 */
+	/** Dossier des envois en cours (morceaux), dans le dossier protégé de LogiProjet. */
+	private static function chunk_dir() {
+		$dir = trailingslashit( LogiProjet_Install::upload_dir() ) . 'envois';
+		if ( ! is_dir( $dir ) ) {
+			wp_mkdir_p( $dir );
+		}
+		foreach ( (array) glob( $dir . '/*.part' ) as $old ) {
+			if ( is_string( $old ) && filemtime( $old ) < time() - DAY_IN_SECONDS ) {
+				@unlink( $old ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+			}
+		}
+		return $dir;
+	}
+
+	private static function chunk_path( $uid, $upload ) {
+		return self::chunk_dir() . '/u' . (int) $uid . '-' . $upload . '.part';
+	}
+
+	/**
+	 * Un morceau du fichier (corps brut application/octet-stream, au plus 2 Mo). Paramètres : upload (identifiant de
+	 * l'envoi choisi par le navigateur), index (0, 1, 2…), total (nombre de morceaux), taille (octets du fichier).
+	 */
+	public static function eleve_morceau( $req ) {
+		$uid = get_current_user_id();
+		$t   = self::open_travail_for( $req['id'], $uid );
+		if ( is_wp_error( $t ) ) {
+			return $t;
+		}
+		$upload = preg_replace( '/[^a-z0-9]/', '', strtolower( (string) $req['upload'] ) );
+		$index  = (int) $req['index'];
+		$total  = (int) $req['total'];
+		$taille = (int) $req['taille'];
+		$max    = LogiProjet_Settings::max_mb() * 1024 * 1024;
+		if ( strlen( $upload ) < 12 || strlen( $upload ) > 40 || $index < 0 || $total < 1 || $index >= $total || $total > 600 ) {
+			return self::err( 'Envoi non valable. Réessayez.' );
+		}
+		if ( $taille > $max ) {
+			return self::err( 'Le fichier dépasse ' . LogiProjet_Settings::max_mb() . ' Mo. Compressez les images (Fichier → Compresser les images) puis réessayez.' );
+		}
+		$body = $req->get_body();
+		if ( '' === $body || strlen( $body ) > 2 * 1048576 ) {
+			return self::err( 'Morceau de fichier non valable. Réessayez.' );
+		}
+		$path = self::chunk_path( $uid, $upload );
+		$have = file_exists( $path ) ? (int) filesize( $path ) : 0;
+		$done = (int) get_transient( 'lpj_up_' . $uid . '_' . $upload );
+		if ( 0 === $index ) {
+			$have = 0;
+			$done = 0;
+			file_put_contents( $path, '' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
+		if ( $index < $done ) {
+			return array( 'ok' => true, 'recu' => $done ); // morceau déjà reçu (nouvel essai du navigateur)
+		}
+		if ( $index !== $done ) {
+			return self::err( 'Un morceau du fichier manque. Réessayez l’envoi.' );
+		}
+		if ( $have + strlen( $body ) > $max ) {
+			@unlink( $path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+			return self::err( 'Le fichier dépasse ' . LogiProjet_Settings::max_mb() . ' Mo.' );
+		}
+		file_put_contents( $path, $body, FILE_APPEND ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		set_transient( 'lpj_up_' . $uid . '_' . $upload, $index + 1, DAY_IN_SECONDS );
+		clearstatcache( true, $path );
+		$complet = $index + 1 === $total;
+		if ( $complet && $taille > 0 && (int) filesize( $path ) !== $taille ) {
+			@unlink( $path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+			return self::err( 'Le fichier est arrivé incomplet. Réessayez l’envoi.' );
+		}
+		return array( 'ok' => true, 'recu' => $index + 1, 'complet' => $complet );
+	}
+
 	private static function receive_file( $req, $t ) {
-		$files = $req->get_file_params();
-		$f     = $files['fichier'] ?? null;
+		$files  = $req->get_file_params();
+		$f      = $files['fichier'] ?? null;
+		$upload = preg_replace( '/[^a-z0-9]/', '', strtolower( (string) $req['upload'] ) );
+		$chunked = false;
+		if ( ! $f && '' !== $upload ) {
+			// Fichier reçu en morceaux (eleve_morceau) : on le prend comme un fichier envoyé.
+			$path = self::chunk_path( get_current_user_id(), $upload );
+			if ( ! file_exists( $path ) || ! filesize( $path ) ) {
+				return self::err( 'Le fichier n’est pas arrivé complètement. Réessayez.' );
+			}
+			$f       = array( 'tmp_name' => $path, 'name' => (string) $req['upload_name'], 'size' => (int) filesize( $path ), 'error' => UPLOAD_ERR_OK );
+			$chunked = true;
+			delete_transient( 'lpj_up_' . get_current_user_id() . '_' . $upload );
+		}
 		if ( ! $f || ! isset( $f['tmp_name'] ) || UPLOAD_ERR_OK !== (int) $f['error'] ) {
 			$code = $f ? (int) $f['error'] : -1;
 			$msg  = in_array( $code, array( UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ), true ) ? 'Le fichier est trop lourd pour le serveur.' : 'Aucun fichier reçu. Réessayez.';
 			return self::err( $msg );
 		}
-		if ( ! is_uploaded_file( $f['tmp_name'] ) && ! apply_filters( 'logiprojet_allow_test_upload', false ) ) {
+		if ( ! $chunked && ! is_uploaded_file( $f['tmp_name'] ) && ! apply_filters( 'logiprojet_allow_test_upload', false ) ) {
 			return self::err( 'Fichier non valable.' );
 		}
 		$max = LogiProjet_Settings::max_mb() * 1024 * 1024;
 		if ( (int) $f['size'] > $max ) {
+			if ( $chunked ) {
+				@unlink( $f['tmp_name'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+			}
 			return self::err( 'Le fichier dépasse ' . LogiProjet_Settings::max_mb() . ' Mo. Compressez les images (Fichier → Compresser les images) puis réessayez.' );
 		}
 		$orig  = sanitize_file_name( wp_unslash( (string) $f['name'] ) );

@@ -36,11 +36,12 @@ class LogiProjet_Settings {
 		return $all[ $key ] ?? null;
 	}
 
-	/** Limite réelle : la plus petite entre le réglage et ce que permet le serveur. */
+	/**
+	 * Taille maximale d'un dépôt. LogiOne 1.56.10 : les fichiers partent en morceaux de 1 Mo, la limite d'envoi du
+	 * serveur (upload_max_filesize) ne compte donc plus : seul le réglage s'applique.
+	 */
 	public static function max_mb() {
-		$server = (int) floor( wp_max_upload_size() / 1048576 );
-		$mine   = max( 1, (int) self::get( 'max_mb' ) );
-		return $server > 0 ? min( $mine, $server ) : $mine;
+		return max( 1, (int) self::get( 'max_mb' ) );
 	}
 
 	public static function menu() {
@@ -167,7 +168,7 @@ class LogiProjet_Settings {
 					<tr>
 						<th scope="row"><label for="lpj-max">Taille maximale d’un PowerPoint</label></th>
 						<td><input id="lpj-max" type="number" min="1" max="500" name="<?php echo esc_attr( self::OPT ); ?>[max_mb]" value="<?php echo esc_attr( $s['max_mb'] ); ?>"> Mo
-							<p class="description">Votre serveur accepte au maximum <?php echo esc_html( size_format( wp_max_upload_size() ) ); ?> par envoi.</p></td>
+							<p class="description">Les fichiers des apprentis sont envoyés en morceaux de 1 Mo : la limite d’envoi du serveur (<?php echo esc_html( size_format( wp_max_upload_size() ) ); ?>) ne les bloque pas.</p></td>
 					</tr>
 				</table>
 
