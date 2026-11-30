@@ -282,7 +282,7 @@ trait LogiEval_Secure_Evaluations_Workspace {
 					<p class="description"><?php esc_html_e( 'Chaque évaluation affiche son statut et la prochaine action à faire.', 'logieval-secure' ); ?></p>
 				</div>
 				<div class="les-home-head-actions">
-					<a class="button les-button-secondary les-trash-link" href="<?php echo esc_url( add_query_arg( 'les_trash', 1, self::app_url( 'home' ) ) . '#les-trash' ); ?>" data-les-open-trash><span aria-hidden="true">🗑</span> <?php echo esc_html( sprintf( __( 'Corbeille (%d)', 'logieval-secure' ), count( $deleted ) ) ); ?></a>
+					<a class="button les-button-secondary les-trash-link" href="<?php echo esc_url( add_query_arg( array( 'les_trash' => 1, 'lp_goto' => 'les-trash' ), self::app_url( 'home' ) ) ); ?>" data-les-open-trash><span aria-hidden="true">🗑</span> <?php echo esc_html( sprintf( __( 'Corbeille (%d)', 'logieval-secure' ), count( $deleted ) ) ); ?></a>
 					<a class="button button-primary" href="<?php echo esc_url( $create_url ); ?>">+ <?php echo esc_html( 'formatif' === $kind ? __( 'Créer un test formatif', 'logieval-secure' ) : __( 'Créer une évaluation', 'logieval-secure' ) ); ?></a>
 				</div>
 			</div>

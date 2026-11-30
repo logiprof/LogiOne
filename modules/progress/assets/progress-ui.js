@@ -304,17 +304,19 @@
 			}
 			return true;
 		}
-		each(links, function (a) {
-			a.addEventListener('click', function (e) {
-				e.preventDefault();
-				var id = a.getAttribute('data-psgpt-student');
-				var inList = !!a.closest('.psgpt-student-list');
-				show(id, !inList);
-				if (window.history && window.history.replaceState) {
-					window.history.replaceState(null, '', '#psgpt-student-' + id);
-				}
-			});
-		});
+		// LogiOne 1.56.13 : phase de capture sur window, avant les scripts de thème qui interceptent les liens « # ».
+		window.addEventListener('click', function (e) {
+			var a = e.target && e.target.closest ? e.target.closest('[data-psgpt-student]') : null;
+			if (!a || Array.prototype.indexOf.call(links, a) < 0) { return; }
+			e.preventDefault();
+			e.stopPropagation();
+			var id = a.getAttribute('data-psgpt-student');
+			var inList = !!a.closest('.psgpt-student-list');
+			show(id, !inList);
+			if (window.history && window.history.replaceState) {
+				window.history.replaceState(null, '', '#psgpt-student-' + id);
+			}
+		}, true);
 		var m = (window.location.hash || '').match(/^#psgpt-student-(\d+)$/);
 		if (!(m && show(m[1], true))) {
 			show(cards[0].getAttribute('data-psgpt-panel-student'), false);

@@ -4675,14 +4675,16 @@
 /* « Corbeille » : ouvre la liste des évaluations supprimées sans recharger la page. */
 (function () {
 	'use strict';
-	document.addEventListener('click', function (event) {
+	// LogiOne 1.56.13 : écoute en phase de capture, avant les scripts de thème qui interceptent les liens.
+	window.addEventListener('click', function (event) {
 		var link = event.target.closest ? event.target.closest('[data-les-open-trash]') : null;
 		var box = link ? document.getElementById('les-trash') : null;
 		if (!box) { return; }
 		event.preventDefault();
+		event.stopPropagation();
 		box.open = true;
 		box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-	});
+	}, true);
 }());
 
 /* LogiOne 1.36.4 : « Points manuels » à côté des boutons ; encadré de couleur quand les points ont été saisis à la main
@@ -5910,14 +5912,15 @@ document.addEventListener('submit', function (e) {
 			if (field) { field.value = card.id; }
 		}, true);
 	});
-	document.addEventListener('click', function (e) {
+	window.addEventListener('click', function (e) {
 		var go = e.target.closest ? e.target.closest('[data-les-resume-go]') : null;
 		if (!go) { return; }
 		e.preventDefault();
+		e.stopPropagation();
 		var goCard = document.getElementById((go.getAttribute('href') || '').slice(1));
 		if (window.LogiExamFlip && window.LogiExamFlip.on() && goCard) { window.LogiExamFlip.goTo(goCard); return; }
 		show(goCard);
-	});
+	}, true);
 	function onLoad() {
 		if (!document.querySelector('.les-qcard[id]')) { return; }
 		var hash = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
@@ -6240,3 +6243,18 @@ document.addEventListener('submit', function (e) {
 	}
 	if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
 })();
+
+/* LogiOne 1.56.13 : liens vers une autre vue sans « # » (les thèmes interceptent souvent ces liens) ;
+   ?lp_goto=<id> fait défiler jusqu'au bloc visé au chargement. */
+(function () {
+	'use strict';
+	var m = /[?&]lp_goto=([A-Za-z0-9_-]+)/.exec(window.location.search);
+	if (!m) { return; }
+	function go() {
+		var el = document.getElementById(m[1]);
+		if (!el) { return; }
+		if (el.tagName === 'DETAILS') { el.open = true; }
+		el.scrollIntoView({ block: 'start' });
+	}
+	if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', function () { window.setTimeout(go, 80); }); } else { window.setTimeout(go, 80); }
+}());

@@ -160,21 +160,24 @@
     }
   }
 
-  document.addEventListener('click', function (e) {
+  // LogiOne 1.56.13 : phase de capture sur window, avant les scripts de thème qui interceptent les liens.
+  window.addEventListener('click', function (e) {
     var grid = e.target.closest && e.target.closest('[data-lpp-tiles]');
     if (!grid) { return; }
     var t = e.target.closest('[data-lpp-toggle]');
     if (t) {
       e.preventDefault();
+      e.stopPropagation();
       toggle(grid, t.getAttribute('data-lpp-toggle'), t.getAttribute('aria-expanded') !== 'true');
       return;
     }
     var c = e.target.closest('[data-lpp-close]');
     if (c) {
       e.preventDefault();
+      e.stopPropagation();
       toggle(grid, c.closest('[data-lpp-panel]').getAttribute('data-lpp-panel'), false, true);
     }
-  });
+  }, true);
 
   function placeAll() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-lpp-tiles]'), placeOpen);

@@ -61,6 +61,18 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.13
+
+**Tous les modules : clics protégés contre les thèmes qui interceptent les liens.** Même correctif que pour LogiNotes, appliqué partout où un lien déclenchait une action ou menait à une autre vue avec une ancre « # » :
+- LogiClass : les cartes du tableau de bord (Actions à traiter, Exclusions, E-mails manquants) et « Réinitialiser » ;
+- LogiExam : « Corbeille », « Reprendre » dans la correction, et la liste des élèves de la recherche ;
+- LogiNotes : « Corriger dans LogiExam » ;
+- LogiProgress : le choix d'un élève ;
+- portail LogiOne : ouverture et fermeture des tuiles ;
+- boutons « Tutoriel vidéo » (LogiOne et LogiEval).
+
+Les liens vers une autre vue n'ont plus d'ancre : un paramètre `lp_goto` fait défiler la page jusqu'au bon bloc. Les clics sont pris en premier par LogiOne. Tous les autres modules (LogiProjet, LogiPlanning, LogiLive, LogiHub, LogiEval, LogiPlay) utilisaient déjà des boutons ou des liens créés dynamiquement, qui ne sont pas concernés.
+
 ## Nouveautés 1.56.12
 
 **LogiNotes, « Nouvelle évaluation » depuis le shortcode.** Le bouton ouvrait le formulaire grâce à un lien ; un thème (ou une extension) qui intercepte les clics sur les liens l’empêchait, sans rien afficher. Le clic est maintenant pris en premier par LogiNotes, et les liens n’ont plus d’ancre « # ». Si le formulaire est ouvert par l’adresse (gne_new=1), la page défile jusqu’à lui.

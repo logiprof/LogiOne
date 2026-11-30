@@ -866,7 +866,7 @@ final class LogiPilot_Publisher
         foreach ($links as $link) {
             if (class_exists('LogiEval_Secure_Evaluations')) {
                 $url = LogiEval_Secure_Evaluations::evaluation_url((int) $link->exam_evaluation_id, 'results');
-                echo '<p><a class="button" href="' . esc_url($url) . '#logipilot-publish">Corriger dans LogiExam (bonus / malus, points)</a> <span class="gne-muted">' . esc_html((LogiPilot_Snapshots::progress_off((int) $link->exam_evaluation_id) ? 'Bonus / malus de progression : non appliqués.' : 'Bonus / malus de progression : appliqués.')) . '</span></p>';
+                echo '<p><a class="button" href="' . esc_url(add_query_arg('lp_goto', 'logipilot-publish', $url)) . '">Corriger dans LogiExam (bonus / malus, points)</a> <span class="gne-muted">' . esc_html((LogiPilot_Snapshots::progress_off((int) $link->exam_evaluation_id) ? 'Bonus / malus de progression : non appliqués.' : 'Bonus / malus de progression : appliqués.')) . '</span></p>';
             }
         }
         echo '</section>';

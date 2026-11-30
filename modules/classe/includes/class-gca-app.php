@@ -612,10 +612,10 @@ class GCA_App
         <section class="gca-stats">
             <a class="gca-stat-card" href="<?php echo esc_url($this->page_url(array('gca_tab' => 'classes'))); ?>"><strong><?php echo esc_html((string) $class_count); ?></strong><span>Classes actives</span></a>
             <a class="gca-stat-card" href="<?php echo esc_url($this->page_url(array('gca_tab' => 'students'))); ?>"><strong><?php echo esc_html((string) $student_count); ?></strong><span>Apprentis actifs</span></a>
-            <a class="gca-stat-card" href="<?php echo esc_url($this->page_url(array('gca_tab' => 'dashboard')) . '#gca-situations'); ?>"><strong><?php echo esc_html((string) $task_count); ?></strong><span>Actions à traiter</span></a>
+            <a class="gca-stat-card" href="<?php echo esc_url($this->page_url(array('gca_tab' => 'dashboard', 'lp_goto' => 'gca-situations'))); ?>"><strong><?php echo esc_html((string) $task_count); ?></strong><span>Actions à traiter</span></a>
             <a class="gca-stat-card" href="<?php echo esc_url($this->page_url(array('gca_tab' => 'actions'))); ?>"><strong><?php echo esc_html((string) $executed_action_count); ?></strong><span>Actions déjà traitées</span></a>
-            <a class="gca-stat-card" href="<?php echo esc_url($this->page_url(array('gca_tab' => 'dashboard')) . '#gca-exclusions'); ?>"><strong><?php echo esc_html((string) $exclusion_count); ?></strong><span>Exclusions en cours</span></a>
-            <a class="gca-stat-card gca-stat-card-warning" href="<?php echo esc_url($this->page_url(array('gca_tab' => 'dashboard')) . '#gca-missing-trainer-emails'); ?>"><strong><?php echo esc_html((string) $missing_trainer_email_count); ?></strong><span>E-mails responsables manquants</span></a>
+            <a class="gca-stat-card" href="<?php echo esc_url($this->page_url(array('gca_tab' => 'dashboard', 'lp_goto' => 'gca-exclusions'))); ?>"><strong><?php echo esc_html((string) $exclusion_count); ?></strong><span>Exclusions en cours</span></a>
+            <a class="gca-stat-card gca-stat-card-warning" href="<?php echo esc_url($this->page_url(array('gca_tab' => 'dashboard', 'lp_goto' => 'gca-missing-trainer-emails'))); ?>"><strong><?php echo esc_html((string) $missing_trainer_email_count); ?></strong><span>E-mails responsables manquants</span></a>
         </section>
 
         <section class="gca-panel" id="gca-missing-trainer-emails">
@@ -709,7 +709,7 @@ class GCA_App
                 </select>
                 <button class="gca-button" type="submit">Filtrer</button>
                 <?php if ($task_type_filter !== '') : ?>
-                    <a class="gca-button" href="<?php echo esc_url($this->page_url(array('gca_tab' => 'dashboard')) . '#gca-situations'); ?>">Réinitialiser</a>
+                    <a class="gca-button" href="<?php echo esc_url($this->page_url(array('gca_tab' => 'dashboard', 'lp_goto' => 'gca-situations'))); ?>">Réinitialiser</a>
                 <?php endif; ?>
             </form>
 

@@ -309,3 +309,18 @@ function gcaUpdateBulkSelection(table) {
         });
     }
 }
+
+/* LogiOne 1.56.13 : liens vers une autre vue sans « # » (les thèmes interceptent souvent ces liens) ;
+   ?lp_goto=<id> fait défiler jusqu'au bloc visé au chargement. */
+(function () {
+	'use strict';
+	var m = /[?&]lp_goto=([A-Za-z0-9_-]+)/.exec(window.location.search);
+	if (!m) { return; }
+	function go() {
+		var el = document.getElementById(m[1]);
+		if (!el) { return; }
+		if (el.tagName === 'DETAILS') { el.open = true; }
+		el.scrollIntoView({ block: 'start' });
+	}
+	if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', function () { window.setTimeout(go, 80); }); } else { window.setTimeout(go, 80); }
+}());

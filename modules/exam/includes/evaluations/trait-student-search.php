@@ -154,7 +154,7 @@ trait LogiEval_Secure_Evaluations_Student_Search {
 					<ul class="les-ss-list" data-les-ss-list>
 						<?php foreach ( $pool as $uid => $row ) : ?>
 							<li data-name="<?php echo esc_attr( strtolower( remove_accents( $row['name'] . ' ' . implode( ' ', $row['groups'] ) ) ) ); ?>" data-groups="<?php echo esc_attr( wp_json_encode( $row['groups'] ) ); ?>">
-								<a class="<?php echo $uid === $selected ? 'is-active' : ''; ?>" href="<?php echo esc_url( self::app_url( 'students', array( 'les_student' => $uid ) ) . '#les-ss-result' ); ?>">
+								<a class="<?php echo $uid === $selected ? 'is-active' : ''; ?>" href="<?php echo esc_url( self::app_url( 'students', array( 'les_student' => $uid, 'lp_goto' => 'les-ss-result' ) ) ); ?>">
 									<strong><?php echo esc_html( $row['name'] ); ?></strong>
 									<span><?php echo esc_html( $row['groups'] ? implode( ' · ', $row['groups'] ) : __( 'Sans classe', 'logieval-secure' ) ); ?></span>
 								</a>
