@@ -65,6 +65,14 @@ class LOGIEVAL_Exporter {
         $participant_names = array_map(fn($e) => $e['prenom'].' '.$e['nom'], $participants ?: $ens_rows);
         $pending_names = array_map(fn($e) => $e['prenom'].' '.$e['nom'], $pending_rows);
 
+        // 1.56.7 : « Enseignants » = tous les enseignants affectés à la classe (maître de classe en premier).
+        $class_teachers = $wpdb->get_results($wpdb->prepare(
+            "SELECT e.prenom, e.nom, ce.est_maitre FROM {$t['enseignants']} e
+             INNER JOIN {$t['classe_enseignant']} ce ON ce.enseignant_id=e.id
+             WHERE ce.classe_id=%d ORDER BY ce.est_maitre DESC, e.nom, e.prenom", $eval['classe_id']
+        ), ARRAY_A) ?: [];
+        $class_teacher_names = array_map(fn($e) => $e['prenom'].' '.$e['nom'], $class_teachers);
+
         $maitre_row = $wpdb->get_row($wpdb->prepare(
             "SELECT e.prenom, e.nom FROM {$t['enseignants']} e
              INNER JOIN {$t['classe_enseignant']} ce ON ce.enseignant_id=e.id
@@ -89,7 +97,7 @@ class LOGIEVAL_Exporter {
         $doc = new LOGIEVAL_DocxBuilder();
 
         // LogiOne 1.56.6 : mise en page reprise de LogiExam / LogiProjet (bandeau anthracite, filet jaune),
-        // police Century Gothic 12, résultats et note sur la première page.
+        // police Century Gothic 10, résultats et note sur la première page.
         $maitre_name = $maitre_row ? $maitre_row['prenom'].' '.$maitre_row['nom'] : '—';
         $doc->addBand('Évaluation de votre posture professionnelle', ($classe['nom'] ?? '') . ' · ' . $eval['semestre'], LOGIEVAL_PATH . 'assets/logieval-logo-blanc.png');
         $info = [
@@ -99,16 +107,12 @@ class LOGIEVAL_Exporter {
             ['Date d\'échéance', date_i18n('d.m.Y', strtotime($eval['date_echeance']))],
             ['Maître de classe', $maitre_name],
             ['Total des points', number_format($total_max, 2) . ' pts'],
-            ['Enseignants participants', $participant_names ? implode(', ', $participant_names) : '—'],
+            ['Enseignants de la classe', $class_teacher_names ? implode(', ', $class_teacher_names) : ($participant_names ? implode(', ', $participant_names) : '—')],
         ];
         if ($only_eleve_id > 0 && !empty($results[$only_eleve_id]['eleve'])) {
             array_unshift($info, ['Élève', $results[$only_eleve_id]['eleve']['prenom'].' '.$results[$only_eleve_id]['eleve']['nom'], 'highlight']);
         }
         $doc->addInfoGrid($info);
-        if ($eval['statut'] === 'cloturee' && $pending_names) {
-            $doc->addNoteBox('Clôture partielle', 'Le maître de classe a finalisé cette évaluation sans attendre : '.implode(', ', $pending_names).'. Ces enseignants ne sont pas pris en compte dans les résultats.');
-        }
-
         $notes_valid = [];
         if ($only_eleve_id > 0) {
             // Un élève : sa note en grand, sur la première page.
@@ -148,16 +152,13 @@ class LOGIEVAL_Exporter {
                 $doc->addBold('Moyenne de classe : ' . number_format($moy, 1) . ' / 6');
             }
 
-            $doc->addSectionTitle('Enseignants ayant participé à l\'évaluation');
+            $doc->addSectionTitle('Enseignants de la classe');
             $doc->openTable();
-            $doc->addTableHeaderRow(['Enseignant', 'Rôle', 'Clôture de l\'évaluation']);
-            foreach ($ens_rows as $ens_row) {
+            $doc->addTableHeaderRow(['Enseignant', 'Rôle']);
+            foreach ($class_teachers as $ct) {
                 $doc->addTableRow([
-                    $ens_row['prenom'].' '.$ens_row['nom'],
-                    !empty($ens_row['est_maitre']) ? 'Maître de classe' : 'Enseignant',
-                    !empty($ens_row['date_fin'])
-                        ? date_i18n('d.m.Y H:i', strtotime($ens_row['date_fin']))
-                        : 'Non clôturée',
+                    $ct['prenom'].' '.$ct['nom'],
+                    !empty($ct['est_maitre']) ? 'Maître de classe' : 'Enseignant',
                 ]);
             }
             $doc->closeTable();
@@ -388,7 +389,7 @@ class LOGIEVAL_DocxBuilder {
             $hl   = ($p[2] ?? '') === 'highlight';
             $wide = mb_strlen((string)$p[1]) > 46;
             $cells[] = ['xml' => '<w:p><w:pPr><w:spacing w:before="0" w:after="20"/></w:pPr>'.$this->run((string)$p[0], ['bold'=>true,'size'=>8,'caps'=>true,'color'=>self::MUTED]).'</w:p>'
-                .'<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>'.$this->run((string)$p[1], ['size'=>12,'bold'=>$hl,'color'=>$hl ? '067030' : '1F2933']).'</w:p>', 'wide' => $wide];
+                .'<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>'.$this->run((string)$p[1], ['size'=>10,'bold'=>$hl,'color'=>$hl ? '067030' : '1F2933']).'</w:p>', 'wide' => $wide];
         }
         $row = [];
         $flush = function () use (&$row, &$xml, $w) {
@@ -416,8 +417,8 @@ class LOGIEVAL_DocxBuilder {
     public function addNoteBox( string $label, string $text ): void {
         $this->para(
             '<w:pPr><w:pBdr><w:left w:val="single" w:sz="24" w:space="8" w:color="'.self::DARK.'"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="'.self::SOFT.'"/><w:spacing w:before="160" w:after="60"/><w:ind w:left="200"/></w:pPr>'
-            .$this->run($label.' · ', ['bold'=>true,'size'=>12,'color'=>self::DARK])
-            .$this->run($text, ['size'=>12])
+            .$this->run($label.' · ', ['bold'=>true,'size'=>10,'color'=>self::DARK])
+            .$this->run($text, ['size'=>10])
         );
     }
 
@@ -427,8 +428,8 @@ class LOGIEVAL_DocxBuilder {
         $fill = $note === null ? 'F1F5F9' : ((float)$note >= 4.5 ? 'E8F5EC' : ((float)$note >= 3.0 ? 'FEF3C7' : 'FDECEA'));
         $left = '<w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>'.$this->run('Élève', ['bold'=>true,'size'=>8,'caps'=>true,'color'=>self::MUTED]).'</w:p>'
               . '<w:p><w:pPr><w:spacing w:before="0" w:after="80"/></w:pPr>'.$this->run($name, ['bold'=>true,'size'=>16,'color'=>self::DARK]).'</w:p>'
-              . '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>'.$this->run('Points obtenus : '.$points, ['size'=>12,'color'=>'1F2933']).'</w:p>'
-              . ($extra !== '' ? '<w:p><w:pPr><w:spacing w:before="40" w:after="0"/></w:pPr>'.$this->run($extra, ['size'=>11,'color'=>self::MUTED]).'</w:p>' : '');
+              . '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>'.$this->run('Points obtenus : '.$points, ['size'=>10,'color'=>'1F2933']).'</w:p>'
+              . ($extra !== '' ? '<w:p><w:pPr><w:spacing w:before="40" w:after="0"/></w:pPr>'.$this->run($extra, ['size'=>10,'color'=>self::MUTED]).'</w:p>' : '');
         $right = '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>'.$this->run('Note', ['bold'=>true,'size'=>9,'caps'=>true,'color'=>self::MUTED]).'</w:p>'
                . '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>'.$this->run($note !== null ? number_format((float)$note, 1) : '—', ['bold'=>true,'size'=>48,'color'=>$col]).$this->run(' / 6', ['bold'=>true,'size'=>16,'color'=>$col]).'</w:p>';
         $this->body_parts[] = '<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/>'
@@ -444,7 +445,7 @@ class LOGIEVAL_DocxBuilder {
     public function addClosing( string $text ): void {
         $this->para(
             '<w:pPr><w:keepLines/><w:pBdr><w:top w:val="single" w:sz="6" w:space="8" w:color="'.self::LINE.'"/></w:pBdr><w:spacing w:before="480" w:after="0"/></w:pPr>'
-            .$this->run($text, ['italic'=>true,'size'=>12,'color'=>self::MUTED])
+            .$this->run($text, ['italic'=>true,'size'=>10,'color'=>self::MUTED])
         );
     }
 
@@ -492,8 +493,8 @@ class LOGIEVAL_DocxBuilder {
     public function addInfo( string $label, string $value ): void {
         $this->para(
             $this->ppr(['spacing_before'=>60,'spacing_after'=>60,'indent'=>200])
-            .$this->run($label.' : ', ['bold'=>true,'size'=>12,'color'=>self::DARK])
-            .$this->run($value, ['size'=>12])
+            .$this->run($label.' : ', ['bold'=>true,'size'=>10,'color'=>self::DARK])
+            .$this->run($value, ['size'=>10])
         );
     }
 
@@ -507,15 +508,15 @@ class LOGIEVAL_DocxBuilder {
     public function addBullet( string $text ): void {
         $this->para(
             $this->ppr(['spacing_before'=>40,'spacing_after'=>40,'indent'=>400])
-            .$this->run('• ', ['color'=>'1B6B3A','font'=>self::FONT,'size'=>11])
-            .$this->run($text, ['size'=>11,'font'=>self::FONT])
+            .$this->run('• ', ['color'=>'1B6B3A','font'=>self::FONT,'size'=>10])
+            .$this->run($text, ['size'=>10,'font'=>self::FONT])
         );
     }
 
     public function addBold( string $text ): void {
         $this->para(
             $this->ppr(['spacing_before'=>160,'spacing_after'=>80])
-            .$this->run($text, ['bold'=>true,'size'=>12,'color'=>self::DARK])
+            .$this->run($text, ['bold'=>true,'size'=>10,'color'=>self::DARK])
         );
     }
 
@@ -552,7 +553,7 @@ class LOGIEVAL_DocxBuilder {
         $title_col = $is_maitre ? '92400E' : self::DARK;
         $this->para(
             '<w:pPr><w:keepNext/><w:spacing w:before="200" w:after="60"/></w:pPr>'
-            .$this->run($title, ['bold'=>true,'size'=>12,'color'=>$title_col])
+            .$this->run($title, ['bold'=>true,'size'=>10,'color'=>$title_col])
         );
 
         $this->body_parts[] = '<w:tbl>'
@@ -581,7 +582,7 @@ class LOGIEVAL_DocxBuilder {
         $bg = $header ? self::DARK : 'FFFFFF';
         $score_color = $result==='oui'?'1B6B3A':($result==='non'?'C0392B':($result==='egalite'?'D97706':'555555'));
         $widths = [7426, 2212];
-        $xml = '<w:tr>';
+        $xml = $header ? '<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>' : '<w:tr><w:trPr><w:cantSplit/></w:trPr>';
         foreach ($cols as $i => $val) {
             $color = $header ? 'FFFFFF' : ($i === 1 ? $score_color : '1F2933');
             $bold = $header || $i === 1;
@@ -590,8 +591,8 @@ class LOGIEVAL_DocxBuilder {
                 .'<w:tcW w:w="'.$widths[$i].'" w:type="dxa"/>'
                 .'<w:shd w:val="clear" w:color="auto" w:fill="'.$bg.'"/>'
                 .'</w:tcPr>'
-                .'<w:p>'.($i === 1 ? '<w:pPr><w:jc w:val="center"/></w:pPr>' : '')
-                .$this->run((string)$val, ['size'=>$header ? 10 : 12,'color'=>$color,'bold'=>$bold])
+                .'<w:p><w:pPr>'.($header ? '<w:keepNext/>' : '').($i === 1 ? '<w:jc w:val="center"/>' : '').'</w:pPr>'
+                .$this->run((string)$val, ['size'=>$header ? 9 : 10,'color'=>$color,'bold'=>$bold])
                 .'</w:p>'
                 .'</w:tc>';
         }
@@ -649,11 +650,11 @@ class LOGIEVAL_DocxBuilder {
             // Color the note column
             $color = '1F2933';
             $bold  = false;
-            $size  = 12;
+            $size  = 10;
             if ($i === 2 && $note !== null) {
                 $color = self::rgb_to_hex($note);
                 $bold  = true;
-                $size  = 16; // 1.56.6 : note plus grande
+                $size  = 14; // 1.56.6 : note plus grande
             }
             $xml .= '<w:tc>'
                 .'<w:tcPr>'
@@ -678,12 +679,12 @@ class LOGIEVAL_DocxBuilder {
         // Signature box: date line + signature line
         $this->para(
             $this->ppr(['spacing_before'=>200,'spacing_after'=>60,'indent'=>200])
-            .$this->run('Date : ___________________', ['size'=>11,'font'=>self::FONT])
+            .$this->run('Date : ___________________', ['size'=>10,'font'=>self::FONT])
         );
         $this->para(
             $this->ppr(['spacing_before'=>400,'spacing_after'=>60,'indent'=>200])
-            .$this->run('Signature : ', ['size'=>11,'font'=>self::FONT])
-            .$this->run('_________________________________________', ['size'=>11,'color'=>'CCCCCC','font'=>self::FONT])
+            .$this->run('Signature : ', ['size'=>10,'font'=>self::FONT])
+            .$this->run('_________________________________________', ['size'=>10,'color'=>'CCCCCC','font'=>self::FONT])
         );
     }
 
@@ -727,7 +728,7 @@ class LOGIEVAL_DocxBuilder {
             .'<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
             .'<w:docDefaults><w:rPrDefault><w:rPr>'
             .'<w:rFonts w:ascii="Century Gothic" w:hAnsi="Century Gothic" w:cs="Century Gothic" w:eastAsia="Century Gothic"/>'
-            .'<w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="fr-CH"/>'
+            .'<w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="fr-CH"/>'
             .'</w:rPr></w:rPrDefault></w:docDefaults>'
             .'<w:style w:type="table" w:styleId="TableGrid">'
             .'<w:name w:val="Table Grid"/>'
