@@ -67,7 +67,7 @@ class LI_Donnees {
 		echo '<div class="li-c"><h2>🛡️ Ce qui est garanti</h2><ul style="list-style:disc;margin-left:20px">'
 			. '<li><b>Mise à jour de l\'extension</b> : les tables sont seulement complétées (jamais vidées ni recréées) et les fichiers des élèves sont rangés hors du dossier de l\'extension, dans <code>wp-content/uploads/logiinfo/copies-eleves/</code>. Une mise à jour ne touche à rien.</li>'
 			. '<li><b>Désactivation ou suppression de l\'extension</b> : aucune donnée n\'est effacée (pas de nettoyage à la désinstallation). En la réinstallant, tout réapparaît.</li>'
-			. '<li><b>Corbeille</b> : une remise « supprimée » va à la corbeille ; ses fichiers restent sur le serveur et elle peut être restaurée. Rien n\'est effacé définitivement depuis LogiInfo.</li>'
+			. '<li><b>Archives</b> : une remise « supprimée » est archivée ; ses fichiers restent sur le serveur et elle peut être restaurée. Seule la « Suppression définitive », faite depuis les archives avec le mot SUPPRIMER, efface la remise et ses fichiers (pour libérer de la place).</li>'
 			. '<li><b>Leçons</b> : à la mise à jour, seules les leçons que vous n\'avez pas retouchées reçoivent le nouveau contenu.</li>'
 			. '<li><b>Sécurité</b> : dépôt réservé aux élèves connectés, contrôle du type et du contenu réel des fichiers, correction réservée aux administrateurs, noms de fichiers aléatoires, téléchargement seulement par l\'élève propriétaire ou un formateur, dossier protégé contre l\'accès direct.</li></ul></div>';
 
@@ -107,7 +107,7 @@ class LI_Donnees {
 		$rows = $wpdb->get_results( 'SELECT * FROM ' . LIR_Core::journal_table() . ' ORDER BY id DESC LIMIT 30', ARRAY_A );
 		if ( ! $rows ) { echo '<p class="description">Aucune opération enregistrée.</p>'; }
 		else {
-			$lab = array( 'depot' => 'Dépôt d\'un élève', 'correction' => 'Correction enregistrée', 'publication' => 'Retour publié', 'corbeille' => 'Mise à la corbeille', 'restauration' => 'Restaurée', 'import_ia' => 'Correction IA importée', 'sauvegarde' => 'Sauvegarde téléchargée', 'restauration_sauvegarde' => 'Sauvegarde restaurée', 'email_formateur' => 'E-mail envoyé au formateur', 'email_echec' => 'Échec de l\'e-mail au formateur', 'reattribution' => 'Transmise à un autre formateur' );
+			$lab = array( 'depot' => 'Dépôt d\'un élève', 'correction' => 'Correction enregistrée', 'publication' => 'Retour publié', 'corbeille' => 'Archivée (supprimée)', 'restauration' => 'Restaurée', 'suppression' => 'Supprimée définitivement', 'import_ia' => 'Correction IA importée', 'sauvegarde' => 'Sauvegarde téléchargée', 'restauration_sauvegarde' => 'Sauvegarde restaurée', 'email_formateur' => 'E-mail envoyé au formateur', 'email_echec' => 'Échec de l\'e-mail au formateur', 'reattribution' => 'Transmise à un autre formateur' );
 			echo '<table class="widefat striped"><thead><tr><th>Date</th><th>Par</th><th>Opération</th><th>Remise</th><th>Détail</th></tr></thead><tbody>';
 			foreach ( $rows as $r ) {
 				echo '<tr><td>' . esc_html( mysql2date( 'd.m.Y H:i', $r['quand'] ) ) . '</td><td>' . esc_html( $r['user_id'] ? LIR_Core::user_label( $r['user_id'] ) : '–' ) . '</td><td>' . esc_html( $lab[ $r['action'] ] ?? $r['action'] ) . '</td><td>'

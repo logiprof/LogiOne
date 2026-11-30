@@ -53,7 +53,7 @@ Tables propres : {préfixe}logiinfo_remises, {préfixe}logiinfo_progression, {pr
 Fichiers des élèves : wp-content/uploads/logiinfo/copies-eleves/ (hors du dossier de l'extension, protégé par .htaccess,
 web.config et index.php ; noms de fichiers aléatoires). Sur Nginx : location ^~ /wp-content/uploads/logiinfo/ { deny all; }
 Mise à jour : les tables sont seulement complétées (dbDelta), jamais vidées. Désactivation / suppression : rien n'est effacé
-(pas de uninstall.php). « Supprimer » une remise = corbeille, restaurable. Reprise automatique des anciennes données
+(pas de uninstall.php). « Supprimer » une remise = archives (fichiers conservés), restaurable ; « Supprimer définitivement » depuis les archives (mot SUPPRIMER) efface la remise et ses fichiers. Reprise automatique des anciennes données
 (table fwr_remises, dossier uploads/fw-remises, progression enregistrée dans les profils) sans effacer les originaux.
 
 == Plusieurs formateurs ==
@@ -66,6 +66,7 @@ les copies de ses classes et de ses élèves. Formateurs, Données, Cours et Ré
 transmettre une remise à un autre formateur depuis la fiche.
 
 == Journal ==
+2.10.0 – Remises : « Supprimer » archive la remise avec ses fichiers (anciennement « Corbeille ») ; nouvelle action « Supprimer définitivement » et bouton « Vider les archives », depuis les archives seulement, avec écran de confirmation (mot SUPPRIMER, liste et place libérée) : la remise et ses fichiers sont effacés du serveur ; opération tracée dans le journal.
 2.5.0 – Comptes « Enseignant logisticien » sélectionnables comme formateurs (nom et e-mail remplis automatiquement) ; case « Corrige dans LogiInfo » par enseignant (ses classes uniquement) ; droit propre logiinfo_admin, car ce rôle a aussi manage_options.
 2.4.1 – Lecture des classes identique à LogiProgress / LogiEval : table sensei_pro_groups_students (group_id, student_id), groupes publiés, secours par les métas sensei_group_ids / sensei_group_id.
 2.4.0 – Classes (groupes Sensei Pro) rattachées à un formateur : envoi automatique selon la classe de l'élève ; colonne et filtre Classe.

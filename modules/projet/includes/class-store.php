@@ -109,12 +109,39 @@ class LogiProjet_Store {
 
 	public static function delete_travail( $id ) {
 		global $wpdb;
+		self::delete_consigne_pdf( self::travail( $id ) );
 		foreach ( self::depots( $id ) as $d ) {
 			self::delete_depot( $d['id'] );
 		}
 		$wpdb->delete( LogiProjet_Install::table( 'travaux' ), array( 'id' => absint( $id ) ) ); // phpcs:ignore WordPress.DB
 		LogiProjet_Access::forget( $id );
 		self::forget_archive( $id );
+	}
+
+	/**
+	 * LogiOne 1.56.14 : à la suppression définitive, le PDF de consigne importé dans la médiathèque part aussi,
+	 * mais seulement s'il appartient à l'auteur du travail et n'est utilisé nulle part ailleurs
+	 * (aucun autre travail, aucune page, leçon ou article). Sinon il reste.
+	 */
+	private static function delete_consigne_pdf( $t ) {
+		global $wpdb;
+		$url = $t ? (string) ( $t['consigne_url'] ?? '' ) : '';
+		$att = '' !== $url ? attachment_url_to_postid( $url ) : 0;
+		if ( ! $att || 'application/pdf' !== get_post_mime_type( $att ) || (int) get_post_field( 'post_author', $att ) !== (int) $t['author_id'] ) {
+			return;
+		}
+		$table = LogiProjet_Install::table( 'travaux' );
+		$other = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE consigne_url = %s AND id <> %d", $url, (int) $t['id'] ) ); // phpcs:ignore WordPress.DB
+		if ( $other ) {
+			return;
+		}
+		$path  = (string) wp_parse_url( $url, PHP_URL_PATH );
+		$used  = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type NOT IN ('attachment','revision') AND post_content LIKE %s", '%' . $wpdb->esc_like( basename( $path ) ) . '%' ) ); // phpcs:ignore WordPress.DB
+		$used += (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_value LIKE %s AND post_id <> %d", '%' . $wpdb->esc_like( basename( $path ) ) . '%', $att ) ); // phpcs:ignore WordPress.DB
+		if ( $used ) {
+			return;
+		}
+		wp_delete_attachment( $att, true );
 	}
 
 	/* ---------- Archives (LogiOne 1.56.11) ----------

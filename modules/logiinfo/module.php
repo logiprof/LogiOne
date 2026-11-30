@@ -13,7 +13,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'LI_VERSION', '2.9.4' );
+define( 'LI_VERSION', '2.10.0' );
 define( 'LI_DIR', __DIR__ );
 define( 'LI_FILE', __FILE__ );
 define( 'LIR_VERSION', LI_VERSION );

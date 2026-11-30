@@ -744,8 +744,11 @@
     var graded = t.graded !== false;
     return '<section class="lpj-card lpj-latecard' + (d.retard_excuse ? ' is-excused' : '') + '"><h3>Remis avec ' + d.retard_jours + ' jour' + (d.retard_jours > 1 ? 's' : '') + ' de retard</h3>' +
       '<p style="margin:0 0 8px">Échéance : ' + esc(fmtDate(d.echeance || t.due_at)) + ' · remis le ' + esc(fmtDate(d.submitted_at)) + '.' +
-      (graded ? ' Pénalité : <b>' + (d.retard_jours > 14 ? 'note 1 (plus de 14 jours)' : (d.retard_jours > 7 ? '−1 point (8 à 14 jours)' : '−0.5 point (1 à 7 jours)')) + '</b>, déjà comptée dans la note finale.' : ' Activité non notée : pas de pénalité.') + '</p>' +
-      (graded ? '<label class="lpj-check"><input type="checkbox" data-late-excuse' + (d.retard_excuse ? ' checked' : '') + (val ? ' disabled' : '') + '> <span>Excuser ce retard (certificat médical, accord préalable…) : aucune pénalité</span></label>' : '') + '</section>';
+      (graded ? (d.retard_excuse ? ' Pénalité prévue : ' : ' Pénalité : ') + '<b>' + (d.retard_jours > 14 ? 'note 1 (plus de 14 jours)' : (d.retard_jours > 7 ? '−1 point (8 à 14 jours)' : '−0.5 point (1 à 7 jours)')) + '</b>' + (d.retard_excuse ? '.' : ', déjà comptée dans la note finale.') : ' Activité non notée : pas de pénalité.') + '</p>' +
+      (graded ? (d.retard_excuse ?
+        '<p style="margin:0 0 8px"><b>Pénalité supprimée</b> : aucun point retiré.</p><button class="lpj-btn" data-act="late-excuse" data-on="0">Rétablir la pénalité</button>' :
+        '<button class="lpj-btn lpj-btn-danger" data-act="late-excuse" data-on="1">Supprimer la pénalité</button> <span class="lpj-muted">(certificat médical, accord préalable…)</span>') +
+        (val ? '<p class="lpj-muted" style="margin:8px 0 0">La note publiée est mise à jour tout de suite.</p>' : '') : '') + '</section>';
   }
   function oralBonusOf(t, d) {
     if (!t.oral_bonus || !d || !d.oral || !d.oral.presented) { return 0; }
@@ -1459,7 +1462,7 @@
     }
     var ad = e.target.closest('[data-arch-del]');
     if (ad) {
-      askTyped('Supprimer définitivement « ' + ad.getAttribute('data-title') + ' » ?', 'Le travail, tous ses dépôts, ses notes et ses fichiers seront effacés du site. Il ne pourra plus être restauré.', 'Supprimer définitivement').then(function (ok) {
+      askTyped('Supprimer définitivement « ' + ad.getAttribute('data-title') + ' » ?', 'Le travail, tous ses dépôts, ses notes et tous ses fichiers (fichiers remis, fichiers de travail, PDF de consigne s’il n’est utilisé nulle part ailleurs) seront effacés du site. Il ne pourra plus être restauré.', 'Supprimer définitivement').then(function (ok) {
         if (ok) { api('travaux/' + ad.getAttribute('data-arch-del') + '/definitif', { method: 'DELETE', body: { confirm: 'SUPPRIMER' } }).then(function () { toast('Travail supprimé définitivement.'); showArchives(); }).catch(function (er) { toast(er.message, true); }); }
       });
       return;
@@ -1510,6 +1513,15 @@
       else if (a === 'validate') {
         ask('Valider et publier ?', 'Les deux apprentis verront leur note, la grille avec vos commentaires et votre retour.', 'Valider et publier').then(function (ok) { if (ok) { saveDepot('validate'); } });
       } else if (a === 'unvalidate') { saveDepot('unvalidate'); }
+      else if (a === 'late-excuse') {
+        var on = act.getAttribute('data-on') === '1';
+        if (S.depot.status === 'valide') {
+          ask(on ? 'Supprimer la pénalité de retard ?' : 'Rétablir la pénalité de retard ?', on ? 'Aucun point ne sera retiré pour ce retard. La note publiée est recalculée tout de suite.' : 'La pénalité de retard est à nouveau retirée de la note publiée.', on ? 'Supprimer la pénalité' : 'Rétablir la pénalité').then(function (ok) {
+            if (!ok) { return; }
+            api('depots/' + S.depot.id, { method: 'PUT', body: { action: 'excuse', retard_excuse: on } }).then(function (nd) { S.depot = nd; toast(on ? 'Pénalité supprimée : note mise à jour.' : 'Pénalité rétablie : note mise à jour.'); drawDepot(); }).catch(function (er) { toast(er.message, true); });
+          });
+        } else { S.depot.retard_excuse = on; S.dirty = true; drawDepot(); }
+      }
       else if (a === 'del-depot') {
         var grp = S.depot.status === 'groupe';
         ask(grp ? 'Supprimer ce groupe ?' : 'Supprimer ce dépôt ?', grp ? 'Les membres seront à nouveau libres de former un groupe pour ce travail.' : 'Le fichier déposé et la correction seront supprimés. Les apprentis pourront déposer à nouveau.', 'Supprimer', true).then(function (ok) {
@@ -1577,7 +1589,6 @@
     if (el.hasAttribute('data-corr-import')) { importCorrection(el.files[0]); el.value = ''; return; }
     if (el.hasAttribute('data-claude-pptx')) { var ex = root.querySelector('[data-claude-export]'); ex.href = S.travail.claude_export_url + (el.checked ? '&pptx=1' : ''); return; }
     if (S.form && root.querySelector('[data-act="save-travail"]') && (el.type === 'checkbox' || el.tagName === 'SELECT')) { formInput(el); return; }
-    if (S.depot && el.hasAttribute('data-late-excuse')) { S.depot.retard_excuse = el.checked; S.dirty = true; drawDepot(); return; }
     if (S.depot && el.getAttribute('data-oral') === 'presented') { S.depot.oral.presented = el.checked; S.dirty = true; drawDepot(); }
   });
   ['dragover', 'dragleave', 'drop'].forEach(function (ev) {

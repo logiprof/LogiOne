@@ -61,6 +61,16 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.14
+
+**LogiProjet, pénalité de retard.** Sur la correction d'un dépôt remis en retard, bouton « Supprimer la pénalité » (et « Rétablir la pénalité »), utilisable même après la publication : la note publiée est recalculée tout de suite, la grille, le bonus et le retour ne changent pas.
+
+**LogiProjet, suppression définitive.** Depuis les archives, « Supprimer définitivement » efface aussi le PDF de consigne importé dans la médiathèque, s'il n'est utilisé par aucun autre travail ni aucune page ou leçon (sinon il est gardé).
+
+**LogiInfo 2.10.0, archives et suppression définitive des remises.** « Supprimer » une remise l'archive avec ses fichiers (l'ancienne « Corbeille », renommée « Archives »), restaurable. Depuis les archives : action « Supprimer définitivement » ou bouton « Vider les archives », avec un écran de confirmation (liste des remises, place libérée, mot SUPPRIMER à taper). La remise et ses fichiers sont alors effacés du serveur, et l'opération est notée dans le journal (Données et sauvegarde).
+
+**Scripts LogiClass et LogiProjet** rechargés à chaque mise à jour de LogiOne (le navigateur ne garde plus une ancienne version en cache).
+
 ## Nouveautés 1.56.13
 
 **Tous les modules : clics protégés contre les thèmes qui interceptent les liens.** Même correctif que pour LogiNotes, appliqué partout où un lien déclenchait une action ou menait à une autre vue avec une ancre « # » :

@@ -876,6 +876,11 @@ class LogiProjet_Rest {
 		}
 		$p             = (array) $req->get_json_params();
 		$action        = sanitize_key( (string) ( $p['action'] ?? 'save' ) );
+		if ( 'excuse' === $action ) {
+			// LogiOne 1.56.14 : supprimer (ou rétablir) la pénalité de retard, même après publication.
+			// Seule la pénalité change : grille, bonus et retour restent tels quels ; la note finale est recalculée.
+			$p = array( 'retard_excuse' => ! empty( $p['retard_excuse'] ) );
+		}
 		if ( 'rendre' === $action ) {
 			// Rendre le travail au groupe : le fichier remis redevient le fichier de travail, la correction est effacée.
 			if ( 'valide' === $d['status'] ) {

@@ -83,8 +83,8 @@ class GCA_App
 
     public function register_assets(): void
     {
-        wp_register_style('gca-app', GCA_URL . 'assets/app.css', array(), GCA_VERSION);
-        wp_register_script('gca-app', GCA_URL . 'assets/app.js', array(), GCA_VERSION, true);
+        wp_register_style('gca-app', GCA_URL . 'assets/app.css', array(), GCA_VERSION . '-' . LOGIPILOT_VERSION);
+        wp_register_script('gca-app', GCA_URL . 'assets/app.js', array(), GCA_VERSION . '-' . LOGIPILOT_VERSION, true);
     }
 
     public function ensure_internal_reminder_schedules(): void

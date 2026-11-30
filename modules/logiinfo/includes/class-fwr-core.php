@@ -6,7 +6,7 @@ class LIR_Core {
 	const DB_VERSION = '7';
 	const REPORT_VERSION = 3; // 2 : pénalités (texte perdu, nom du fichier) · 3 : ¶ supprimés en suivi des modifications
 	const NAME_PENALTY = 1; // points retirés si le nom du fichier ne respecte pas la consigne
-	const STATUTS = array( 'depose' => 'À corriger', 'corrige' => 'Corrigé (non publié)', 'publie' => 'Retour publié', 'corbeille' => 'Corbeille' );
+	const STATUTS = array( 'depose' => 'À corriger', 'corrige' => 'Corrigé (non publié)', 'publie' => 'Retour publié', 'corbeille' => 'Archives' );
 
 	/** Tables propres à LogiInfo. Elles ne sont jamais supprimées : ni à la désactivation, ni à la mise à jour, ni à la suppression de l'extension. */
 	public static function table() { global $wpdb; return $wpdb->prefix . 'logiinfo_remises'; }
@@ -302,6 +302,41 @@ class LIR_Core {
 	}
 
 	public static function abs_path( $stored ) { return self::storage_dir() . '/' . ltrim( $stored, '/' ); }
+
+	/** Octets occupés par les fichiers d'une remise. */
+	public static function bytes( $r ) {
+		$n = 0;
+		foreach ( (array) $r['files'] as $f ) {
+			$p = empty( $f['stored'] ) ? '' : self::abs_path( $f['stored'] );
+			if ( $p && is_file( $p ) ) { $n += (int) filesize( $p ); }
+		}
+		return $n;
+	}
+
+	/**
+	 * 2.9.0 : suppression DÉFINITIVE d'une remise archivée (statut « corbeille ») : ses fichiers sont effacés du serveur
+	 * (sauf s'ils servent encore à une autre remise) et sa ligne est retirée. Rend le nombre d'octets libérés, ou false.
+	 * Les sauvegardes déjà téléchargées ne sont pas touchées.
+	 */
+	public static function delete_forever( $id ) {
+		global $wpdb;
+		$r = self::get( $id );
+		if ( ! $r || 'corbeille' !== $r['statut'] ) { return false; }
+		$freed = 0;
+		$dir   = realpath( self::storage_dir() );
+		foreach ( (array) $r['files'] as $f ) {
+			if ( empty( $f['stored'] ) ) { continue; }
+			$p = realpath( self::abs_path( $f['stored'] ) );
+			if ( ! $p || ! $dir || 0 !== strpos( $p, $dir . DIRECTORY_SEPARATOR ) || ! is_file( $p ) ) { continue; }
+			$shared = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . self::table() . ' WHERE id <> %d AND files LIKE %s', $r['id'], '%' . $wpdb->esc_like( wp_json_encode( (string) $f['stored'] ) ) . '%' ) );
+			if ( $shared ) { continue; }
+			$freed += (int) filesize( $p );
+			wp_delete_file( $p );
+		}
+		$wpdb->delete( self::table(), array( 'id' => (int) $r['id'] ) );
+		self::log( 'suppression', (int) $r['id'], sprintf( '%s · leçon %d · v%d · %s libérés', self::user_label( $r['user_id'] ), (int) $r['lecon'], (int) $r['version'], size_format( $freed ) ) );
+		return $freed;
+	}
 
 	/* ---------------------------------------------------------------- données */
 	public static function get( $id ) {

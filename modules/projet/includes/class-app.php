@@ -29,11 +29,11 @@ class LogiProjet_App {
 	}
 
 	public static function enqueue( $with_app = true ) {
-		wp_enqueue_style( 'logiprojet', LOGIPROJET_URL . 'assets/logiprojet.css', array(), LOGIPROJET_VERSION );
+		wp_enqueue_style( 'logiprojet', LOGIPROJET_URL . 'assets/logiprojet.css', array(), LOGIPROJET_VERSION . '-' . LOGIPILOT_VERSION );
 		if ( ! $with_app ) {
 			return;
 		}
-		wp_enqueue_script( 'logiprojet', LOGIPROJET_URL . 'assets/logiprojet.js', array(), LOGIPROJET_VERSION, true );
+		wp_enqueue_script( 'logiprojet', LOGIPROJET_URL . 'assets/logiprojet.js', array(), LOGIPROJET_VERSION . '-' . LOGIPILOT_VERSION, true );
 		wp_localize_script(
 			'logiprojet',
 			'LOGIPROJET',

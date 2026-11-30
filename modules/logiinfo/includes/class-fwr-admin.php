@@ -13,7 +13,7 @@ class LIR_List extends WP_List_Table {
 	protected function get_sortable_columns() { return array( 'lecon' => array( 'lecon', false ), 'created_at' => array( 'created_at', true ), 'auto' => array( 'auto', false ) ); }
 	protected function column_cb( $r ) { return '<input type="checkbox" name="ids[]" value="' . (int) $r['id'] . '">'; }
 	protected function get_bulk_actions() {
-		$a = array( 'export_zip' => 'Exporter les fichiers (ZIP + récapitulatif)', 'export_ia' => 'Exporter pour correction par l\'IA (copies à corriger seulement)', 'export_ia_tout' => 'Exporter pour l\'IA, même déjà corrigée', 'publier' => 'Publier les retours', 'valider_publier' => 'Marquer « Validé » et publier', 'reanalyser' => 'Relancer le contrôle automatique', 'corbeille' => 'Mettre à la corbeille', 'restaurer' => 'Restaurer (sortir de la corbeille)' );
+		$a = array( 'export_zip' => 'Exporter les fichiers (ZIP + récapitulatif)', 'export_ia' => 'Exporter pour correction par l\'IA (copies à corriger seulement)', 'export_ia_tout' => 'Exporter pour l\'IA, même déjà corrigée', 'publier' => 'Publier les retours', 'valider_publier' => 'Marquer « Validé » et publier', 'reanalyser' => 'Relancer le contrôle automatique', 'corbeille' => 'Supprimer (archiver : fichiers conservés)', 'restaurer' => 'Restaurer (sortir des archives)', 'supprimer' => 'Supprimer définitivement (archives seulement)' );
 		if ( ! LIR_Core::ia_on() ) { unset( $a['export_ia'], $a['export_ia_tout'] ); }
 		return $a;
 	}
@@ -127,6 +127,7 @@ class LIR_Admin {
 		} );
 		add_action( 'admin_post_fwr_save', array( __CLASS__, 'save' ) );
 		add_action( 'admin_post_fwr_bulk', array( __CLASS__, 'bulk' ) );
+		add_action( 'admin_post_li_supprimer', array( __CLASS__, 'delete_forever' ) );
 		add_action( 'load-toplevel_page_fw-remises', array( __CLASS__, 'list_bulk' ) );
 		add_action( 'admin_post_fwr_settings', array( __CLASS__, 'save_settings' ) );
 	}
@@ -226,6 +227,7 @@ class LIR_Admin {
 	/* ---------------------------------------------------------------- liste */
 	public static function page() {
 		if ( isset( $_GET['vue'] ) && 'fiche' === $_GET['vue'] ) { self::fiche( (int) ( $_GET['id'] ?? 0 ) ); return; } // phpcs:ignore
+		if ( isset( $_GET['vue'] ) && 'supprimer' === $_GET['vue'] ) { self::confirm_delete(); return; } // phpcs:ignore
 		$t = new LIR_List();
 		$t->prepare_items();
 		echo '<div class="wrap fwr-wrap"><h1 class="wp-heading-inline">Remises des exercices</h1>';
@@ -234,8 +236,14 @@ class LIR_Admin {
 		echo ' <a class="page-title-action" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=fwr_bulk&op=export_zip&tout=1&' . http_build_query( $q ) ), 'fwr_bulk' ) ) . '">⬇ Exporter tout le filtre (ZIP)</a>';
 		echo ' <a class="page-title-action" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=fwr_bulk&op=export_csv&tout=1&' . http_build_query( $q ) ), 'fwr_bulk' ) ) . '">⬇ Récapitulatif (CSV / Excel)</a>';
 		if ( LIR_Core::ia_on() ) { echo ' <a class="page-title-action" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=fwr_bulk&op=export_ia&tout=1&' . http_build_query( $q ) ), 'fwr_bulk' ) ) . '" title="Seules les copies « À corriger » du filtre sont envoyées">🤖 Exporter le filtre pour l\'IA</a>'; }
+		if ( 'corbeille' === $f['statut'] ) {
+			echo ' <a class="page-title-action" style="color:#b32d2e;border-color:#b32d2e" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=fwr_bulk&op=supprimer&tout=1&' . http_build_query( $q ) ), 'fwr_bulk' ) ) . '">🗑 Vider les archives (suppression définitive)…</a>';
+		}
 		echo '<hr class="wp-header-end">';
 		self::notice();
+		if ( 'corbeille' === $f['statut'] ) {
+			echo '<div class="notice notice-info inline"><p><strong>Archives</strong> : les remises supprimées sont gardées ici avec leurs fichiers. « Restaurer » les remet dans la liste ; « Supprimer définitivement » efface la remise et ses fichiers du serveur pour libérer de la place (confirmation demandée, sans retour possible).</p></div>';
+		}
 		self::stats();
 		echo '<form method="get" id="fwr-list-form"><input type="hidden" name="page" value="fw-remises">';
 		$t->search_box( 'Rechercher un·e apprenti·e', 'fwr-s' );
@@ -497,7 +505,7 @@ class LIR_Admin {
 			case 'export_ia_tout':
 				$keep = LIR_Export::ia_ids( $ids, 'export_ia_tout' === $op );
 				if ( ! $keep ) {
-					$msg = sprintf( 'Rien à envoyer à l\'IA : les %d remise(s) choisie(s) sont déjà corrigées, publiées ou à la corbeille. Seules les copies « À corriger » sont exportées (aucun frais en double).', count( $ids ) );
+					$msg = sprintf( 'Rien à envoyer à l\'IA : les %d remise(s) choisie(s) sont déjà corrigées, publiées ou archivées. Seules les copies « À corriger » sont exportées (aucun frais en double).', count( $ids ) );
 					break;
 				}
 				LIR_Export::ia( $keep ); break;
@@ -530,7 +538,7 @@ class LIR_Admin {
 					$wpdb->update( LIR_Core::table(), array( 'statut' => 'corbeille', 'auto_report' => wp_json_encode( $rep ) ), array( 'id' => $id ) );
 					LIR_Core::log( 'corbeille', $id );
 				}
-				$msg = count( $ids ) . ' remise(s) mise(s) à la corbeille. Elles restent récupérables (filtre « Corbeille », puis « Restaurer »).';
+				$msg = count( $ids ) . ' remise(s) archivée(s), avec leurs fichiers. Elles restent récupérables (filtre « Archives », puis « Restaurer ») ; pour libérer la place, supprimez-les définitivement depuis les archives.';
 				break;
 			case 'restaurer':
 				foreach ( $ids as $id ) {
@@ -542,9 +550,59 @@ class LIR_Admin {
 				}
 				$msg = count( $ids ) . ' remise(s) restaurée(s).';
 				break;
+			case 'supprimer': // 2.9.0 : seulement depuis les archives, après confirmation (mot SUPPRIMER)
+				$arch = array_values( array_filter( $ids, function ( $i ) { $r = LIR_Core::get( $i ); return $r && 'corbeille' === $r['statut']; } ) );
+				if ( ! $arch ) { $msg = 'Seules les remises archivées peuvent être supprimées définitivement : supprimez-les d\'abord (elles sont archivées avec leurs fichiers).'; break; }
+				set_transient( 'li_suppr_' . get_current_user_id(), $arch, HOUR_IN_SECONDS );
+				wp_safe_redirect( admin_url( 'admin.php?page=fw-remises&vue=supprimer' ) );
+				exit;
 			default: $msg = 'Choisissez une action groupée.';
 		}
 		wp_safe_redirect( add_query_arg( 'fwr_msg', rawurlencode( $msg ), $back ) );
+		exit;
+	}
+
+	/* ---------------------------------------------------------------- suppression définitive (2.9.0) */
+	/** Écran de confirmation : liste des remises archivées choisies, place libérée, mot SUPPRIMER à taper. */
+	private static function confirm_delete() {
+		$ids = (array) get_transient( 'li_suppr_' . get_current_user_id() );
+		$rows = array();
+		foreach ( $ids as $id ) {
+			$r = LIR_Core::get( (int) $id );
+			if ( $r && 'corbeille' === $r['statut'] && LI_Formateurs::can_see( $r ) ) { $rows[] = $r; }
+		}
+		$back = admin_url( 'admin.php?page=fw-remises&statut=corbeille' );
+		echo '<div class="wrap fwr-wrap"><h1>Supprimer définitivement</h1>';
+		if ( ! $rows ) { echo '<p>Aucune remise archivée à supprimer.</p><p><a class="button" href="' . esc_url( $back ) . '">← Retour aux archives</a></p></div>'; return; }
+		$total = 0;
+		foreach ( $rows as $r ) { $total += LIR_Core::bytes( $r ); }
+		echo '<div class="notice notice-error inline"><p><strong>' . count( $rows ) . ' remise(s) archivée(s) et leurs fichiers (' . esc_html( size_format( $total ) ) . ') seront effacés du serveur.</strong> Les copies, notes et commentaires disparaissent : ils ne pourront plus être restaurés (sauf depuis une sauvegarde téléchargée avant).</p></div>';
+		echo '<table class="widefat striped" style="max-width:900px"><thead><tr><th>Apprenti·e</th><th>Leçon</th><th>Version</th><th>Déposé le</th><th>Note</th><th>Fichiers</th></tr></thead><tbody>';
+		foreach ( array_slice( $rows, 0, 200 ) as $r ) {
+			echo '<tr><td>' . esc_html( LIR_Core::user_label( $r['user_id'] ) ) . '</td><td>' . esc_html( wp_strip_all_tags( (string) LIR_Core::lecon_label( $r['lecon'] ) ) ) . '</td><td>v' . (int) $r['version'] . '</td><td>' . esc_html( mysql2date( 'd.m.Y H:i', $r['created_at'] ) ) . '</td><td>' . esc_html( (string) $r['note'] ) . '</td><td>' . esc_html( size_format( LIR_Core::bytes( $r ) ) ?: '0 o' ) . '</td></tr>';
+		}
+		echo '</tbody></table>' . ( count( $rows ) > 200 ? '<p class="description">… et ' . ( count( $rows ) - 200 ) . ' autre(s).</p>' : '' );
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-top:16px">';
+		wp_nonce_field( 'li_supprimer' );
+		echo '<input type="hidden" name="action" value="li_supprimer">';
+		foreach ( $rows as $r ) { echo '<input type="hidden" name="ids[]" value="' . (int) $r['id'] . '">'; }
+		echo '<p><label>Pour confirmer, tapez <strong>SUPPRIMER</strong> : <input type="text" name="confirm" autocomplete="off" required pattern="SUPPRIMER" style="width:160px"></label></p>';
+		echo '<p><button class="button button-primary" style="background:#b32d2e;border-color:#b32d2e">Supprimer définitivement</button> <a class="button" href="' . esc_url( $back ) . '">Annuler</a></p></form></div>';
+	}
+	public static function delete_forever() {
+		check_admin_referer( 'li_supprimer' );
+		if ( ! current_user_can( LIR_CAP ) ) { wp_die( 'Accès refusé.' ); }
+		$back = admin_url( 'admin.php?page=fw-remises&statut=corbeille' );
+		if ( 'SUPPRIMER' !== (string) wp_unslash( $_POST['confirm'] ?? '' ) ) { wp_safe_redirect( add_query_arg( 'fwr_msg', rawurlencode( 'Rien n\'a été supprimé : confirmation manquante.' ), $back ) ); exit; }
+		$n = 0; $freed = 0;
+		foreach ( array_map( 'intval', (array) ( $_POST['ids'] ?? array() ) ) as $id ) {
+			$r = LIR_Core::get( $id );
+			if ( ! $r || 'corbeille' !== $r['statut'] || ! LI_Formateurs::can_see( $r ) ) { continue; }
+			$x = LIR_Core::delete_forever( $id );
+			if ( false !== $x ) { $n++; $freed += $x; }
+		}
+		delete_transient( 'li_suppr_' . get_current_user_id() );
+		wp_safe_redirect( add_query_arg( 'fwr_msg', rawurlencode( sprintf( '%d remise(s) supprimée(s) définitivement · %s libérés.', $n, size_format( $freed ) ?: '0 o' ) ), $back ) );
 		exit;
 	}
 
