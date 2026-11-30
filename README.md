@@ -61,6 +61,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.4
+
+**LogiEval, démonstration avec la vraie grille.** L’évaluation test utilise maintenant une copie des objectifs actifs de LogiEval et de leurs sous-critères (même libellés, types, points, objectifs réservés au maître de classe). La copie est inactive : vos vrais objectifs ne sont pas touchés et elle n’entre jamais dans une vraie évaluation. Si la grille change, le prochain essai en prend une nouvelle copie ; un essai en cours garde la sienne.
+
 ## Nouveautés 1.56.3
 
 **Confidentialité stricte entre enseignants.** Chaque enseignant ne voit et ne modifie que ce qu’il a créé, administrateur compris (sur certains sites, le rôle des enseignants a le droit WordPress « manage_options », qui ouvrait l’accès aux données des collègues).

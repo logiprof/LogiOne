@@ -39,7 +39,7 @@ class LOGIEVAL_Calculator {
     private static function live_grid( int $eval_id = 0 ): array {
         global $wpdb;
         // 1.53.19 : évaluation d'essai (mode démonstration) : grille courte de démonstration.
-        if ( $eval_id && class_exists( 'LOGIEVAL_Demo' ) && LOGIEVAL_Demo::is_demo_eval( $eval_id ) ) return LOGIEVAL_Demo::grid();
+        if ( $eval_id && class_exists( 'LOGIEVAL_Demo' ) && LOGIEVAL_Demo::is_demo_eval( $eval_id ) ) return LOGIEVAL_Demo::grid( $eval_id );
         $t = LOGIEVAL_Database::tables();
         $objectifs = LOGIEVAL_Database::get_rows( $t['objectifs'], ['actif' => 1], 'ordre' );
         $all_sc    = $wpdb->get_results( "SELECT * FROM {$t['sous_criteres']} ORDER BY objectif_id,ordre", ARRAY_A ) ?: [];

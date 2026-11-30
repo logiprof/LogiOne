@@ -375,7 +375,7 @@ class LOGIEVAL_Public {
         if ( $sc_id ) {
             $sc = LOGIEVAL_Database::get_row($t['sous_criteres'], ['id' => $sc_id]);
             $obj = $sc ? LOGIEVAL_Database::get_row($t['objectifs'], ['id' => $sc['objectif_id']]) : null;
-            $demo_ok = $obj && class_exists('LOGIEVAL_Demo') && LOGIEVAL_Demo::is_demo_eval($eval) && in_array((int)$obj['id'], LOGIEVAL_Demo::objective_ids(), true);
+            $demo_ok = $obj && class_exists('LOGIEVAL_Demo') && LOGIEVAL_Demo::is_demo_eval($eval) && in_array((int)$obj['id'], LOGIEVAL_Demo::objective_ids_for_eval($eval), true);
             if ( ! $sc || ! $obj || ( empty($obj['actif']) && ! $demo_ok ) ) {
                 return ['ok' => false, 'message' => "Critère introuvable."];
             }
@@ -532,7 +532,7 @@ class LOGIEVAL_Public {
         <div class="logieval-login-card lge-demo-card">
             <span class="lge-demo-kicker">Démonstration</span>
             <h3>Essayer LogiEval sans identifiant</h3>
-            <p class="lge-demo-lead">Vous recevez votre propre classe fictive (5 élèves) et une évaluation courte : 2 objectifs de 2 sous-critères, avec 3 collègues fictifs. Vous pouvez changer de rôle pendant l’essai. Rien n’est envoyé, rien ne compte : l’essai est effacé quand vous quittez la démonstration.</p>
+            <p class="lge-demo-lead">Vous recevez votre propre classe fictive (5 élèves) et une évaluation test avec la vraie grille des objectifs, et 3 collègues fictifs. Vous pouvez changer de rôle pendant l’essai. Rien n’est envoyé, rien ne compte : l’essai est effacé quand vous quittez la démonstration.</p>
             <?= $err ?>
             <form method="post" action="<?= $action ?>" class="lge-demo-form">
                 <input type="hidden" name="_lgedemo" value="<?= esc_attr( $nonce ) ?>">
@@ -574,7 +574,7 @@ class LOGIEVAL_Public {
         ob_start(); ?>
         <details class="lge-demo-portal">
             <summary><span class="lge-demo-kicker">Démonstration</span> <b>Présenter LogiEval à des collègues</b> <span class="lge-demo-portal-hint">évaluation test, sans toucher à vos vraies classes</span></summary>
-            <p class="lge-demo-lead">Vous recevez une classe fictive de 5 élèves et une évaluation test : 2 objectifs de 2 sous-critères. Trois collègues fictifs y participent : Paul a terminé, Marie a commencé, Sophie n’a pas encore commencé. Pendant la démonstration, vous passez d’un rôle à l’autre d’un clic (bandeau jaune). Rien n’est envoyé, rien ne compte ; « Quitter la démonstration » efface l’essai et vous ramène à votre compte.</p>
+            <p class="lge-demo-lead">Vous recevez une classe fictive de 5 élèves et une évaluation test avec la vraie grille de LogiEval (les mêmes objectifs et sous-critères que dans une vraie évaluation). Trois collègues fictifs y participent : Paul a terminé, Marie a commencé, Sophie n’a pas encore commencé. Pendant la démonstration, vous passez d’un rôle à l’autre d’un clic (bandeau jaune). Rien n’est envoyé, rien ne compte ; « Quitter la démonstration » efface l’essai et vous ramène à votre compte.</p>
             <form method="post" action="<?= $action ?>" class="lge-demo-form">
                 <input type="hidden" name="_lgedemo" value="<?= esc_attr( $nonce ) ?>">
                 <input type="hidden" name="logieval_demo_start" value="1">
@@ -2564,7 +2564,7 @@ class LOGIEVAL_Public {
             $t = LOGIEVAL_Database::tables();
             $sql = "SELECT sc.id FROM {$t['sous_criteres']} sc
                     INNER JOIN {$t['objectifs']} o ON o.id = sc.objectif_id
-                    WHERE " . ( LOGIEVAL_Demo::is_demo_eval($ctx['eval']) && LOGIEVAL_Demo::objective_ids() ? 'o.id IN (' . implode(',', LOGIEVAL_Demo::objective_ids()) . ')' : 'o.actif = 1' ) . " AND o.type = 'checkbox' AND o.maitre_seulement = 0
+                    WHERE " . ( LOGIEVAL_Demo::is_demo_eval($ctx['eval']) && LOGIEVAL_Demo::objective_ids_for_eval($ctx['eval']) ? 'o.id IN (' . implode(',', LOGIEVAL_Demo::objective_ids_for_eval($ctx['eval'])) . ')' : 'o.actif = 1' ) . " AND o.type = 'checkbox' AND o.maitre_seulement = 0
                       AND o.id NOT IN (SELECT objectif_id FROM {$t['non_evaluables']} WHERE evaluation_id=%d AND enseignant_id=%d AND eleve_id=%d)
                       AND sc.id NOT IN (SELECT sous_critere_id FROM {$t['reponses']} WHERE evaluation_id=%d AND enseignant_id=%d AND eleve_id=%d AND vote_set=1)";
             $args = [$eval_id, $ens_id, $eleve_id, $eval_id, $ens_id, $eleve_id];
