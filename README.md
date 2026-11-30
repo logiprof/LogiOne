@@ -61,6 +61,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.12
+
+**LogiNotes, « Nouvelle évaluation » depuis le shortcode.** Le bouton ouvrait le formulaire grâce à un lien ; un thème (ou une extension) qui intercepte les clics sur les liens l’empêchait, sans rien afficher. Le clic est maintenant pris en premier par LogiNotes, et les liens n’ont plus d’ancre « # ». Si le formulaire est ouvert par l’adresse (gne_new=1), la page défile jusqu’à lui.
+
 ## Nouveautés 1.56.11
 
 **LogiProjet : archives, place libérée, classes.**

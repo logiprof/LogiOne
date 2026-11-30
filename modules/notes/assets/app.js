@@ -281,8 +281,10 @@ function gneUpdateBoard(board) {
     }
 }
 
-document.addEventListener('click', function (event) {
-    const toggle = event.target.closest('[data-gne-new-toggle], [data-gne-new-close]');
+// LogiOne 1.56.12 : écoute en phase de capture sur window : un thème qui intercepte les liens (défilement doux,
+// ancres « # ») et arrête la propagation ne peut plus empêcher l'ouverture du formulaire « Nouvelle évaluation ».
+window.addEventListener('click', function (event) {
+    const toggle = event.target.closest && event.target.closest('[data-gne-new-toggle], [data-gne-new-close]');
     if (!toggle) {
         return;
     }
@@ -304,6 +306,7 @@ document.addEventListener('click', function (event) {
             select.dispatchEvent(new Event('change', { bubbles: true }));
         }
     }
+    event.stopPropagation();
     panel.hidden = !open;
     if (open && !panel.getClientRects().length && toggle.getAttribute('href')) {
         window.location.href = toggle.href; // le formulaire reste invisible (thème, cache JS…) : ouverture par la page
@@ -324,7 +327,7 @@ document.addEventListener('click', function (event) {
             button.focus();
         }
     }
-});
+}, true);
 
 document.addEventListener('submit', function (event) {
     const message = event.target.getAttribute('data-gne-confirm');
@@ -339,3 +342,25 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-gne-recent-panel]').forEach(gneUpdateRecentEvaluations);
     document.querySelectorAll('[data-gne-board]').forEach(gneUpdateBoard);
 });
+
+// LogiOne 1.56.12 : formulaire « Nouvelle évaluation » ouvert par l'adresse (gne_new=1) : on le montre à l'écran.
+(function () {
+    if (!/[?&]gne_new=1/.test(window.location.search)) {
+        return;
+    }
+    const show = function () {
+        const panel = document.querySelector('[data-gne-new-panel]');
+        if (panel && !panel.hidden) {
+            panel.scrollIntoView({ block: 'start' });
+            const first = panel.querySelector('input[name="module_name"]');
+            if (first) {
+                first.focus({ preventScroll: true });
+            }
+        }
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', show);
+    } else {
+        show();
+    }
+})();

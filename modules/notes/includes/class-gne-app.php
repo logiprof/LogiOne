@@ -354,7 +354,7 @@ class GNE_App
                 <h2>Évaluations</h2>
                 <p class="gne-muted">Une colonne par groupe classe, de la plus récente à la plus ancienne. Cliquez sur une évaluation pour saisir ou modifier ses notes.</p>
             </div>
-            <a class="gne-button gne-button-primary gne-button-hero" href="<?php echo esc_url($this->page_url(array('gne_tab' => 'evaluations', 'gne_new' => 1)) . '#gne-new'); ?>" data-gne-new-toggle aria-controls="gne-new" aria-expanded="<?php echo $open_new ? 'true' : 'false'; ?>">
+            <a class="gne-button gne-button-primary gne-button-hero" href="<?php echo esc_url($this->page_url(array('gne_tab' => 'evaluations', 'gne_new' => 1))); ?>" data-gne-new-toggle aria-controls="gne-new" aria-expanded="<?php echo $open_new ? 'true' : 'false'; ?>">
                 <span class="gne-plus" aria-hidden="true">+</span> Nouvelle évaluation
             </a>
         </section>
@@ -409,7 +409,7 @@ class GNE_App
                                 <h3><?php echo esc_html($column['name']); ?></h3>
                                 <span class="gne-badge gne-badge-neutral" title="Évaluations"><?php echo esc_html((string) count($column['items'])); ?></span>
                                 <?php if ($class_id > 0) : ?>
-                                    <a class="gne-board-add" href="<?php echo esc_url($this->page_url(array('gne_tab' => 'evaluations', 'gne_new' => 1, 'gne_class' => (int) $class_id)) . '#gne-new'); ?>" data-gne-new-toggle data-gne-new-class="<?php echo esc_attr((string) $class_id); ?>" title="<?php echo esc_attr('Nouvelle évaluation pour ' . $column['name']); ?>"><span aria-hidden="true">+</span><span class="screen-reader-text"><?php echo esc_html('Nouvelle évaluation pour ' . $column['name']); ?></span></a>
+                                    <a class="gne-board-add" href="<?php echo esc_url($this->page_url(array('gne_tab' => 'evaluations', 'gne_new' => 1, 'gne_class' => (int) $class_id))); ?>" data-gne-new-toggle data-gne-new-class="<?php echo esc_attr((string) $class_id); ?>" title="<?php echo esc_attr('Nouvelle évaluation pour ' . $column['name']); ?>"><span aria-hidden="true">+</span><span class="screen-reader-text"><?php echo esc_html('Nouvelle évaluation pour ' . $column['name']); ?></span></a>
                                 <?php endif; ?>
                             </header>
                             <?php if (!$column['items']) : ?>
