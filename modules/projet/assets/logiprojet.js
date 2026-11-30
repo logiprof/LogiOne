@@ -188,7 +188,7 @@
           (c.erreur ? '<span class="lpj-badge st-erreur">' + c.erreur + ' erreur' + (c.erreur > 1 ? 's' : '') + '</span>' : '') + '</div></article>';
       }).join('');
       var adminSwitch = S.me.is_admin ? '<label class="lpj-check lpj-admin-switch" title="Réservé aux administrateurs du site"><input type="checkbox" data-all-travaux' + (S.allT ? ' checked' : '') + '> Afficher aussi les travaux des autres enseignants</label>' : '';
-      var body = warn + '<div class="lpj-bar"><h2>' + (S.allT ? 'Tous les travaux' : 'Vos activités') + '</h2>' + adminSwitch + (S.me.skill_url ? '<a class="lpj-btn" href="' + esc(S.me.skill_url) + '" title="Pour créer de nouvelles activités avec Claude, puis les importer ici">Compétence Claude (.zip)</a>' : '') + '<button class="lpj-btn" data-go="#/modeles" title="Vos modèles de travaux, à réutiliser pour d’autres classes">📚 Bibliothèque de modèles</button><label class="lpj-btn" title="Fichier .json exporté de LogiProjet ou préparé avec Claude">Importer un travail<input type="file" accept=".json,application/json" class="lpj-sr" data-import></label><button class="lpj-btn lpj-btn-yellow" data-go="#/nouveau">+ Nouveau travail</button></div>' +
+      var body = warn + '<div class="lpj-bar"><h2>' + (S.allT ? 'Tous les travaux' : 'Vos activités') + '</h2>' + adminSwitch + (S.me.skill_url ? '<a class="lpj-btn" href="' + esc(S.me.skill_url) + '" title="Pour créer de nouvelles activités avec Claude, puis les importer ici">Compétence Claude (.zip)</a>' : '') + '<button class="lpj-btn" data-go="#/modeles" title="Vos modèles de travaux, à réutiliser pour d’autres classes">📚 Bibliothèque de modèles</button><button class="lpj-btn" data-go="#/archives" title="Les travaux supprimés : restaurer ou supprimer définitivement">🗄 Archives</button><button class="lpj-btn" data-go="#/espace" title="Place occupée par les fichiers des apprentis ; supprimer les fichiers remis">💾 Libérer de la place</button><label class="lpj-btn" title="Fichier .json exporté de LogiProjet ou préparé avec Claude">Importer un travail<input type="file" accept=".json,application/json" class="lpj-sr" data-import></label><button class="lpj-btn lpj-btn-yellow" data-go="#/nouveau">+ Nouveau travail</button></div>' +
         (list.length ? '<div class="lpj-grid">' + tiles + '</div>' : '<div class="lpj-empty"><b>Aucun travail pour l’instant</b>Vous ne voyez que les travaux que vous avez créés. Créez votre premier travail : choisissez le cours Sensei, et la grille se remplit avec ses leçons.<br><br><button class="lpj-btn lpj-btn-yellow" data-go="#/nouveau">+ Nouveau travail</button> <button class="lpj-btn" data-go="#/modeles">📚 Partir d’un modèle</button></div>');
       draw(page('LogiProjet · Espace enseignant', 'Bonjour ' + S.me.first_name, 'Activités notées ou formatives, seul ou en groupe, corrigées avec l’aide de l’IA', body));
     }).catch(fail);
@@ -464,6 +464,70 @@
   }
 
   /* ---------- Bibliothèque de modèles (1.54.0) ---------- */
+  /* LogiOne 1.56.11 : confirmation forte (taper SUPPRIMER). */
+  function askTyped(title, text, okLabel) {
+    return new Promise(function (resolve) {
+      var bg = document.createElement('div');
+      bg.className = 'lpj-modal-bg';
+      bg.innerHTML = '<div class="lpj-modal" role="dialog" aria-modal="true"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>' +
+        '<label class="lpj-field"><span>Pour confirmer, tapez SUPPRIMER</span><input type="text" data-n autocomplete="off" spellcheck="false"></label>' +
+        '<div class="lpj-modal-actions"><button class="lpj-btn" data-r="0">Annuler</button><button class="lpj-btn lpj-btn-danger" data-r="1" disabled>' + esc(okLabel) + '</button></div></div>';
+      document.body.appendChild(bg);
+      var inp = bg.querySelector('[data-n]'), okb = bg.querySelector('[data-r="1"]');
+      inp.focus();
+      inp.addEventListener('input', function () { okb.disabled = inp.value.trim() !== 'SUPPRIMER'; });
+      var done = function (ok) { document.body.removeChild(bg); resolve(ok && inp.value.trim() === 'SUPPRIMER'); };
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Escape') { done(false); } });
+      bg.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-r]');
+        if (!b && e.target !== bg) { return; }
+        if (b && b.disabled) { return; }
+        done(!!(b && b.getAttribute('data-r') === '1'));
+      });
+    });
+  }
+  function showArchives() {
+    loading();
+    api('archives').then(function (list) {
+      var rows = list.map(function (a) {
+        var c = a.counts || {};
+        return '<tr><td><b>' + esc(a.title) + '</b>' + (a.module ? '<br><span class="lpj-muted">Module ' + esc(a.module) + '</span>' : '') + '</td>' +
+          '<td>' + esc(a.archived) + '</td><td>' + (c.total || 0) + ' remis</td><td>' + (a.bytes ? size(a.bytes) : '–') + '</td>' +
+          '<td class="lpj-right"><button class="lpj-btn lpj-btn-sm lpj-btn-yellow" data-arch-restore="' + a.id + '">Restaurer</button> <button class="lpj-btn lpj-btn-sm lpj-btn-danger" data-arch-del="' + a.id + '" data-title="' + esc(a.title) + '">Supprimer définitivement</button></td></tr>';
+      }).join('');
+      var body = '<div class="lpj-crumb"><a href="#/" data-go="#/">Vos travaux</a> / Archives</div>' +
+        '<div class="lpj-bar"><h2>Archives</h2></div>' +
+        '<p class="lpj-muted">Un travail que vous supprimez arrive ici, avec ses dépôts, ses notes et ses fichiers. Les apprentis ne le voient plus. « Restaurer » le remet dans votre liste, tel qu’il était.</p>' +
+        (list.length ? '<table class="lpj-table"><thead><tr><th>Travail</th><th>Archivé le</th><th>Dépôts</th><th>Fichiers</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>' : '<div class="lpj-empty"><b>Aucun travail archivé</b>Les travaux que vous supprimez apparaîtront ici.</div>');
+      draw(page('LogiProjet · Espace enseignant', 'Archives', 'Travaux supprimés, restaurables', body));
+    }).catch(fail);
+  }
+  function showEspace() {
+    loading();
+    api('espace').then(function (e) {
+      var rows = e.travaux.map(function (r) {
+        return '<tr><td><b>' + esc(r.title) + '</b>' + (r.archive ? ' <span class="lpj-badge">archivé</span>' : '') + '</td><td>' + size(r.bytes) + '</td><td>' + (r.freeable ? size(r.freeable) : '–') + '</td>' +
+          '<td class="lpj-right">' + (r.freeable ? '<button class="lpj-btn lpj-btn-sm lpj-btn-danger" data-free-one="' + r.id + '" data-title="' + esc(r.title) + '">Supprimer les fichiers remis</button>' : '') + '</td></tr>';
+      }).join('');
+      var body = '<div class="lpj-crumb"><a href="#/" data-go="#/">Vos travaux</a> / Libérer de la place</div>' +
+        '<div class="lpj-bar"><h2>Libérer de la place</h2>' + (e.freeable ? '<button class="lpj-btn lpj-btn-danger" data-free-all style="margin-left:auto">Supprimer tous les fichiers remis (' + size(e.freeable) + ')</button>' : '') + '</div>' +
+        '<div class="lpj-alert is-y"><b>Ce qui est supprimé :</b> les fichiers remis par les apprentis (et leurs fichiers de travail). <b>Ce qui reste :</b> les travaux, les notes, les grilles, vos commentaires et le contenu déjà lu des diapositives. Les fichiers des groupes qui n’ont pas encore remis ne sont pas touchés. Cette suppression est définitive.</div>' +
+        '<div class="lpj-meta" style="margin:10px 0 14px"><span>Place occupée par vos travaux : <b>' + size(e.total || 0) + '</b></span><span>Peut être libéré : <b>' + size(e.freeable || 0) + '</b></span></div>' +
+        (rows ? '<table class="lpj-table"><thead><tr><th>Travail</th><th>Fichiers</th><th>Fichiers remis</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>' : '<div class="lpj-empty"><b>Aucun fichier</b>Vos travaux n’occupent aucune place pour le moment.</div>');
+      draw(page('LogiProjet · Espace enseignant', 'Libérer de la place', 'Fichiers des apprentis sur le site', body));
+    }).catch(fail);
+  }
+  function freeSpace(id, title) {
+    askTyped(id ? 'Supprimer les fichiers remis de « ' + title + ' » ?' : 'Supprimer tous les fichiers remis ?',
+      (id ? 'Les fichiers remis de ce travail' : 'Les fichiers remis de TOUS vos travaux') + ' seront supprimés définitivement du site. Les notes, les grilles et vos commentaires restent. Téléchargez avant ce que vous voulez garder.',
+      'Supprimer les fichiers').then(function (ok) {
+      if (!ok) { return; }
+      api('espace/liberer', { method: 'POST', body: id ? { confirm: 'SUPPRIMER', travail: id } : { confirm: 'SUPPRIMER' } }).then(function (r) {
+        toast(r.depots ? size(r.freed) + ' libérés (' + r.depots + ' dépôt' + (r.depots > 1 ? 's' : '') + ').' : 'Aucun fichier à supprimer.');
+        showEspace();
+      }).catch(function (er) { toast(er.message, true); });
+    });
+  }
   function askName(title, text, value, withShare, shared, okLabel) {
     return new Promise(function (resolve) {
       var bg = document.createElement('div');
@@ -878,9 +942,9 @@
 
     var body = '<div class="lpj-crumb"><a href="#/" data-go="#/">Vos travaux</a> / <a href="#/travail/' + t.id + '" data-go="#/travail/' + t.id + '">' + esc(t.title) + '</a> / ' + esc(names) + '</div>' +
       '<div class="lpj-bar"><h2>' + esc(names) + ' ' + statusBadge(d.status) + '</h2>' +
-      '<a class="lpj-btn" href="' + esc(d.file_url) + '">Télécharger le fichier</a>' +
+      (d.has_file ? '<a class="lpj-btn" href="' + esc(d.file_url) + '">Télécharger le fichier</a>' : '<span class="lpj-badge" title="Le fichier a été supprimé avec « Libérer de la place » ; la note, la grille et les commentaires sont gardés.">Fichier supprimé (place libérée)</span>') +
       '<a class="lpj-btn" href="' + esc(d.print_url) + '" target="_blank" rel="noopener">Imprimer la grille</a>' +
-      (!val && d.ext === 'pptx' ? '<button class="lpj-btn lpj-btn-yellow" data-act="ai-one"' + (S.me.ai_ready && !S.busy ? '' : ' disabled') + '>' + (ai ? 'Relancer l’IA' : 'Corriger avec l’IA') + '</button>' : '') +
+      (!val && d.ext === 'pptx' && d.has_file ? '<button class="lpj-btn lpj-btn-yellow" data-act="ai-one"' + (S.me.ai_ready && !S.busy ? '' : ' disabled') + '>' + (ai ? 'Relancer l’IA' : 'Corriger avec l’IA') + '</button>' : '') +
       (!val ? '<button class="lpj-btn" data-act="give-back" title="Le fichier remis redevient le fichier de travail : les apprentis peuvent le rouvrir, le modifier et le remettre à nouveau">Rendre ' + (t.group_size > 1 ? 'au groupe' : 'à l’apprenti') + '</button><button class="lpj-btn lpj-btn-danger" data-act="del-depot">Supprimer le dépôt</button>' : '') + '</div>' +
       '<div class="lpj-meta" style="margin-bottom:14px"><span>' + esc(d.file_name) + ' · ' + size(d.file_size) + '</span><span>Déposé le ' + esc(fmtDate(d.submitted_at)) + ' par ' + esc(d.submitted_by) + '</span></div>' + head +
       '<div class="lpj-review"><section class="lpj-card"><h3>Contenu du PowerPoint</h3>' +
@@ -1387,6 +1451,22 @@
       if (name.indexOf('o:') === 0) { drawDepot(); } else { refreshSum(); }
       return;
     }
+    // 1.56.11 : archives et place libérée
+    var ar = e.target.closest('[data-arch-restore]');
+    if (ar) {
+      api('travaux/' + ar.getAttribute('data-arch-restore') + '/restaurer', { method: 'POST', body: {} }).then(function (t) { toast('« ' + t.title + ' » est restauré.'); go('#/travail/' + t.id); }).catch(function (er) { toast(er.message, true); });
+      return;
+    }
+    var ad = e.target.closest('[data-arch-del]');
+    if (ad) {
+      askTyped('Supprimer définitivement « ' + ad.getAttribute('data-title') + ' » ?', 'Le travail, tous ses dépôts, ses notes et ses fichiers seront effacés du site. Il ne pourra plus être restauré.', 'Supprimer définitivement').then(function (ok) {
+        if (ok) { api('travaux/' + ad.getAttribute('data-arch-del') + '/definitif', { method: 'DELETE', body: { confirm: 'SUPPRIMER' } }).then(function () { toast('Travail supprimé définitivement.'); showArchives(); }).catch(function (er) { toast(er.message, true); }); }
+      });
+      return;
+    }
+    var f1 = e.target.closest('[data-free-one]');
+    if (f1) { freeSpace(parseInt(f1.getAttribute('data-free-one'), 10), f1.getAttribute('data-title')); return; }
+    if (e.target.closest('[data-free-all]')) { freeSpace(0, ''); return; }
     var lk = e.target.closest('[data-locked]');
     if (lk) { var lt = (S.elist || []).filter(function (x) { return String(x.id) === lk.getAttribute('data-locked'); })[0]; toast('Ce travail n’a pas encore commencé. Il s’ouvre le ' + (lt ? fmtDate(lt.date_debut) : '…') + '.'); return; }
     var ms = e.target.closest('[data-mser]');
@@ -1413,8 +1493,8 @@
       else if (a === 'gen-consigne') { genConsigne(); }
       else if (a === 'save-travail') { saveTravail(); }
       else if (a === 'del-travail') {
-        ask('Supprimer ce travail ?', 'Le travail, tous les dépôts et tous les fichiers PowerPoint des apprentis seront supprimés définitivement.', 'Supprimer', true).then(function (ok) {
-          if (ok) { api('travaux/' + S.form.id, { method: 'DELETE' }).then(function () { S.dirty = false; toast('Travail supprimé.'); go('#/'); }).catch(function (er) { toast(er.message, true); }); }
+        ask('Supprimer ce travail ?', 'Le travail est retiré de votre liste et n’est plus visible des apprentis. Il est gardé dans les archives avec ses dépôts, ses notes et ses fichiers : vous pourrez le restaurer en cas d’erreur.', 'Supprimer (archiver)', true).then(function (ok) {
+          if (ok) { api('travaux/' + S.form.id, { method: 'DELETE' }).then(function () { S.dirty = false; toast('Travail archivé. Vous pouvez le restaurer depuis « Archives ».'); go('#/'); }).catch(function (er) { toast(er.message, true); }); }
         });
       } else if (a === 'open-travail') {
         api('travaux/' + S.travail.id, { method: 'PUT', body: { status: 'ouvert' } }).then(function (t) { S.travail = t; toast('Travail ouvert : les apprentis peuvent déposer.'); drawTravail(); }).catch(function (er) { toast(er.message, true); });
@@ -1525,6 +1605,8 @@
     if (!/^\/travail\/\d+$/.test(h)) { S.corrResult = null; }
     if (h === '/nouveau') { return editTravail(0); }
     if (h === '/modeles') { return showModeles(); }
+    if (h === '/archives') { return showArchives(); }
+    if (h === '/espace') { return showEspace(); }
     if ((m = h.match(/^\/travail\/(\d+)\/modifier/))) { return editTravail(parseInt(m[1], 10)); }
     if ((m = h.match(/^\/travail\/(\d+)\/apercu/))) { return previewTravail(parseInt(m[1], 10)); }
     if ((m = h.match(/^\/travail\/(\d+)/))) { if (!S.groups) { api('groups').then(function (g) { S.groups = g; }).catch(function () {}); } return showTravail(parseInt(m[1], 10)); }

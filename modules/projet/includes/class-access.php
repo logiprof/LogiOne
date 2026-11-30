@@ -91,6 +91,9 @@ class LogiProjet_Access {
 
 	/** Statut du travail tel que le voit un apprenti (le plus ouvert parmi ses classes visées). */
 	public static function status_for( $travail, $user_id = 0 ) {
+		if ( 'archive' === ( $travail['status'] ?? '' ) ) {
+			return 'archive'; // LogiOne 1.56.11 : travail supprimé (archivé) : invisible pour les apprentis.
+		}
 		$user_id = $user_id ? $user_id : get_current_user_id();
 		$groups  = array_map( 'absint', (array) $travail['group_ids'] );
 		$cs      = self::class_status( $travail );

@@ -31,6 +31,17 @@ class LogiProjet_Print {
 				)
 			);
 		}
+		// LogiOne 1.56.11 : grilles et notes rangées par classe (puis par date de remise).
+		$classes = self::classes_of( $t );
+		$cls_of  = static function ( $d ) use ( $classes ) {
+			foreach ( (array) $d['members'] as $m ) {
+				if ( isset( $classes[ (int) $m ] ) ) {
+					return $classes[ (int) $m ];
+				}
+			}
+			return '~';
+		};
+		usort( $depots, static fn( $a, $b ) => strnatcasecmp( $cls_of( $a ), $cls_of( $b ) ) ?: strcmp( (string) $a['submitted_at'], (string) $b['submitted_at'] ) );
 		if ( 'csv' === ( $_GET['format'] ?? '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			self::csv( $t, $depots );
 		}
@@ -66,7 +77,7 @@ class LogiProjet_Print {
 	<header class="band">
 		<?php $w = LogiProjet_Consigne::words( $t['group_size'] ); ?>
 		<div class="title"><div class="kicker"><?php echo esc_html( trim( ( $t['module'] ? 'Module ' . $t['module'] . ' · ' : '' ) . ( (int) $t['group_size'] > 1 ? 'Travail en ' . $w['groupe'] : 'Travail individuel' ) . ( $t['graded'] ? ' · Travail noté' : ' · Non noté' ) ) ); ?></div>
-		<h1><?php echo esc_html( $t['consigne']['titres']['grille'] ?? ( $t['graded'] ? 'Grille d’évaluation' : 'Critères de réussite' ) ); ?></h1><div class="sub"><?php echo esc_html( $t['title'] ); ?></div></div>
+		<h1><?php echo esc_html( $t['consigne']['titres']['grille'] ?? ( $t['graded'] ? 'Grille d’évaluation' : 'Critères de réussite' ) ); ?></h1><div class="sub"><?php echo esc_html( $t['title'] . ( $d && '~' !== $cls_of( $d ) ? ' · ' . $cls_of( $d ) : '' ) ); ?></div></div>
 		<div class="stamp"><b><?php echo $t['graded'] ? '/ ' . (int) $total : 'FORMATIF'; ?></b><span><?php echo $t['graded'] ? 'points' : 'non noté'; ?></span></div>
 	</header>
 	<div class="inner">
@@ -161,6 +172,19 @@ class LogiProjet_Print {
 </body></html>
 		<?php
 		exit;
+	}
+
+	/** Classe (groupe Sensei visé par le travail) de chaque apprenti : [ user_id => titre ]. */
+	private static function classes_of( $t ) {
+		$classes = array();
+		foreach ( LogiProjet_Sensei::groups() as $g ) {
+			if ( ! $t['group_ids'] || in_array( (int) $g['id'], array_map( 'intval', (array) $t['group_ids'] ), true ) ) {
+				foreach ( LogiProjet_Sensei::group_students( array( $g['id'] ) ) as $sid ) {
+					$classes[ (int) $sid ] = $classes[ (int) $sid ] ?? $g['title'];
+				}
+			}
+		}
+		return $classes;
 	}
 
 	private static function csv( $t, $depots ) {

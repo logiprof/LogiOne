@@ -63,6 +63,12 @@ class LogiProjet_Rest {
 		);
 		register_rest_route( self::NS, '/modeles/(?P<id>[a-z0-9]+)/utiliser', array( 'methods' => 'POST', 'callback' => array( 'LogiProjet_Modeles', 'rest_use' ), 'permission_callback' => $teacher ) );
 		register_rest_route( self::NS, '/travaux/(?P<id>\d+)/modele', array( 'methods' => 'POST', 'callback' => array( 'LogiProjet_Modeles', 'rest_create' ), 'permission_callback' => $teacher, 'args' => $id ) );
+		// LogiOne 1.56.11 : archives (un travail supprimé est archivé) et place occupée par les fichiers.
+		register_rest_route( self::NS, '/archives', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'list_archives' ), 'permission_callback' => $teacher ) );
+		register_rest_route( self::NS, '/travaux/(?P<id>\d+)/restaurer', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'restore_travail' ), 'permission_callback' => $teacher, 'args' => $id ) );
+		register_rest_route( self::NS, '/travaux/(?P<id>\d+)/definitif', array( 'methods' => 'DELETE', 'callback' => array( __CLASS__, 'delete_travail_definitif' ), 'permission_callback' => $teacher, 'args' => $id ) );
+		register_rest_route( self::NS, '/espace', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'espace' ), 'permission_callback' => $teacher ) );
+		register_rest_route( self::NS, '/espace/liberer', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'liberer' ), 'permission_callback' => $teacher ) );
 		register_rest_route( self::NS, '/travaux/import', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'import_travail' ), 'permission_callback' => $teacher ) );
 		register_rest_route( self::NS, '/travaux/(?P<id>\d+)/correction', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'import_correction' ), 'permission_callback' => $teacher, 'args' => $id ) );
 		register_rest_route( self::NS, '/travaux/(?P<id>\d+)/export', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'export_travail' ), 'permission_callback' => $teacher, 'args' => $id ) );
@@ -349,6 +355,7 @@ class LogiProjet_Rest {
 	public static function list_travaux( $req = null ) {
 		$tous = false; // 1.56.3 : plus d'affichage des travaux des autres enseignants, administrateur compris.
 		$args = $tous ? array() : array( 'author_id' => get_current_user_id() );
+		$args['status'] = array( 'brouillon', 'ouvert', 'ferme' ); // 1.56.11 : sans les travaux archivés
 		return array_map(
 			function ( $t ) {
 				return self::travail_out( $t );
@@ -649,8 +656,116 @@ class LogiProjet_Rest {
 		if ( is_wp_error( $t ) ) {
 			return $t;
 		}
+		// LogiOne 1.56.11 : « Supprimer » archive le travail (rien n'est effacé ; restaurable depuis les archives).
+		LogiProjet_Store::archive_travail( $t['id'] );
+		return array( 'deleted' => true, 'archived' => true );
+	}
+
+	public static function list_archives() {
+		$a   = LogiProjet_Store::archives();
+		$out = array();
+		foreach ( LogiProjet_Store::travaux( array( 'author_id' => get_current_user_id(), 'status' => array( 'archive' ) ) ) as $t ) {
+			$bytes = 0;
+			foreach ( LogiProjet_Store::depots( $t['id'] ) as $d ) {
+				$bytes += LogiProjet_Store::depot_bytes( $d );
+			}
+			$out[] = array(
+				'id'       => $t['id'],
+				'title'    => $t['title'],
+				'module'   => $t['module'],
+				'counts'   => LogiProjet_Store::counts( $t['id'] ),
+				'bytes'    => $bytes,
+				'archived' => isset( $a[ (int) $t['id'] ]['at'] ) ? wp_date( 'd.m.Y H:i', (int) $a[ (int) $t['id'] ]['at'] ) : '',
+			);
+		}
+		return $out;
+	}
+
+	public static function restore_travail( $req ) {
+		$t = self::managed_travail( (int) $req['id'] );
+		if ( is_wp_error( $t ) ) {
+			return $t;
+		}
+		if ( 'archive' !== $t['status'] ) {
+			return self::err( 'Ce travail n’est pas dans les archives.' );
+		}
+		LogiProjet_Store::restore_travail( $t['id'] );
+		return self::travail_out( LogiProjet_Store::travail( $t['id'] ) );
+	}
+
+	/** Suppression définitive : seulement depuis les archives, avec le mot SUPPRIMER. */
+	public static function delete_travail_definitif( $req ) {
+		$t = self::managed_travail( (int) $req['id'] );
+		if ( is_wp_error( $t ) ) {
+			return $t;
+		}
+		if ( 'archive' !== $t['status'] ) {
+			return self::err( 'Archivez d’abord ce travail (bouton « Supprimer »).' );
+		}
+		if ( 'SUPPRIMER' !== (string) $req->get_param( 'confirm' ) ) {
+			return self::err( 'Confirmation manquante.' );
+		}
 		LogiProjet_Store::delete_travail( $t['id'] );
 		return array( 'deleted' => true );
+	}
+
+	/** Place occupée par les fichiers des travaux de l'enseignant (remis, fichiers de travail en cours). */
+	public static function espace() {
+		$rows  = array();
+		$total = 0;
+		$freeable = 0;
+		foreach ( LogiProjet_Store::travaux( array( 'author_id' => get_current_user_id() ) ) as $t ) {
+			$b = 0;
+			$f = 0;
+			$n = 0;
+			foreach ( LogiProjet_Store::depots( $t['id'] ) as $d ) {
+				$x  = LogiProjet_Store::depot_bytes( $d );
+				$b += $x;
+				if ( 'groupe' !== $d['status'] || 'archive' === $t['status'] ) {
+					$f += $x;
+					$n += $x ? 1 : 0;
+				}
+			}
+			$total    += $b;
+			$freeable += $f;
+			if ( $b ) {
+				$rows[] = array( 'id' => $t['id'], 'title' => $t['title'], 'archive' => 'archive' === $t['status'], 'bytes' => $b, 'freeable' => $f, 'files' => $n );
+			}
+		}
+		usort( $rows, static fn( $a, $b ) => $b['bytes'] <=> $a['bytes'] );
+		return array( 'total' => $total, 'freeable' => $freeable, 'travaux' => $rows );
+	}
+
+	/**
+	 * Libère la place : supprime les fichiers REMIS (et leurs fichiers de travail) de ses travaux, ou d'un seul travail
+	 * (« travail » = id). Les fichiers de travail des groupes qui n'ont pas encore remis restent (sauf travail archivé).
+	 * Notes, grilles et commentaires restent. Confirmation obligatoire : confirm = « SUPPRIMER ».
+	 */
+	public static function liberer( $req ) {
+		if ( 'SUPPRIMER' !== (string) $req->get_param( 'confirm' ) ) {
+			return self::err( 'Confirmation manquante : tapez SUPPRIMER.' );
+		}
+		$only  = absint( $req->get_param( 'travail' ) );
+		$freed = 0;
+		$files = 0;
+		foreach ( LogiProjet_Store::travaux( array( 'author_id' => get_current_user_id() ) ) as $t ) {
+			if ( $only && (int) $t['id'] !== $only ) {
+				continue;
+			}
+			if ( ! LogiProjet_Access::can_manage_travail( $t ) ) {
+				continue;
+			}
+			foreach ( LogiProjet_Store::depots( $t['id'] ) as $d ) {
+				if ( 'groupe' === $d['status'] && 'archive' !== $t['status'] ) {
+					continue; // travail en cours : on n'y touche pas
+				}
+				if ( LogiProjet_Store::depot_bytes( $d ) ) {
+					$freed += LogiProjet_Store::purge_depot_files( $d );
+					++$files;
+				}
+			}
+		}
+		return array( 'freed' => $freed, 'depots' => $files );
 	}
 
 	/* ================= Dépôts (enseignant) ================= */

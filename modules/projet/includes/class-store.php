@@ -114,6 +114,77 @@ class LogiProjet_Store {
 		}
 		$wpdb->delete( LogiProjet_Install::table( 'travaux' ), array( 'id' => absint( $id ) ) ); // phpcs:ignore WordPress.DB
 		LogiProjet_Access::forget( $id );
+		self::forget_archive( $id );
+	}
+
+	/* ---------- Archives (LogiOne 1.56.11) ----------
+	 * « Supprimer » un travail l'archive : statut « archive », statut d'avant gardé dans l'option
+	 * « logiprojet_archives » [ travail_id => [ 'prev' => statut, 'at' => horodatage ] ] (aucune table modifiée).
+	 * Rien n'est effacé : on peut le restaurer, ou le supprimer définitivement depuis les archives.
+	 */
+	const ARCHIVES = 'logiprojet_archives';
+
+	public static function archives() {
+		$a = get_option( self::ARCHIVES, array() );
+		return is_array( $a ) ? $a : array();
+	}
+
+	public static function archive_travail( $id ) {
+		$t = self::travail( $id );
+		if ( ! $t || 'archive' === $t['status'] ) {
+			return;
+		}
+		$a                  = self::archives();
+		$a[ (int) $id ]     = array( 'prev' => $t['status'], 'at' => time() );
+		update_option( self::ARCHIVES, $a, false );
+		self::save_travail( array( 'status' => 'archive' ), $id );
+	}
+
+	public static function restore_travail( $id ) {
+		$a    = self::archives();
+		$prev = $a[ (int) $id ]['prev'] ?? 'ferme';
+		self::save_travail( array( 'status' => in_array( $prev, array( 'brouillon', 'ouvert', 'ferme' ), true ) ? $prev : 'ferme' ), $id );
+		unset( $a[ (int) $id ] );
+		update_option( self::ARCHIVES, $a, false );
+	}
+
+	public static function forget_archive( $id ) {
+		$a = self::archives();
+		unset( $a[ (int) $id ] );
+		update_option( self::ARCHIVES, $a, false );
+	}
+
+	/** Octets occupés par les fichiers d'un dépôt (remis + fichier de travail). */
+	public static function depot_bytes( $d ) {
+		$n = 0;
+		foreach ( array( 'file_path', 'draft_path' ) as $k ) {
+			$path = '' !== (string) ( $d[ $k ] ?? '' ) ? self::file_abspath( $d[ $k ] ) : '';
+			if ( $path && file_exists( $path ) ) {
+				$n += (int) filesize( $path );
+			}
+		}
+		return $n;
+	}
+
+	/**
+	 * Libère la place : supprime les fichiers d'un dépôt remis (fichier remis et fichier de travail). Les notes,
+	 * la grille, les commentaires et le contenu lu (diapositives) restent. Rend le nombre d'octets libérés.
+	 */
+	public static function purge_depot_files( $d ) {
+		$freed = 0;
+		foreach ( array( 'file_path', 'draft_path' ) as $k ) {
+			$path = '' !== (string) ( $d[ $k ] ?? '' ) ? self::file_abspath( $d[ $k ] ) : '';
+			if ( $path && file_exists( $path ) ) {
+				$freed += (int) filesize( $path );
+				wp_delete_file( $path );
+			}
+		}
+		self::save_depot( array( 'file_path' => '', 'draft_path' => '', 'draft_size' => 0 ), $d['id'] );
+		$log                     = get_option( 'logiprojet_purged', array() );
+		$log                     = is_array( $log ) ? $log : array();
+		$log[ (int) $d['id'] ]   = time();
+		update_option( 'logiprojet_purged', $log, false );
+		return $freed;
 	}
 
 	/* ---------- Dépôts ---------- */

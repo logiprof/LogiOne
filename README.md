@@ -61,6 +61,13 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.11
+
+**LogiProjet : archives, place libérée, classes.**
+- « Supprimer » un travail l’archive : il disparaît de la liste et des apprentis, avec ses dépôts, notes et fichiers gardés. Écran « 🗄 Archives » : « Restaurer » (il revient tel qu’il était) ou « Supprimer définitivement » (taper SUPPRIMER). Option « logiprojet_archives », aucune table modifiée.
+- « 💾 Libérer de la place » : place occupée par les fichiers de vos travaux, puis suppression des fichiers remis (tous les travaux, ou un seul), après confirmation en tapant SUPPRIMER. Notes, grilles, commentaires et contenu lu restent ; les fichiers des groupes qui n’ont pas encore remis ne sont pas touchés. Le dépôt indique « Fichier supprimé (place libérée) ».
+- Impression des grilles et export CSV rangés par classe ; la classe figure sur chaque grille.
+
 ## Nouveautés 1.56.10
 
 **LogiProjet, gros fichiers des apprentis.** Le fichier part maintenant en morceaux de 1 Mo, avec la progression en % sur le bouton et jusqu’à 3 nouveaux essais par morceau. Les pare-feu ou limites du serveur qui refusaient les gros envois (erreur 403 vers 9 Mo) ne bloquent plus le dépôt ; seule la taille maximale réglée dans LogiProjet (50 Mo par défaut) s’applique. Les morceaux sont gardés dans le dossier protégé de LogiProjet et effacés après l’envoi (ou après un jour). Aucune table modifiée.
