@@ -22,7 +22,8 @@ class LOGIEVAL_Admin {
     public function embed_head(): void {
         if ( ! self::is_embed() ) return;
         echo '<style>html.wp-toolbar{padding-top:0!important}#wpadminbar,#adminmenumain,#adminmenuback,#adminmenuwrap,#wpfooter,#screen-meta-links,.update-nag,.notice:not(.logieval-notice):not(.notice-success):not(.notice-error){display:none!important}'
-           . '#wpcontent,#wpfooter{margin-left:0!important}#wpcontent{padding-left:16px!important}#wpbody-content{padding-bottom:20px!important}body.lge-embed{min-width:0}</style>';
+           . '#wpcontent,#wpfooter{margin-left:0!important}#wpcontent{padding-left:16px!important}#wpbody-content{padding-bottom:20px!important}body.lge-embed{min-width:0}'
+           . 'html,body.lge-embed,body.lge-embed #wpwrap,body.lge-embed #wpcontent,body.lge-embed #wpbody,body.lge-embed #wpbody-content{height:auto!important;min-height:0!important}</style>'; // 1.56.5 : hauteur du contenu seulement (sinon le cadre grandit sans fin)
     }
     public function embed_footer(): void {
         if ( ! self::is_embed() ) return; ?>
@@ -35,8 +36,15 @@ class LOGIEVAL_Admin {
     var k=keep(a.href); if(k){ a.href=k; } else if(!a.target && !/admin-post\.php|admin-ajax\.php/.test(a.href)) { a.target='_top'; } });
   document.querySelectorAll('form').forEach(function(f){ if((f.method||'').toLowerCase()==='get'){ if(!f.querySelector('[name=lp_embed]')){ var i=document.createElement('input'); i.type='hidden'; i.name='lp_embed'; i.value='1'; f.appendChild(i);} }
     else { var k=keep(f.action||location.href); if(k) f.action=k; } });
-  function post(){ if(parent!==window) parent.postMessage({lgeHeight:document.documentElement.scrollHeight},location.origin); }
+  // 1.56.5 : on mesure le contenu (#wpwrap), pas la fenêtre : mesurer la fenêtre faisait grandir le cadre à l'infini.
+  var last=0; function post(){ if(parent===window) return; var w=document.getElementById('wpwrap')||document.body;
+    var h=Math.ceil(w.getBoundingClientRect().height); if(Math.abs(h-last)<4) return; last=h; parent.postMessage({lgeHeight:h},location.origin); }
   if(window.ResizeObserver) new ResizeObserver(post).observe(document.body); window.addEventListener('load',post); post();
+  // Fenêtre ou formulaire qui s'ouvre dans le cadre (« Gérer les enseignants », « Modifier »…) : la page défile jusqu'à lui.
+  if(window.MutationObserver) new MutationObserver(function(ms){ ms.forEach(function(m){ var el=m.target;
+    var shown=el.classList && !el.classList.contains('logieval-hidden') && /(^|\s)logieval-hidden(\s|$)/.test(m.oldValue||'');
+    if(shown){ var i=el.querySelector('.logieval-modal-inner')||el; setTimeout(function(){ var r=i.getBoundingClientRect(); if(parent!==window) parent.postMessage({lgeScrollTo:Math.round(r.top+r.height/2)},location.origin); },30); } }); })
+    .observe(document.body,{subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class']});
 })();</script>
 <?php }
     /** Après une action (admin-post), revenir dans le cadre si on en venait. */

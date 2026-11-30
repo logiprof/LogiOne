@@ -470,7 +470,7 @@ class LOGIEVAL_Public {
         $src = add_query_arg( ['page' => self::ADMIN_SECTIONS[ $section ][2], 'lp_embed' => 1], admin_url( 'admin.php' ) );
         $full = remove_query_arg( 'lp_embed', $src );
         $js = '<script>(function(){var f=document.getElementById("lge-adminframe");window.addEventListener("message",function(e){'
-            . 'if(e.origin!==location.origin||!e.data||e.data.lgeHeight===undefined)return;f.style.height=Math.max(720,e.data.lgeHeight+20)+"px";});})();</script>';
+            . 'if(e.origin!==location.origin||!e.data)return;if(e.data.lgeScrollTo!==undefined){var fr=f.getBoundingClientRect();window.scrollTo({top:Math.max(0,window.scrollY+fr.top+(e.data.lgeScrollTo|0)-window.innerHeight/2),behavior:"smooth"});return;}if(e.data.lgeHeight===undefined)return;var h=Math.max(720,Math.min(60000,(e.data.lgeHeight|0)+20));if(Math.abs((parseFloat(f.style.height)||0)-h)>4)f.style.height=h+"px";});})();</script>';
         return $css . $nav
             . '<iframe id="lge-adminframe" class="lge-adminframe" src="' . esc_url( $src ) . '" title="Administration LogiEval : ' . esc_attr( self::ADMIN_SECTIONS[ $section ][1] ) . '"></iframe>'
             . '<p class="lge-adminframe-note">Même écran que dans l’administration WordPress. <a href="' . esc_url( $full ) . '" target="_blank" rel="noopener">Ouvrir en pleine page ↗</a></p>' . $js;

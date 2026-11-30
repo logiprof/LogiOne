@@ -61,6 +61,13 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.5
+
+**LogiEval, administration depuis le shortcode.**
+- Le cadre de l’administration ne grandit plus à l’infini (Classes, Élèves, Enseignants, Objectifs…) : sa hauteur suit le contenu.
+- Une fenêtre ou un formulaire qui s’ouvre dans le cadre (« Gérer les enseignants », « Modifier ») fait défiler la page jusqu’à lui.
+- « Gérer les enseignants » : cases à cocher pour affecter plusieurs enseignants en une fois, avec recherche ; les enseignants déjà affectés à la classe n’apparaissent plus dans la liste. « Désigner comme maître » reste possible quand un seul enseignant est coché.
+
 ## Nouveautés 1.56.4
 
 **LogiEval, démonstration avec la vraie grille.** L’évaluation test utilise maintenant une copie des objectifs actifs de LogiEval et de leurs sous-critères (même libellés, types, points, objectifs réservés au maître de classe). La copie est inactive : vos vrais objectifs ne sont pas touchés et elle n’entre jamais dans une vraie évaluation. Si la grille change, le prochain essai en prend une nouvelle copie ; un essai en cours garde la sienne.

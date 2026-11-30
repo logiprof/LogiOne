@@ -106,26 +106,17 @@ global $wpdb;
         <hr style="border-color:#e0e0e0;margin:16px 0">
 
         <!-- Add new -->
-        <h4 style="margin:0 0 10px;color:#1A1A2E">Affecter un nouvel enseignant</h4>
-        <table class="form-table" style="margin:0">
-            <tr>
-                <th style="width:120px">Enseignant</th>
-                <td>
-                    <select id="new-ens-id" style="min-width:220px">
-                        <option value="">— Choisir —</option>
-                        <?php foreach ($all_ens as $e): ?>
-                        <option value="<?= $e['id'] ?>"><?= esc_html($e['nom'].' '.$e['prenom']) ?></option>
-                        <?php endforeach ?>
-                    </select>
-                </td>
-            </tr>
-            <tr>
-                <th>Maître de classe</th>
-                <td><input type="checkbox" id="new-est-maitre"> <small>Désigner comme maître de classe</small></td>
-            </tr>
-        </table>
+        <h4 style="margin:0 0 10px;color:#1A1A2E">Affecter des enseignants <small style="font-weight:400;color:#64748b">(cochez-en un ou plusieurs)</small></h4>
+        <input type="search" id="new-ens-search" placeholder="Rechercher un enseignant…" autocomplete="off" style="width:100%;margin-bottom:8px">
+        <div id="new-ens-list" class="new-ens-list">
+            <?php foreach ($all_ens as $e): ?>
+            <label class="new-ens-item" data-id="<?= (int) $e['id'] ?>" data-q="<?= esc_attr(strtolower(remove_accents($e['nom'].' '.$e['prenom']))) ?>"><input type="checkbox" value="<?= (int) $e['id'] ?>"> <?= esc_html($e['nom'].' '.$e['prenom']) ?></label>
+            <?php endforeach ?>
+            <p class="new-ens-empty" hidden>Tous les enseignants actifs sont déjà affectés à cette classe.</p>
+        </div>
+        <p style="margin:10px 0 0"><label><input type="checkbox" id="new-est-maitre"> <small>Désigner comme maître de classe <span id="new-maitre-hint">(cochez un seul enseignant)</span></small></label></p>
         <p style="margin-top:12px">
-            <button class="button button-primary" id="btn-add-ens">+ Affecter</button>
+            <button class="button button-primary" id="btn-add-ens" disabled>+ Affecter</button> <span id="new-ens-count" style="color:#64748b"></span>
         </p>
 
         <hr style="border-color:#e0e0e0;margin:16px 0">
@@ -147,6 +138,11 @@ global $wpdb;
 .assigned-row .ens-maitre { background:#FEF9C3;color:#854D0E;border-radius:4px;padding:1px 7px;font-size:.78rem;font-weight:700; }
 .btn-remove-ens { background:#FEE2E2;border:1px solid #FECACA;color:#B91C1C;border-radius:4px;padding:3px 10px;cursor:pointer;font-size:.82rem; }
 .btn-remove-ens:hover { background:#FECACA; }
+.new-ens-list { max-height:260px;overflow-y:auto;border:1px solid #E2E8F0;border-radius:6px;padding:6px;columns:2 220px;column-gap:12px;background:#fff; }
+.new-ens-item { display:block;break-inside:avoid;padding:5px 8px;border-radius:5px;cursor:pointer;font-size:.9rem; }
+.new-ens-item:hover { background:#F1F5F9; }
+.new-ens-item.is-assigned, .new-ens-item.is-filtered { display:none; }
+.new-ens-empty { margin:6px 8px;color:#64748b;font-style:italic; }
 .btn-set-maitre { background:#DCFCE7;border:1px solid #BBF7D0;color:#166534;border-radius:4px;padding:3px 10px;cursor:pointer;font-size:.78rem; }
 </style>
 
@@ -192,8 +188,7 @@ jQuery(function($){
         currentClasseId = $(this).data('classe');
         $('#modal-classe-nom').text($(this).data('classenom'));
         $('#modal-classe-id').val(currentClasseId);
-        $('#new-ens-id').val('');
-        $('#new-est-maitre').prop('checked',false);
+        resetPicker();
         $('#logieval-ens-modal').removeClass('logieval-hidden');
         loadAssigned(currentClasseId);
     });
@@ -219,6 +214,16 @@ jQuery(function($){
             sub_action:'get_classe_teachers_detail', classe_id:classeId
         },function(r){
             if (!r.success) { $('#assigned-list').html('<em style="color:red">Erreur de chargement.</em>'); return; }
+            // Les enseignants déjà affectés disparaissent de la liste à cocher.
+            var taken = {};
+            r.data.forEach(function(e){ taken[String(e.enseignant_id)] = 1; });
+            $('#new-ens-list .new-ens-item').each(function(){
+                var on = !!taken[String($(this).data('id'))];
+                $(this).toggleClass('is-assigned', on);
+                if (on) $(this).find('input').prop('checked', false);
+            });
+            $('#new-ens-list .new-ens-empty').prop('hidden', $('#new-ens-list .new-ens-item:not(.is-assigned)').length > 0);
+            updatePicker();
             if (r.data.length === 0) {
                 $('#assigned-list').html('<em style="color:#999">Aucun enseignant affecté pour l\'instant.</em>');
                 return;
@@ -236,29 +241,49 @@ jQuery(function($){
         });
     }
 
-    /* Add a teacher */
+    /* Choix de plusieurs enseignants (LogiOne 1.56.5) */
+    function selectedIds(){ return $('#new-ens-list .new-ens-item:not(.is-assigned) input:checked').map(function(){ return this.value; }).get(); }
+    function updatePicker(){
+        var n = selectedIds().length;
+        $('#btn-add-ens').prop('disabled', n === 0).text(n > 1 ? '+ Affecter les ' + n + ' enseignants' : '+ Affecter');
+        $('#new-ens-count').text(n ? n + ' sélectionné' + (n > 1 ? 's' : '') : '');
+        var one = n <= 1;
+        $('#new-est-maitre').prop('disabled', !one); if (!one) $('#new-est-maitre').prop('checked', false);
+        $('#new-maitre-hint').toggle(!one);
+    }
+    function resetPicker(){
+        $('#new-ens-search').val('');
+        $('#new-ens-list .new-ens-item').removeClass('is-filtered').find('input').prop('checked', false);
+        $('#new-est-maitre').prop('checked', false);
+        updatePicker();
+    }
+    $('#new-ens-list').on('change', 'input', updatePicker);
+    $('#new-ens-search').on('input', function(){
+        var q = this.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        $('#new-ens-list .new-ens-item').each(function(){ $(this).toggleClass('is-filtered', q !== '' && String($(this).data('q')).indexOf(q) === -1); });
+    });
+
+    /* Affecter les enseignants cochés (un appel par enseignant, l'un après l'autre) */
     $('#btn-add-ens').on('click', function(){
-        var eid = $('#new-ens-id').val();
-        if (!eid) { alert('Veuillez sélectionner un enseignant.'); return; }
-        var btn = $(this);
+        var ids = selectedIds();
+        if (!ids.length) { alert('Cochez au moins un enseignant.'); return; }
+        var btn = $(this), maitre = ids.length === 1 && $('#new-est-maitre').is(':checked') ? 1 : 0, errors = [];
         btn.prop('disabled',true).text('Ajout…');
-        $.post(logievalAdmin.ajax_url,{
-            action:'logieval_admin', nonce:logievalAdmin.nonce,
-            sub_action:'assign_enseignant_classe',
-            classe_id:currentClasseId,
-            enseignant_id:eid,
-            est_maitre:$('#new-est-maitre').is(':checked')?1:0
-        },function(r){
-            btn.prop('disabled',false).text('+ Affecter');
-            if (r.success) {
-                // Reset form and reload list — NO page reload
-                $('#new-ens-id').val('');
-                $('#new-est-maitre').prop('checked',false);
+        (function next(i){
+            if (i >= ids.length) {
+                resetPicker();
                 loadAssigned(currentClasseId);
-            } else {
-                alert((r.data ? r.data.message : '') ? r.data.message : 'Cet enseignant est peut-être déjà affecté à cette classe.');
+                if (errors.length) alert(errors.join('\n'));
+                return;
             }
-        });
+            $.post(logievalAdmin.ajax_url,{
+                action:'logieval_admin', nonce:logievalAdmin.nonce,
+                sub_action:'assign_enseignant_classe',
+                classe_id:currentClasseId, enseignant_id:ids[i], est_maitre:maitre
+            }).done(function(r){
+                if (!r.success) errors.push($('#new-ens-list .new-ens-item[data-id="'+ids[i]+'"]').text().trim() + ' : ' + ((r.data && r.data.message) ? r.data.message : 'erreur'));
+            }).fail(function(){ errors.push('Erreur réseau.'); }).always(function(){ next(i + 1); });
+        })(0);
     });
 
     /* Remove a teacher */
