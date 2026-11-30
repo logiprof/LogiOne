@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:03,737
+À droite, les consignes se cochent au fur et à mesure.
+
+2
+00:00:03,687 --> 00:00:07,725
+Les boutons Manuel et Fiche ouvrent la bonne page de la documentation.
+

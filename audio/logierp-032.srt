@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:04,662
+On les teste soi-même comme un apprenti, puis on les duplique pour les adapter.
+

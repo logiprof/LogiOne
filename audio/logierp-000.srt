@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:08,200
+Voici LogiERP, le simulateur d'ERP et d'entrepôt de LogiProf, pour former les logisticiennes et les logisticiens CFC.
+

@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:05,575
+Pendant la leçon, le suivi en direct montre l'avancement de chaque apprenti ou de chaque équipe.
+

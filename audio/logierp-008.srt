@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:03,837
+Pour une réception, l'apprenti choisit la commande d'achat,
+

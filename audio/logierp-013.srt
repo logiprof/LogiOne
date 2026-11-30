@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:06,462
+l'échantillon pour le laboratoire et la décision d'emploi : libérer, bloquer, retourner ou détruire.
+

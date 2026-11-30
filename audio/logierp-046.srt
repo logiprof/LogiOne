@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:08,250
+Le tableau d'indicateurs de la classe donne une lecture de chef d'équipe : temps actif, erreurs, productivité, respect des priorités.
+

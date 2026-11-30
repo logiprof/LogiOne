@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:05,350
+LogiERP fonctionne dans le navigateur, sur ordinateur comme sur smartphone.
+

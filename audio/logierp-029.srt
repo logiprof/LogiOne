@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:03,950
+On crée une classe, ou on reprend directement un groupe Sensei.
+

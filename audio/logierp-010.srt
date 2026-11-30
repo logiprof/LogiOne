@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:03,975
+Il enregistre ensuite l'entrée avec le bon statut de stock.
+

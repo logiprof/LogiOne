@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:05,950
+L'enseignant la vérifie critère par critère, ajuste les points, puis publie et exporte les notes.
+

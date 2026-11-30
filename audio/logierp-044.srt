@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:03,525
+À la remise, la correction est automatique.
+

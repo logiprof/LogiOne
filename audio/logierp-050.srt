@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:06,975
+En résumé : LogiERP, c'est un vrai ERP pour s'entraîner sans risque, et un outil complet pour piloter la classe.
+

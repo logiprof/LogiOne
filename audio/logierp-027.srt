@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:05,100
+Tout se pilote depuis le menu LogiERP du site, ou depuis l'espace enseignant.
+

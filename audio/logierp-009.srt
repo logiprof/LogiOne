@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:06,037
+puis la compare au bon de livraison du fournisseur : quantités, avaries, lots et dates limites.
+

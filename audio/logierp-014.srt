@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:03,887
+En gestion détaillée, le stock est suivi par emplacement.
+
+2
+00:00:03,837 --> 00:00:07,437
+Le plan de l'entrepôt montre les zones et leur remplissage.
+

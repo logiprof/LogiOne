@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:07,750
+Réception par S S C C, photo de l'avarie, rangement, prélèvement, comptage : la caméra lit les codes-barres.
+

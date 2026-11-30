@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:06,262
+Les arrivages internationaux sont accompagnés de leur lettre de voiture CMR, à contrôler et à signer.
+

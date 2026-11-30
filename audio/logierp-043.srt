@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:07,800
+On envoie un message, on met une session en pause, ou on intervient : un client modifie sa commande, une rupture, une commande urgente.
+

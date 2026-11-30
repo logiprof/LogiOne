@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:03,912
+Une fois la mission terminée, l'apprenti remet sa session.
+
+2
+00:00:03,862 --> 00:00:08,375
+Elle est corrigée automatiquement, et il consulte son tableau d'indicateurs.
+

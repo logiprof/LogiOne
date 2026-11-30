@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:05,100
+Le menu Étiquettes imprime les codes-barres des articles, des emplacements et des palettes.
+

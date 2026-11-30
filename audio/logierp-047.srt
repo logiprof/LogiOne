@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:05,450
+Les articles, les fournisseurs, les clients et l'entrepôt se modifient dans les données de base.
+

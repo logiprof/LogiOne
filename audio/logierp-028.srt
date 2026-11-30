@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:04,575
+Le tableau de bord résume l'activité et rappelle les étapes pour démarrer.
+

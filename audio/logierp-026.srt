@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:03,050
+Passons aux fonctions réservées à l'enseignant.
+

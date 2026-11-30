@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:06,000
+Avec le kit mini-entrepôt, on monte un entrepôt d'exercice en classe, à scanner au smartphone.
+

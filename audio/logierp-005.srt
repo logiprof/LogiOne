@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:07,375
+On travaille dans une entreprise fictive, Lémantis Logistique, avec ses sites, ses magasins, ses clients et ses fournisseurs.
+

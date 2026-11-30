@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:04,950
+Chaque rangement est contrôlé selon les critères de la zone et les limites de l'emplacement.
+
