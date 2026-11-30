@@ -61,6 +61,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.6
+
+**LogiEval, export Word redessiné.** Charte LogiExam / LogiProjet : bandeau anthracite avec le logo LogiEval et filet jaune, titres soulignés de jaune, grille d’informations, tableaux à en-tête anthracite ; police Century Gothic 12. Le résultat de l’élève et sa note (en grand, colorée) sont sur la première page ; le détail par objectif suit. La partie « Signature du maître de classe » est remplacée par la mention « Rapport d’évaluation géré et édité par … , maître de classe … ».
+
 ## Nouveautés 1.56.5
 
 **LogiEval, administration depuis le shortcode.**
