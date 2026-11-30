@@ -636,7 +636,7 @@ trait LogiEval_Secure_Evaluations_Pdf_Exports {	private static function codes_co
 		// Bandeau LogiExam (couleurs LogiOne) : logo à gauche, type de document et date à droite, filet jaune.
 		$doc['content'] .= self::pdf_fill_rect( 0, 778, 595, 64, 49, 58, 69 );
 		$doc['content'] .= self::pdf_fill_rect( 0, 774, 595, 4, 245, 196, 0 );
-		$logo = self::pdf_register_file_image( LOGIEVAL_SECURE_PATH . 'assets/pdf-logo.png', 'ImLogo' );
+		$logo = ! empty( $doc['logo'] ) ? self::pdf_register_file_image( (string) $doc['logo'], 'ImLogoX' ) : self::pdf_register_file_image( LOGIEVAL_SECURE_PATH . 'assets/pdf-logo.png', 'ImLogo' );
 		if ( '' !== $logo ) {
 			$doc['content'] .= self::pdf_draw_image( $logo, 30, 834, 150, 48 );
 		} else {
@@ -1145,6 +1145,45 @@ trait LogiEval_Secure_Evaluations_Pdf_Exports {	private static function codes_co
 				. "• Quitter le plein écran ou changer d’onglet bloque l’évaluation.\n"
 				. 'ATTENTION AUX TOUCHES : ne touchez jamais la touche Windows, ni Échap ou Alt + Tab : elles font sortir de l’écran.'
 			);
+		}
+		if ( '' !== $doc['content'] ) {
+			$doc['pages'][] = $doc['content'];
+		}
+		return self::build_pdf_document( $doc['pages'] );
+	}
+
+	/**
+	 * LogiOne 1.56.8 : fiches d'accès au format des codes LogiExam (une page par personne), utilisées aussi par
+	 * LogiEval pour les identifiants des enseignants. $sheets = [ [ 'info' => [[libellé, valeur, 'highlight'?]…],
+	 * 'title' => '…', 'details' => [[libellé, valeur]…], 'code_label' => 'IDENTIFIANT', 'code' => '…',
+	 * 'note_title' => '…', 'note' => '…' ] ].
+	 */
+	public static function build_access_sheets_pdf( array $sheets, string $header, string $logo_path = '' ): string {
+		self::$pdf_images = array();
+		$doc = array( 'pages' => array(), 'content' => '', 'y' => 0, 'header' => $header, 'logo' => $logo_path );
+		foreach ( $sheets as $sheet ) {
+			self::pdf_report_new_page( $doc );
+			if ( ! empty( $sheet['info'] ) ) {
+				self::pdf_report_info_grid( $doc, (array) $sheet['info'] );
+			}
+			if ( ! empty( $sheet['title'] ) ) {
+				self::pdf_report_section_title( $doc, (string) $sheet['title'] );
+			}
+			if ( ! empty( $sheet['details'] ) ) {
+				self::pdf_report_info_grid( $doc, (array) $sheet['details'] );
+			}
+			$code = (string) ( $sheet['code'] ?? '' );
+			$top  = min( $doc['y'] - 4, 470 );
+			$h    = 118;
+			$doc['content'] .= self::pdf_fill_rect( 42, $top - $h, 511, $h, 49, 58, 69 );
+			$doc['content'] .= self::pdf_fill_rect( 42, $top - 5, 511, 5, 245, 196, 0 );
+			$doc['content'] .= self::pdf_text_styled( 64, $top - 30, 10, (string) ( $sheet['code_label'] ?? 'CODE' ), 'F2', array( 245, 196, 0 ) );
+			$size = strlen( $code ) > 14 ? 30 : 44;
+			$doc['content'] .= self::pdf_text_styled( 297.5 - self::pdf_text_width( $code, $size ) * 1.12 / 2, $top - 88, $size, $code, 'F2', array( 255, 255, 255 ) );
+			$doc['y'] = $top - $h - 18;
+			if ( ! empty( $sheet['note'] ) ) {
+				self::pdf_report_note_box( $doc, (string) ( $sheet['note_title'] ?? '' ), (string) $sheet['note'] );
+			}
 		}
 		if ( '' !== $doc['content'] ) {
 			$doc['pages'][] = $doc['content'];

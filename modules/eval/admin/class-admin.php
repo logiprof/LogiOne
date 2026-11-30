@@ -8,6 +8,7 @@ class LOGIEVAL_Admin {
         add_action( 'admin_enqueue_scripts',  [ $this, 'enqueue_assets' ] );
         add_action( 'wp_ajax_logieval_admin',    [ $this, 'handle_ajax' ] );
         add_action( 'admin_post_logieval_export', [ $this, 'handle_export' ] );
+        add_action( 'admin_post_logieval_access_pdf', [ $this, 'handle_access_pdf' ] ); // 1.56.8
         // 1.53.5 : écrans LogiEval affichés dans LogiOne (cadre intégré), sans le menu WordPress.
         add_filter( 'admin_body_class', [ $this, 'embed_body_class' ] );
         add_action( 'admin_head',   [ $this, 'embed_head' ] );
@@ -104,6 +105,64 @@ class LOGIEVAL_Admin {
             wp_die( 'Évaluation manquante.' );
         }
         LOGIEVAL_Exporter::export_word( $eval_id, $eleve_id );
+    }
+
+    /**
+     * 1.56.8 : fiches d'accès des enseignants en PDF (une page par enseignant), au format des codes LogiExam.
+     * ?ids=1,2,3 : les enseignants cochés ; sans ids : tous les enseignants actifs (hors démonstration).
+     */
+    public function handle_access_pdf(): void {
+        if ( ! current_user_can( 'lp_eval_admin' ) ) {
+            wp_die( 'Accès refusé.' );
+        }
+        check_admin_referer( 'logieval_access_pdf' );
+        if ( ! class_exists( 'LogiEval_Secure_Evaluations' ) || ! method_exists( 'LogiEval_Secure_Evaluations', 'build_access_sheets_pdf' ) ) {
+            wp_die( 'L’export PDF utilise la mise en page de LogiExam : activez le module LogiExam de LogiOne.' );
+        }
+        global $wpdb;
+        $t   = LOGIEVAL_Database::tables();
+        $ids = array_filter( array_map( 'absint', explode( ',', sanitize_text_field( wp_unslash( $_GET['ids'] ?? '' ) ) ) ) );
+        $all = LOGIEVAL_Demo::hide( LOGIEVAL_Database::get_rows( $t['enseignants'], [], 'nom, prenom' ), 'enseignants' );
+        $list = array_values( array_filter( $all, static fn( $e ) => $ids ? in_array( (int) $e['id'], $ids, true ) : ! empty( $e['actif'] ) ) );
+        if ( ! $list ) {
+            wp_die( 'Aucun enseignant à exporter.' );
+        }
+        $classes = [];
+        foreach ( $wpdb->get_results( "SELECT ce.enseignant_id, ce.est_maitre, c.nom FROM {$t['classe_enseignant']} ce INNER JOIN {$t['classes']} c ON c.id = ce.classe_id ORDER BY c.nom", ARRAY_A ) ?: [] as $r ) {
+            $classes[ (int) $r['enseignant_id'] ][] = $r['nom'] . ( ! empty( $r['est_maitre'] ) ? ' (maître de classe)' : '' );
+        }
+        $url    = LOGIEVAL_Mailer::login_url();
+        $sheets = [];
+        foreach ( $list as $e ) {
+            $mine = $classes[ (int) $e['id'] ] ?? [];
+            $email = LOGIEVAL_Database::is_placeholder_email( (string) $e['email'] ) ? '—' : (string) $e['email'];
+            $sheets[] = [
+                'info'       => [ [ 'Enseignant', trim( $e['prenom'] . ' ' . $e['nom'] ), 'highlight' ], [ 'E-mail', $email ] ],
+                'title'      => 'Votre accès à LogiEval',
+                'details'    => [
+                    [ 'Classes', $mine ? implode( ', ', $mine ) : 'Aucune classe pour le moment' ],
+                    [ 'Adresse de connexion', $url ],
+                ],
+                'code_label' => 'IDENTIFIANT PERSONNEL',
+                'code'       => (string) $e['identifiant_unique'],
+                'note_title' => 'Comment vous connecter',
+                'note'       => "1. Ouvrez l’adresse de connexion indiquée ci-dessus.\n"
+                    . "2. Saisissez cet identifiant (majuscules et tiret compris), puis cliquez sur « Se connecter ».\n"
+                    . "3. Vous voyez les évaluations de posture qui vous sont attribuées : répondez pour chaque élève, puis marquez votre évaluation comme terminée.\n"
+                    . "• Avec un compte LogiOne à la même adresse e-mail, vous êtes reconnu automatiquement, sans identifiant.\n"
+                    . "• Cet identifiant est personnel : ne le transmettez à personne.",
+            ];
+        }
+        $pdf = LogiEval_Secure_Evaluations::build_access_sheets_pdf( $sheets, 'Accès enseignant LogiEval', LOGIEVAL_PATH . 'assets/logieval-logo-blanc.png' );
+        while ( ob_get_level() ) {
+            ob_end_clean();
+        }
+        nocache_headers();
+        header( 'Content-Type: application/pdf' );
+        header( 'Content-Disposition: attachment; filename="logieval-acces-enseignants-' . gmdate( 'Y-m-d' ) . '.pdf"' );
+        header( 'Content-Length: ' . strlen( $pdf ) );
+        echo $pdf; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        exit;
     }
 
     /* ── AJAX handler ───────────────────────────────────────────── */

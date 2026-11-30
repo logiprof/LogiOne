@@ -16,6 +16,8 @@ $pending = array_filter($pending_all, static fn($e) => !empty($class_counts[(int
 $pending_noclass = count($pending_all) - count($pending); ?>
 
 <button class="button button-primary" id="logieval-add-ens">+ Nouvel enseignant</button>
+<?php $lge_pdf_url = wp_nonce_url( admin_url( 'admin-post.php?action=logieval_access_pdf' ), 'logieval_access_pdf' ); ?>
+<a class="button" id="lge-access-pdf" href="<?= esc_url( $lge_pdf_url ) ?>" target="_blank" rel="noopener" data-base="<?= esc_attr( $lge_pdf_url ) ?>">📄 Exporter les accès en PDF (enseignants actifs)</a>
 <p class="description" style="margin-top:8px;max-width:900px">
     Seuls les enseignants affectés à au moins une classe (colonne « Classes ») reçoivent leurs accès. Les enseignants importés ou créés ici restent inactifs tant que vous ne les activez pas. Pour préparer tranquillement :
     <strong>Activer sans e-mail</strong> (ils peuvent être ajoutés aux évaluations, rien ne leur est envoyé), puis, quand tout est prêt,
@@ -50,6 +52,7 @@ $pending_noclass = count($pending_all) - count($pending); ?>
         <option value="send">Envoyer l’e-mail d’accès</option>
         <option value="activate_send">Activer et envoyer l’e-mail</option>
         <option value="deactivate">Désactiver</option>
+        <option value="pdf">Exporter les accès en PDF</option>
     </select>
     <button type="button" class="button" id="lge-ens-apply" disabled>Appliquer</button>
 </div>
@@ -162,6 +165,7 @@ jQuery(function($){
     $(document).on('change','.lge-ens-ck', refreshEns); $('#lge-ens-op').on('change', refreshEns);
     $('#lge-ens-apply').on('click', function(){
         var op=$('#lge-ens-op').val(), ids=$('.lge-ens-ck:checked').map(function(){return this.value;}).get();
+        if(op==='pdf'){ window.open($('#lge-access-pdf').data('base')+'&ids='+ids.join(','), '_blank'); return; }
         var lbl={activate:'Activer sans e-mail', send:'Envoyer l’e-mail d’accès à', activate_send:'Activer et envoyer l’e-mail à', deactivate:'Désactiver'}[op];
         bulk(op, ids, lbl+' '+ids.length+' enseignant(s) ?');
     });

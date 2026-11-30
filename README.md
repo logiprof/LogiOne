@@ -61,6 +61,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.8
+
+**LogiEval, accès des enseignants en PDF.** LogiEval › Enseignants : bouton « Exporter les accès en PDF » (tous les enseignants actifs) et action groupée « Exporter les accès en PDF » (enseignants cochés). Une page par enseignant, au format des codes LogiExam : bandeau LogiEval, nom et e-mail, classes (maître de classe indiqué), adresse de connexion, identifiant en grand dans le cadre anthracite, mode d’emploi.
+
 ## Nouveautés 1.56.7
 
 **LogiEval, export Word.** Texte en Century Gothic 10. Plus de mention des enseignants non pris en compte (clôture partielle) ; « Enseignants de la classe » liste tous les enseignants affectés à la classe (maître de classe en premier). Un tableau d’objectif ne se coupe plus avec son en-tête seul en bas de page.
