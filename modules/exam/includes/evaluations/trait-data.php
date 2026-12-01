@@ -305,6 +305,39 @@ trait LogiEval_Secure_Evaluations_Data {
 		update_option( 'logiexam_formative', $all, true );
 	}
 
+	/** LogiOne 1.56.16 : catégorie choisie par l'enseignant pour ranger un test formatif chez l'élève (« Mathématiques » ou « Mathématiques / Fractions »). */
+	public static function formative_category( int $evaluation_id ): string {
+		$all = get_option( 'logiexam_formative_categories', array() );
+		return is_array( $all ) && isset( $all[ $evaluation_id ] ) ? (string) $all[ $evaluation_id ] : '';
+	}
+
+	public static function set_formative_category( int $evaluation_id, string $label ): void {
+		$all   = get_option( 'logiexam_formative_categories', array() );
+		$all   = is_array( $all ) ? $all : array();
+		$label = trim( preg_replace( '/\s+/', ' ', $label ) );
+		if ( '' === $label ) {
+			unset( $all[ $evaluation_id ] );
+		} else {
+			$all[ $evaluation_id ] = mb_substr( $label, 0, 80 );
+		}
+		update_option( 'logiexam_formative_categories', $all, false );
+	}
+
+	/** Catégories déjà utilisées par cet enseignant (suggestions dans l'éditeur). */
+	public static function formative_categories_of( int $user_id ): array {
+		$all = get_option( 'logiexam_formative_categories', array() );
+		$out = array();
+		foreach ( is_array( $all ) ? $all : array() as $id => $label ) {
+			$e = self::get_evaluation( (int) $id );
+			if ( $e && (int) ( $e['created_by'] ?? 0 ) === $user_id ) {
+				$out[] = (string) $label;
+			}
+		}
+		$out = array_values( array_unique( $out ) );
+		natcasesort( $out );
+		return array_values( $out );
+	}
+
 	public static function render_formative_badge( $evaluation ): void {
 		if ( self::is_formative( $evaluation ) ) {
 			echo '<span class="les-formative-badge" title="' . esc_attr__( 'Test formatif : pas de correction, rien dans LogiNotes ; l’élève s’autocorrige avec le corrigé', 'logieval-secure' ) . '">' . esc_html__( 'Formatif', 'logieval-secure' ) . '</span>';

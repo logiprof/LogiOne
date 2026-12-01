@@ -53,6 +53,43 @@ trait LogiEval_Secure_Evaluations_Formative {
 		return $codes;
 	}
 
+	/**
+	 * LogiOne 1.56.16 : où ranger un test formatif chez l'élève : liste de [ grande tuile, bouton ].
+	 * 1) catégorie choisie par l'enseignant (« Maths » ou « Maths / Fractions ») ;
+	 * 2) modules M101… (tuile M100) ;
+	 * 3) cours Sensei : tuile = catégorie du cours (ou son titre), bouton = titre du cours ;
+	 * 4) sinon « Autres » / « Divers ».
+	 */
+	public static function formative_groups( array $evaluation ): array {
+		$cat = self::formative_category( (int) $evaluation['id'] );
+		if ( '' !== $cat ) {
+			$parts = array_map( 'trim', explode( '/', $cat, 2 ) );
+			$tile  = '' !== $parts[0] ? $parts[0] : $cat;
+			return array( array( $tile, isset( $parts[1] ) && '' !== $parts[1] ? $parts[1] : $tile ) );
+		}
+		$modules = self::formative_modules( $evaluation );
+		if ( $modules ) {
+			return array_map( static fn( $code ) => array( 'M' . substr( $code, 1, 1 ) . '00', $code ), $modules );
+		}
+		$courses = array( absint( $evaluation['sensei_course_id'] ?? 0 ) );
+		if ( ! $courses[0] ) {
+			foreach ( self::get_questions_for_evaluation( (int) $evaluation['id'] ) as $q ) {
+				$courses[] = absint( $q['sensei_course_id'] ?? 0 );
+			}
+		}
+		$out = array();
+		foreach ( array_unique( array_filter( $courses ) ) as $course_id ) {
+			$title = html_entity_decode( (string) get_the_title( $course_id ), ENT_QUOTES, 'UTF-8' );
+			if ( '' === trim( $title ) ) {
+				continue;
+			}
+			$terms = taxonomy_exists( 'course-category' ) ? get_the_terms( $course_id, 'course-category' ) : false;
+			$tile  = is_array( $terms ) && $terms ? html_entity_decode( $terms[0]->name, ENT_QUOTES, 'UTF-8' ) : $title;
+			$out[] = array( $tile, $title );
+		}
+		return $out ? $out : array( array( '', '' ) );
+	}
+
 	private static function formative_runs( int $user_id ): array {
 		$runs = get_user_meta( $user_id, 'logiexam_formative_runs', true );
 		return is_array( $runs ) ? $runs : array();
@@ -94,13 +131,14 @@ trait LogiEval_Secure_Evaluations_Formative {
 				'key_url'   => $done ? add_query_arg( array( 'les_corrige' => (int) $attempt['id'], '_lesnonce' => wp_create_nonce( 'logiexam_corrige_' . (int) $attempt['id'] ) ), $here ) : '',
 				'pdf_url'   => $done ? wp_nonce_url( admin_url( 'admin-post.php?action=logiexam_formative_export&attempt_id=' . (int) $attempt['id'] ), 'logiexam_formative_export_' . (int) $attempt['id'] ) : '',
 			);
-			$modules = self::formative_modules( $evaluation );
-			foreach ( $modules ? $modules : array( '' ) as $code ) {
-				$serie                             = '' === $code ? __( 'Autres', 'logieval-secure' ) : 'M' . substr( $code, 1, 1 ) . '00';
+			foreach ( self::formative_groups( $evaluation ) as $group ) {
+				list( $tile, $code )              = $group;
+				$serie                             = '' === $tile ? __( 'Autres', 'logieval-secure' ) : $tile;
 				$series[ $serie ][ $code ][ $id ] = $item;
 			}
 		}
-		uksort( $series, static fn( $a, $b ) => ( 'M' !== $a[0] ) <=> ( 'M' !== $b[0] ) ?: strnatcasecmp( $a, $b ) );
+		$autres = __( 'Autres', 'logieval-secure' );
+		uksort( $series, static fn( $a, $b ) => ( $a === $autres ) <=> ( $b === $autres ) ?: ( ! preg_match( '/^M\d00$/', $a ) ) <=> ( ! preg_match( '/^M\d00$/', $b ) ) ?: strnatcasecmp( $a, $b ) );
 
 		ob_start();
 		?>
@@ -135,7 +173,7 @@ trait LogiEval_Secure_Evaluations_Formative {
 				<?php foreach ( $series as $serie => $modules ) : ?>
 					<?php foreach ( $modules as $code => $items ) : $key = sanitize_title( $serie . '-' . ( '' === $code ? 'autres' : $code ) ); ?>
 						<div class="les-formative-list" data-les-formative-list="<?php echo esc_attr( $key ); ?>" hidden>
-							<h3><?php echo esc_html( '' === $code ? __( 'Autres tests formatifs', 'logieval-secure' ) : sprintf( __( 'Tests formatifs du module %s', 'logieval-secure' ), $code ) ); ?></h3>
+							<h3><?php echo esc_html( '' === $code ? __( 'Autres tests formatifs', 'logieval-secure' ) : ( preg_match( '/^M\d{3}$/', $code ) ? sprintf( __( 'Tests formatifs du module %s', 'logieval-secure' ), $code ) : sprintf( __( 'Tests formatifs : %s', 'logieval-secure' ), $code ) ) ); ?></h3>
 							<ul>
 								<?php foreach ( $items as $item ) : ?>
 									<li>

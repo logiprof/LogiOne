@@ -61,6 +61,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.16
+
+**LogiExam, rangement des tests formatifs chez l'élève.** Un test sans code de module (M101…) n'atterrit plus dans « Autres » : il est rangé d'après son cours Sensei (catégorie du cours, sinon titre du cours). Dans l'éditeur du test, un nouveau champ **« Catégorie dans l'espace élève »** permet de choisir soi-même le rangement : « Mathématiques », ou « Mathématiques / Fractions » pour une grande tuile « Mathématiques » avec un bouton « Fractions ». Les catégories déjà utilisées sont proposées.
+
 ## Nouveautés 1.56.15
 
 **LogiInfo 2.11.0, côté élève.** En tête de « Rendre mon exercice », un bandeau indique le résultat du dernier envoi : en attente de correction, corrigé et validé (avec la note), ou corrigé mais non validé (avec le motif). Les statuts de « Mes envois » sont plus clairs.
