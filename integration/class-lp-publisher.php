@@ -32,6 +32,48 @@ final class LogiPilot_Publisher
         add_action('logipilot_notes_evaluation_detail', array(__CLASS__, 'render_notes_origin_panel'));
         add_filter('logipilot_attempt_publication_label', array(__CLASS__, 'publication_label'), 10, 2);
         add_filter('logipilot_notes_published_values', array(__CLASS__, 'published_values'), 10, 3);
+        add_action('logipilot_notes_adjustment_changed', array(__CLASS__, 'apply_notes_adjustment'), 10, 3);
+    }
+
+    /**
+     * LogiOne 1.56.19 : bonus / malus changé dans LogiNotes → reporté dans la copie LogiExam
+     * (bonus, malus, total, note : les impressions LogiExam sont justes), puis note republiée vers LogiNotes.
+     * Seul l'auteur de l'évaluation LogiExam peut le faire (isolement des données).
+     */
+    public static function apply_notes_adjustment(int $notes_evaluation_id, int $notes_student_id, float $adjustment): bool
+    {
+        global $wpdb;
+
+        $pub = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . self::table() . " WHERE notes_evaluation_id = %d AND notes_student_id = %d AND state = 'done' ORDER BY revision DESC, id DESC LIMIT 1", $notes_evaluation_id, $notes_student_id));
+        if (!$pub || !class_exists('LogiEval_Secure_Evaluations') || $pub->result_flag === 'cheating') {
+            return false;
+        }
+        $exam_id = (int) $pub->exam_evaluation_id;
+
+        return (bool) LogiPilot_Spaces::run_for_exam($exam_id, static function () use ($wpdb, $pub, $exam_id, $adjustment): bool {
+            $evaluation = LogiEval_Secure_Evaluations::get_evaluation($exam_id);
+            if (!$evaluation || !LogiEval_Secure_Evaluations::can_manage_evaluation($evaluation)) {
+                return false;
+            }
+            $result = LogiEval_Secure_Evaluations::get_result_by_attempt((int) $pub->attempt_id);
+            if (!$result) {
+                return false;
+            }
+            [$bonus, $malus] = LogiPilot_Snapshots::bonus_malus(round($adjustment, 2));
+            $total = LogiEval_Secure_Grading::final_total((float) $result['points_obtained'], $bonus, $malus);
+            $t = LogiEval_Secure_Database::tables();
+            $wpdb->update($t['results'], array(
+                'bonus_points' => $bonus,
+                'malus_points' => $malus,
+                'final_total' => $total,
+                'final_grade' => LogiEval_Secure_Grading::grade($total, $evaluation['total_points'] ?? 0),
+                'updated_at' => current_time('mysql'),
+            ), array('attempt_id' => (int) $pub->attempt_id));
+            LogiPilot_Log::add('notes_adjustment_to_exam', 'attempt', (int) $pub->attempt_id, array('adjustment' => $adjustment));
+            self::publish_here($exam_id, true);
+
+            return true;
+        });
     }
 
     /** LogiOne 1.56.18 : bonus / malus fixé à la main dans LogiNotes pour cet élève (null = celui de LogiExam). */
@@ -503,6 +545,19 @@ final class LogiPilot_Publisher
         if (!$force && $existing && self::row_has_local_data($existing, $previous, $manual, (float) $notes_evaluation->total_points)) {
             return $finish('conflict', 'La note a été saisie ou modifiée directement dans LogiNotes : résolution manuelle nécessaire.');
         }
+        if ($manual !== null && abs($manual - round((float) $pub->progress_adjustment + (float) $pub->other_adjustment, 2)) < 0.00001) {
+            // 1.56.19 : LogiExam contient désormais ce bonus / malus : sa note fait foi, la valeur provisoire est retirée.
+            $all = get_option('gne_manual_adjustments', array());
+            $mkey = LogiPilot_Spaces::notes_table('grades') . ':' . (int) $pub->notes_evaluation_id;
+            if (is_array($all) && isset($all[$mkey][(int) $pub->notes_student_id])) {
+                unset($all[$mkey][(int) $pub->notes_student_id]);
+                if (!$all[$mkey]) {
+                    unset($all[$mkey]);
+                }
+                update_option('gne_manual_adjustments', $all, false);
+            }
+            $manual = null;
+        }
 
         $is_cheating = $pub->result_flag === 'cheating';
         $data = array(
@@ -909,7 +964,7 @@ final class LogiPilot_Publisher
             }
             echo '</tbody></table>';
         }
-        echo '<p class="gne-muted">Les points publiés depuis LogiExam sont en lecture seule ici : leur correction se fait dans LogiExam puis est republiée. Le bonus / malus, lui, peut être fixé ici dans la colonne « +/- » ; il est conservé si LogiExam republie la copie (« Celui de LogiExam » reprend la valeur de LogiExam).</p>';
+        echo '<p class="gne-muted">Les points publiés depuis LogiExam sont en lecture seule ici : leur correction se fait dans LogiExam puis est republiée. Le bonus / malus, lui, peut être changé ici dans la colonne « +/- » : le changement est fait aussi dans la copie LogiExam (bonus, malus, total, note, impressions), puis la note est republiée. « Valeur d’origine de LogiExam » remet le bonus / malus d’avant le changement.</p>';
         foreach ($links as $link) {
             if (class_exists('LogiEval_Secure_Evaluations')) {
                 $url = LogiEval_Secure_Evaluations::evaluation_url((int) $link->exam_evaluation_id, 'results');

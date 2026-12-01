@@ -599,7 +599,7 @@ class GNE_App
         $module_name = $evaluation ? (string) $evaluation->module_name : '';
         $evaluation_date = $evaluation ? (string) $evaluation->evaluation_date : wp_date('Y-m-d');
         $locked_ids = $evaluation_id ? array_map('intval', (array) apply_filters('logipilot_notes_locked_students', array(), $evaluation_id)) : array();
-        $manual_adjustments = $evaluation_id ? self::manual_adjustments($evaluation_id) : array();
+        $manual_adjustments = $evaluation_id ? self::original_adjustments($evaluation_id) : array();
         ?>
         <form class="gne-form gne-evaluation-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" data-gne-evaluation-form>
             <?php wp_nonce_field('gne_save_evaluation'); ?>
@@ -721,11 +721,23 @@ class GNE_App
                                                         <td><?php echo esc_html($grade && $grade->points_obtained !== null ? $this->format_decimal($grade->points_obtained) : '—'); ?></td>
                                                         <td>
                                                             <?php if ($can_adjust) : ?>
-                                                                <select name="locked_adjustments[<?php echo esc_attr((string) $student->id); ?>]" title="Bonus / malus en points. « Celui de LogiExam » reprend la valeur envoyée par LogiExam.">
-                                                                    <option value="auto" <?php selected(!$is_manual); ?>><?php echo esc_html('Celui de LogiExam' . (!$is_manual ? ' (' . $this->format_decimal($grade->points_adjustment) . ')' : '')); ?></option>
-                                                                    <?php foreach (array('0' => 'Aucun', '0.5' => '+0,5 bonus', '1' => '+1 bonus', '1.5' => '+1,5 bonus', '-0.5' => '-0,5 malus', '-1' => '-1 malus', '-1.5' => '-1,5 malus', '-2' => '-2 malus', '-2.5' => '-2,5 malus') as $adj_value => $adj_label) : ?>
-                                                                        <option value="<?php echo esc_attr($adj_value); ?>" <?php selected($is_manual && abs((float) $manual_adjustments[(int) $student->id] - (float) $adj_value) < 0.00001); ?>><?php echo esc_html($adj_label); ?></option>
+                                                                <?php
+                                                                $adj_now = (float) $grade->points_adjustment;
+                                                                $adj_list = array('0' => 'Aucun', '0.5' => '+0,5 bonus', '1' => '+1 bonus', '1.5' => '+1,5 bonus', '-0.5' => '-0,5 malus', '-1' => '-1 malus', '-1.5' => '-1,5 malus', '-2' => '-2 malus', '-2.5' => '-2,5 malus');
+                                                                $adj_in_list = false;
+                                                                foreach (array_keys($adj_list) as $adj_k) { if (abs((float) $adj_k - $adj_now) < 0.00001) { $adj_in_list = true; } }
+                                                                ?>
+                                                                <select name="locked_adjustments[<?php echo esc_attr((string) $student->id); ?>]" title="Bonus / malus en points. Le changement est aussi fait dans la copie LogiExam.">
+                                                                    <option value="keep" hidden></option>
+                                                                    <?php if (!$adj_in_list) : ?>
+                                                                        <option value="current" selected><?php echo esc_html(($adj_now > 0 ? '+' : '') . $this->format_decimal($adj_now) . ' (actuel)'); ?></option>
+                                                                    <?php endif; ?>
+                                                                    <?php foreach ($adj_list as $adj_value => $adj_label) : ?>
+                                                                        <option value="<?php echo esc_attr($adj_value); ?>" <?php selected($adj_in_list && abs((float) $adj_value - $adj_now) < 0.00001); ?>><?php echo esc_html($adj_label); ?></option>
                                                                     <?php endforeach; ?>
+                                                                    <?php if ($is_manual) : ?>
+                                                                        <option value="auto"><?php echo esc_html('↩ Valeur d’origine de LogiExam (' . $this->format_decimal($manual_adjustments[(int) $student->id]) . ')'); ?></option>
+                                                                    <?php endif; ?>
                                                                 </select>
                                                             <?php else : ?>
                                                                 <?php echo esc_html($grade ? $this->format_decimal($grade->points_adjustment) : '0'); ?>
@@ -3500,6 +3512,20 @@ class GNE_App
         return round(((($adjusted / $total_points) * 5) + 1) * 2) / 2;
     }
 
+    /** Bonus / malus d'origine de LogiExam, mémorisé au premier changement fait dans LogiNotes ([ clé ][ élève ] => points). */
+    public static function original_adjustments(int $evaluation_id): array
+    {
+        $all = get_option('gne_manual_adjustments_orig', array());
+        $key = self::manual_adjustments_key($evaluation_id);
+
+        return is_array($all) && isset($all[$key]) && is_array($all[$key]) ? array_map('floatval', $all[$key]) : array();
+    }
+
+    /**
+     * LogiOne 1.56.19 : le bonus / malus choisi ici est écrit dans la copie LogiExam (bonus, malus, total, note),
+     * puis LogiExam republie la note : LogiExam, ses impressions et LogiNotes restent identiques.
+     * En attendant (ou si LogiExam est indisponible), la valeur est gardée ici et respectée à chaque republication.
+     */
     private function save_locked_adjustments(int $evaluation_id, array $locked_ids, float $total_points): void
     {
         global $wpdb;
@@ -3509,11 +3535,15 @@ class GNE_App
         }
         $submitted = wp_unslash($_POST['locked_adjustments']);
         $grades = GNE_Database::table('grades');
+        $key = self::manual_adjustments_key($evaluation_id);
         $all = get_option('gne_manual_adjustments', array());
         $all = is_array($all) ? $all : array();
-        $key = self::manual_adjustments_key($evaluation_id);
         $mine = isset($all[$key]) && is_array($all[$key]) ? $all[$key] : array();
+        $all_orig = get_option('gne_manual_adjustments_orig', array());
+        $all_orig = is_array($all_orig) ? $all_orig : array();
+        $orig = isset($all_orig[$key]) && is_array($all_orig[$key]) ? $all_orig[$key] : array();
         $now = GNE_Database::now();
+        $sync = array();
 
         foreach ($locked_ids as $student_id) {
             if (!isset($submitted[$student_id])) {
@@ -3524,32 +3554,47 @@ class GNE_App
                 continue;
             }
             $choice = (string) $submitted[$student_id];
-            if ($choice === 'auto') {
-                if (!array_key_exists($student_id, $mine)) {
+            $current = (float) $row->points_adjustment;
+            if ($choice === 'auto' || $choice === 'keep') {
+                if ($choice === 'keep' || !array_key_exists($student_id, $orig)) {
                     continue;
                 }
-                unset($mine[$student_id]);
-                // Retour à la valeur de LogiExam : dernière publication.
-                $auto = apply_filters('logipilot_notes_published_values', null, $evaluation_id, (int) $student_id);
-                if (is_array($auto)) {
-                    $wpdb->update($grades, array('points_adjustment' => (float) $auto['adjustment'], 'note' => $auto['note'] === null ? null : (float) $auto['note'], 'updated_at' => $now), array('id' => (int) $row->id));
+                $target = (float) $orig[$student_id];
+                unset($orig[$student_id]);
+            } else {
+                $target = $choice === 'current' ? $current : $this->sanitize_points_adjustment($choice);
+                if (abs($target - $current) < 0.00001) {
+                    continue;
                 }
-                continue;
+                if (!array_key_exists($student_id, $orig)) {
+                    $orig[$student_id] = $current;
+                } elseif (abs($target - (float) $orig[$student_id]) < 0.00001) {
+                    unset($orig[$student_id]);
+                }
             }
-            $adjustment = $this->sanitize_points_adjustment($choice);
-            $mine[$student_id] = $adjustment;
+            $mine[$student_id] = $target;
             $wpdb->update(
                 $grades,
-                array('points_adjustment' => $adjustment, 'note' => self::note_for((float) $row->points_obtained, $total_points, $adjustment), 'updated_at' => $now),
+                array('points_adjustment' => $target, 'note' => self::note_for((float) $row->points_obtained, $total_points, $target), 'updated_at' => $now),
                 array('id' => (int) $row->id)
             );
+            $sync[(int) $student_id] = $target;
         }
-        if ($mine) {
-            $all[$key] = $mine;
-        } else {
+        $mine ? $all[$key] = $mine : null;
+        if (!$mine) {
             unset($all[$key]);
         }
+        $orig ? $all_orig[$key] = $orig : null;
+        if (!$orig) {
+            unset($all_orig[$key]);
+        }
         update_option('gne_manual_adjustments', $all, false);
+        update_option('gne_manual_adjustments_orig', $all_orig, false);
+
+        foreach ($sync as $student_id => $target) {
+            // LogiExam : copie mise à jour puis republication (la valeur provisoire ci-dessus est alors remplacée par celle de LogiExam).
+            do_action('logipilot_notes_adjustment_changed', $evaluation_id, (int) $student_id, (float) $target);
+        }
     }
 
     private function calculate_note(float $points, float $total_points, float $adjustment = 0.0): ?float
