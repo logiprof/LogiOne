@@ -128,6 +128,7 @@ class LIR_Admin {
 		add_action( 'admin_post_fwr_save', array( __CLASS__, 'save' ) );
 		add_action( 'admin_post_fwr_bulk', array( __CLASS__, 'bulk' ) );
 		add_action( 'admin_post_li_supprimer', array( __CLASS__, 'delete_forever' ) );
+		add_action( 'admin_post_li_fav', array( 'LI_Vues', 'handle_fav' ) );
 		add_action( 'load-toplevel_page_fw-remises', array( __CLASS__, 'list_bulk' ) );
 		add_action( 'admin_post_fwr_settings', array( __CLASS__, 'save_settings' ) );
 	}

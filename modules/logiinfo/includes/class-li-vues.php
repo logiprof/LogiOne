@@ -24,6 +24,54 @@ class LI_Vues {
 		return $h . '</nav>';
 	}
 
+	/* ---------------------------------------------------------------- favoris (2.11.1) */
+	const FAV  = 'logiinfo_classes_favorites'; // méta utilisateur : [ group_id, … ]
+	const ONLY = 'logiinfo_favorites_only';    // méta utilisateur : '1' = n'afficher que les favoris
+	public static function favorites() { return array_values( array_filter( array_map( 'absint', (array) get_user_meta( get_current_user_id(), self::FAV, true ) ) ) ); }
+	private static function only_favorites() { return '1' === (string) get_user_meta( get_current_user_id(), self::ONLY, true ) && self::favorites(); }
+	private static function back_url() {
+		$keep = array( 'vue', 'lecon', 'classe' );
+		$q    = array( 'page' => 'fw-remises' );
+		foreach ( $keep as $k ) { if ( isset( $_GET[ $k ] ) ) { $q[ $k ] = sanitize_text_field( wp_unslash( $_GET[ $k ] ) ); } } // phpcs:ignore
+		return add_query_arg( $q, admin_url( 'admin.php' ) );
+	}
+	private static function star( $g ) {
+		if ( ! $g ) { return ''; }
+		$on  = in_array( (int) $g, self::favorites(), true );
+		$url = wp_nonce_url( add_query_arg( array( 'action' => 'li_fav', 'g' => (int) $g, 'back' => rawurlencode( self::back_url() ) ), admin_url( 'admin-post.php' ) ), 'li_fav' );
+		return '<a class="fwr-star' . ( $on ? ' is-on' : '' ) . '" href="' . esc_url( $url ) . '" title="' . esc_attr( $on ? 'Retirer des favoris' : 'Ajouter aux favoris' ) . '" aria-label="' . esc_attr( $on ? 'Retirer des favoris' : 'Ajouter aux favoris' ) . '">' . ( $on ? '★' : '☆' ) . '</a>';
+	}
+	private static function only_toggle() {
+		if ( ! self::favorites() ) { return '<p class="description fwr-fav-help">Astuce : cliquez sur l\'étoile ☆ d\'une classe pour l\'ajouter à vos favoris. Vos classes favorites s\'affichent en premier.</p>'; }
+		$only = self::only_favorites();
+		$url  = wp_nonce_url( add_query_arg( array( 'action' => 'li_fav', 'only' => $only ? 0 : 1, 'back' => rawurlencode( self::back_url() ) ), admin_url( 'admin-post.php' ) ), 'li_fav' );
+		return '<p class="fwr-fav-bar"><a class="button' . ( $only ? ' button-primary' : '' ) . '" href="' . esc_url( $url ) . '">★ Mes favoris seulement' . ( $only ? ' (activé)' : '' ) . '</a> <span class="description">' . count( self::favorites() ) . ' classe(s) favorite(s), affichées en premier.</span></p>';
+	}
+	public static function handle_fav() {
+		check_admin_referer( 'li_fav' );
+		if ( ! current_user_can( LIR_CAP ) ) { wp_die( 'Accès refusé.' ); }
+		$uid = get_current_user_id();
+		if ( isset( $_GET['g'] ) ) {
+			$g    = absint( $_GET['g'] );
+			$favs = self::favorites();
+			if ( $g && isset( LI_Classes::groups()[ $g ] ) ) {
+				$favs = in_array( $g, $favs, true ) ? array_values( array_diff( $favs, array( $g ) ) ) : array_merge( $favs, array( $g ) );
+				update_user_meta( $uid, self::FAV, $favs );
+			}
+		}
+		if ( isset( $_GET['only'] ) ) { update_user_meta( $uid, self::ONLY, absint( $_GET['only'] ) ? '1' : '0' ); }
+		$back = isset( $_GET['back'] ) ? esc_url_raw( rawurldecode( wp_unslash( $_GET['back'] ) ) ) : admin_url( 'admin.php?page=fw-remises&vue=lecon' );
+		wp_safe_redirect( wp_validate_redirect( $back, admin_url( 'admin.php?page=fw-remises&vue=lecon' ) ) );
+		exit;
+	}
+	/** Favoris d'abord (dans l'ordre alphabétique), puis les autres ; « Mes favoris seulement » retire les autres. */
+	private static function fav_order( $ids ) {
+		$favs = self::favorites();
+		$a    = array_values( array_filter( $ids, function ( $g ) use ( $favs ) { return in_array( (int) $g, $favs, true ); } ) );
+		$b    = self::only_favorites() ? array() : array_values( array_filter( $ids, function ( $g ) use ( $favs ) { return ! in_array( (int) $g, $favs, true ); } ) );
+		return array_merge( $a, $b );
+	}
+
 	/** Toutes les remises visibles (hors archives), plus récentes d'abord. */
 	private static function rows( $where = '', $args = array() ) {
 		global $wpdb;
@@ -99,21 +147,23 @@ class LI_Vues {
 		$by     = array(); // [ classe ][ uid ] => [ remises, plus récente d'abord ]
 		foreach ( $rows as $r ) { $by[ self::class_of( $r ) ][ (int) $r['user_id'] ][] = $r; }
 		$groups = LI_Classes::groups();
-		$order  = self::my_classes( $rows );
-		if ( isset( $by[0] ) ) { $order[] = 0; }
+		// 2.11.1 : seulement les classes dont au moins un élève a envoyé cet exercice, favoris d'abord.
+		$order  = self::fav_order( array_values( array_filter( self::my_classes( $rows ), function ( $g ) use ( $by ) { return ! empty( $by[ $g ] ); } ) ) );
+		if ( isset( $by[0] ) && ! self::only_favorites() ) { $order[] = 0; }
 
 		echo '<h2 class="fwr-vh">' . esc_html( LIR_Core::lecon_label( $lecon ) ) . '</h2>';
 		$n_eleves = 0; foreach ( $by as $us ) { $n_eleves += count( $us ); }
-		echo '<p class="description">' . (int) $n_eleves . ' élève(s) ont envoyé cet exercice. Cliquez sur un fichier pour le rouvrir, ou sur « Ouvrir la correction » pour l\'aperçu et la note.</p>';
+		echo '<p class="description">' . (int) $n_eleves . ' élève(s) ont envoyé cet exercice. Seules les classes avec au moins un envoi sont affichées. Cliquez sur un fichier pour le rouvrir, ou sur « Ouvrir la correction » pour l\'aperçu et la note.</p>';
+		echo self::only_toggle(); // phpcs:ignore
+		if ( ! $order ) { echo '<p class="fwr-missing">' . ( self::only_favorites() ? 'Aucun envoi dans vos classes favorites pour cet exercice. Désactivez « Mes favoris seulement » pour voir les autres classes.' : 'Aucun envoi pour cet exercice.' ) . '</p>'; }
 
 		foreach ( $order as $g ) {
 			$sent    = $by[ $g ] ?? array();
 			$members = $g ? LI_Classes::members( $g ) : array();
 			$missing = array_diff( $members, array_keys( $sent ) );
-			if ( ! $sent && ! LI_Formateurs::sees_all() && ! $members ) { continue; }
-			if ( ! $sent && ! $missing ) { continue; }
+			if ( ! $sent ) { continue; }
 			$title = $g ? ( $groups[ $g ] ?? LI_Classes::label( $g ) ) : 'Sans classe';
-			echo '<details class="fwr-class" open><summary><b>' . esc_html( $title ) . '</b> <span>' . count( $sent ) . ' envoi(s)' . ( $members ? ' sur ' . count( $members ) . ' élève(s)' : '' ) . '</span></summary>';
+			echo '<details class="fwr-class" open><summary>' . self::star( $g ) . ' <b>' . esc_html( $title ) . '</b> <span>' . count( $sent ) . ' envoi(s)' . ( $members ? ' sur ' . count( $members ) . ' élève(s)' : '' ) . '</span></summary>';
 			if ( $sent ) {
 				echo '<table class="widefat striped fwr-vt"><thead><tr><th>Élève</th><th>Envois (fichiers à rouvrir)</th><th>Statut</th><th>Note</th><th></th></tr></thead><tbody>';
 				foreach ( self::name_sort( array_keys( $sent ) ) as $uid ) {
@@ -153,19 +203,23 @@ class LI_Vues {
 	/* ---------------------------------------------------------------- par classe */
 	public static function page_classes() {
 		$rows    = self::rows();
-		$classes = self::my_classes( $rows );
 		$groups  = LI_Classes::groups();
-		$has0    = false;
-		foreach ( $rows as $r ) { if ( ! self::class_of( $r ) ) { $has0 = true; break; } }
+		$favs    = self::favorites();
+		$withs   = array();
+		foreach ( $rows as $r ) { $withs[ self::class_of( $r ) ] = true; }
+		// 2.11.1 : classes avec au moins un envoi, plus les favorites ; favoris d'abord.
+		$classes = self::fav_order( array_values( array_filter( self::my_classes( $rows ), function ( $g ) use ( $withs, $favs ) { return ! empty( $withs[ $g ] ) || in_array( (int) $g, $favs, true ); } ) ) );
+		$has0    = ! empty( $withs[0] ) && ! self::only_favorites();
 		$g = isset( $_GET['classe'] ) ? (int) $_GET['classe'] : ( $classes ? $classes[0] : 0 ); // phpcs:ignore
 		if ( $g && ! in_array( $g, $classes, true ) ) { $g = $classes ? $classes[0] : 0; }
 
 		echo '<div class="wrap fwr-wrap"><h1 class="wp-heading-inline">Remises par classe</h1><hr class="wp-header-end">';
 		echo self::tabs( 'classes' ); // phpcs:ignore
-		if ( ! $classes && ! $has0 ) { echo '<p class="description">Aucune classe ni aucune remise pour l\'instant.</p></div>'; return; }
+		echo self::only_toggle(); // phpcs:ignore
+		if ( ! $classes && ! $has0 ) { echo '<p class="description">' . ( self::only_favorites() ? 'Aucune classe favorite. Désactivez « Mes favoris seulement ».' : 'Aucune classe ni aucune remise pour l\'instant.' ) . '</p></div>'; return; }
 		echo '<p class="fwr-class-pick">';
 		foreach ( $classes as $c ) {
-			echo '<a class="button' . ( $c === $g ? ' button-primary' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=fw-remises&vue=classes&classe=' . $c ) ) . '">' . esc_html( $groups[ $c ] ) . '</a> ';
+			echo '<a class="button' . ( $c === $g ? ' button-primary' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=fw-remises&vue=classes&classe=' . $c ) ) . '">' . ( in_array( (int) $c, $favs, true ) ? '★ ' : '' ) . esc_html( $groups[ $c ] ) . '</a> ';
 		}
 		if ( $has0 ) { echo '<a class="button' . ( 0 === $g ? ' button-primary' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=fw-remises&vue=classes&classe=0' ) ) . '">Sans classe</a>'; }
 		echo '</p>';
@@ -181,7 +235,7 @@ class LI_Vues {
 		$lecons = array_keys( $lecons ); sort( $lecons );
 		$uids   = self::name_sort( array_merge( $members, array_keys( $latest ) ) );
 
-		echo '<h2 class="fwr-vh">' . esc_html( $g ? ( $groups[ $g ] ?? LI_Classes::label( $g ) ) : 'Sans classe' ) . '</h2>';
+		echo '<h2 class="fwr-vh">' . self::star( $g ) . ' ' . esc_html( $g ? ( $groups[ $g ] ?? LI_Classes::label( $g ) ) : 'Sans classe' ) . '</h2>';
 		echo '<p class="description">' . count( $uids ) . ' élève(s) · ' . count( $mine ) . ' envoi(s) · ' . count( $lecons ) . ' exercice(s) rendu(s). Légende : ⏳ à corriger · 📝 corrigé, pas encore montré · ✅ validé · ❌ non validé · ✔ corrigé · – pas rendu. Cliquez sur une case pour ouvrir la correction.</p>';
 		if ( $lecons ) {
 			echo '<div class="fwr-matrix-wrap"><table class="widefat fwr-matrix"><thead><tr><th>Élève</th>';

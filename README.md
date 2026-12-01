@@ -61,6 +61,12 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.17
+
+**LogiInfo 2.11.1, onglet « Par exercice ».** Quand tu cliques sur un exercice, seules les classes dont au moins un élève a envoyé un fichier s'affichent.
+
+**Classes favorites.** Clique sur l'étoile ☆ à côté du nom d'une classe pour l'ajouter à tes favoris (★). Tes favorites passent en premier dans « Par exercice » et « Par classe ». Le bouton « Mes favoris seulement » cache les autres classes. Chaque enseignant a ses propres favoris.
+
 ## Nouveautés 1.56.16
 
 **LogiExam, rangement des tests formatifs chez l'élève.** Un test sans code de module (M101…) n'atterrit plus dans « Autres » : il est rangé d'après son cours Sensei (catégorie du cours, sinon titre du cours). Dans l'éditeur du test, un nouveau champ **« Catégorie dans l'espace élève »** permet de choisir soi-même le rangement : « Mathématiques », ou « Mathématiques / Fractions » pour une grande tuile « Mathématiques » avec un bouton « Fractions ». Les catégories déjà utilisées sont proposées.

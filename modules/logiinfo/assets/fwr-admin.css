@@ -90,3 +90,8 @@
 .fwr-m-cell{display:flex;flex-direction:column;align-items:center;text-decoration:none;font-size:15px;line-height:1.1}
 .fwr-m-cell small{font-size:11px;color:#1d2327}
 .fwr-m-none{color:#bbb}.fwr-m-count{font-weight:600}
+/* 2.11.1 : classes favorites */
+.fwr-star{text-decoration:none;font-size:18px;line-height:1;color:#a7aaad;vertical-align:-2px}
+.fwr-star:hover,.fwr-star.is-on{color:#dba617}
+.fwr-fav-bar{display:flex;align-items:center;gap:10px;margin:10px 0}
+.fwr-fav-help{margin:8px 0}
