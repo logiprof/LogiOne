@@ -31,6 +31,41 @@ final class LogiPilot_Publisher
         add_filter('logipilot_notes_locked_students', array(__CLASS__, 'locked_students'), 10, 2);
         add_action('logipilot_notes_evaluation_detail', array(__CLASS__, 'render_notes_origin_panel'));
         add_filter('logipilot_attempt_publication_label', array(__CLASS__, 'publication_label'), 10, 2);
+        add_filter('logipilot_notes_published_values', array(__CLASS__, 'published_values'), 10, 3);
+    }
+
+    /** LogiOne 1.56.18 : bonus / malus fixé à la main dans LogiNotes pour cet élève (null = celui de LogiExam). */
+    private static function manual_adjustment(int $notes_evaluation_id, int $notes_student_id): ?float
+    {
+        $all = get_option('gne_manual_adjustments', array());
+        $key = LogiPilot_Spaces::notes_table('grades') . ':' . $notes_evaluation_id;
+
+        return is_array($all) && isset($all[$key][$notes_student_id]) ? (float) $all[$key][$notes_student_id] : null;
+    }
+
+    private static function note_with(float $points, float $total, float $adjustment): ?float
+    {
+        if ($total <= 0) {
+            return null;
+        }
+
+        return round(((min(max($points + $adjustment, 0.0), $total) / $total) * 5 + 1) * 2) / 2;
+    }
+
+    /** Valeurs de la dernière publication LogiExam d'un élève (retour à « Celui de LogiExam » dans LogiNotes). */
+    public static function published_values($value, int $notes_evaluation_id, int $notes_student_id)
+    {
+        global $wpdb;
+
+        $pub = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . self::table() . " WHERE notes_evaluation_id = %d AND notes_student_id = %d AND state = 'done' ORDER BY revision DESC, id DESC LIMIT 1", $notes_evaluation_id, $notes_student_id));
+        if (!$pub) {
+            return $value;
+        }
+
+        return array(
+            'adjustment' => $pub->result_flag === 'cheating' ? 0.0 : round((float) $pub->progress_adjustment + (float) $pub->other_adjustment, 2),
+            'note' => $pub->grade !== null ? (float) $pub->grade : null,
+        );
     }
 
     public static function table(): string
@@ -464,7 +499,8 @@ final class LogiPilot_Publisher
 
         $existing = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$grades} WHERE evaluation_id = %d AND student_id = %d", $pub->notes_evaluation_id, $pub->notes_student_id));
         $previous = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE attempt_id = %d AND notes_evaluation_id = %d AND notes_student_id = %d AND state IN ('done', 'superseded') AND id <> %d ORDER BY revision DESC LIMIT 1", $pub->attempt_id, $pub->notes_evaluation_id, $pub->notes_student_id, $id));
-        if (!$force && $existing && self::row_has_local_data($existing, $previous)) {
+        $manual = $pub->result_flag === 'cheating' ? null : self::manual_adjustment((int) $pub->notes_evaluation_id, (int) $pub->notes_student_id);
+        if (!$force && $existing && self::row_has_local_data($existing, $previous, $manual, (float) $notes_evaluation->total_points)) {
             return $finish('conflict', 'La note a été saisie ou modifiée directement dans LogiNotes : résolution manuelle nécessaire.');
         }
 
@@ -480,6 +516,13 @@ final class LogiPilot_Publisher
             'status_note' => ($is_cheating ? 'Triche (copie arrêtée par LogiExam) : note fixée à 1. ' : '') . 'Publié depuis LogiExam, révision ' . (int) $pub->revision . '.',
             'updated_at' => $now,
         );
+        if ($manual !== null && $pub->raw_points !== null) {
+            // Le bonus / malus fixé à la main dans LogiNotes est conservé : seuls les points viennent de LogiExam.
+            $total_for_note = (float) $pub->total_points > 0 ? (float) $pub->total_points : (float) $notes_evaluation->total_points;
+            $data['points_adjustment'] = $manual;
+            $data['note'] = self::note_with((float) $pub->raw_points, $total_for_note, $manual);
+            $data['status_note'] .= ' Bonus / malus fixé dans LogiNotes.';
+        }
         if ($existing) {
             $ok = $wpdb->update($grades, $data, array('id' => (int) $existing->id));
         } else {
@@ -500,15 +543,19 @@ final class LogiPilot_Publisher
     }
 
     /** Vrai si la ligne LogiNotes contient une saisie locale différente de la dernière publication. */
-    private static function row_has_local_data(object $row, ?object $previous): bool
+    private static function row_has_local_data(object $row, ?object $previous, ?float $manual = null, float $total = 0.0): bool
     {
         $num = static fn($a, $b) => ($a === null && $b === null) || ($a !== null && $b !== null && abs((float) $a - (float) $b) < 0.0001);
         if (!$previous) {
             return $row->points_obtained !== null || $row->note !== null || (int) $row->is_cheating === 1;
         }
         $expected_points = $previous->result_flag === 'cheating' ? null : $previous->raw_points;
+        // 1.56.18 : avec un bonus / malus fixé dans LogiNotes, la note attendue est celle recalculée avec ce bonus / malus.
+        $expected_note = $manual !== null && $expected_points !== null
+            ? self::note_with((float) $expected_points, (float) $previous->total_points > 0 ? (float) $previous->total_points : $total, $manual)
+            : $previous->grade;
 
-        return !$num($row->points_obtained, $expected_points) || !$num($row->note, $previous->grade);
+        return !$num($row->points_obtained, $expected_points) || (!$num($row->note, $expected_note) && !$num($row->note, $previous->grade));
     }
 
     public static function retry_pending(): void
@@ -862,7 +909,7 @@ final class LogiPilot_Publisher
             }
             echo '</tbody></table>';
         }
-        echo '<p class="gne-muted">Les notes publiées depuis LogiExam sont en lecture seule ici : toute correction se fait dans LogiExam puis est republiée.</p>';
+        echo '<p class="gne-muted">Les points publiés depuis LogiExam sont en lecture seule ici : leur correction se fait dans LogiExam puis est republiée. Le bonus / malus, lui, peut être fixé ici dans la colonne « +/- » ; il est conservé si LogiExam republie la copie (« Celui de LogiExam » reprend la valeur de LogiExam).</p>';
         foreach ($links as $link) {
             if (class_exists('LogiEval_Secure_Evaluations')) {
                 $url = LogiEval_Secure_Evaluations::evaluation_url((int) $link->exam_evaluation_id, 'results');

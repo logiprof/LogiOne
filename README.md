@@ -61,6 +61,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.18
+
+**LogiNotes : bonus / malus modifiable sur les notes venues de LogiExam.** Dans une évaluation alimentée par LogiExam, la colonne « +/- » devient une liste : choisis un bonus ou un malus (de −2,5 à +1,5 point) et enregistre. La note est recalculée tout de suite. Les points restent ceux de LogiExam. Ton choix est conservé quand LogiExam republie la copie, sans conflit. « Celui de LogiExam » remet la valeur envoyée par LogiExam.
+
 ## Nouveautés 1.56.17
 
 **LogiInfo 2.11.1, onglet « Par exercice ».** Quand tu cliques sur un exercice, seules les classes dont au moins un élève a envoyé un fichier s'affichent.
