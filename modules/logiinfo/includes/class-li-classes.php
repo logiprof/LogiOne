@@ -54,6 +54,15 @@ class LI_Classes {
 			array( 'key' => 'sensei_group_ids', 'value' => '"' . (int) $gid . '"', 'compare' => 'LIKE' ),
 			array( 'key' => 'sensei_group_id', 'value' => (int) $gid, 'compare' => '=' ) ) ) );
 	}
+	/** 2.11.0 : élèves d'une classe (identifiants). */
+	public static function members( $gid ) {
+		$gid = absint( $gid );
+		if ( ! $gid ) { return array(); }
+		global $wpdb;
+		$t = self::members_table();
+		$ids = $t ? (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT student_id FROM {$t} WHERE group_id = %d", $gid ) ) : (array) self::meta_members( $gid ); // phpcs:ignore
+		return array_values( array_filter( array_map( 'absint', $ids ), function ( $u ) { return (bool) get_userdata( $u ); } ) );
+	}
 	/** Groupes (publiés) d'un élève, du plus récent au plus ancien. */
 	public static function of_user( $uid ) {
 		$uid = absint( $uid );

@@ -67,3 +67,26 @@
 #fwr-motif-box{margin-top:8px}#fwr-motif-box.req input{border-color:#C62828}#fwr-motif-box select{margin-top:6px;max-width:100%}
 .fwr-crit tr.fwr-pen.is-on td{background:#fdecea;color:#8a1c12}.fwr-crit tr.fwr-pen td:first-child{width:28px}
 .fwr-cols3.fwr-no-ia{grid-template-columns:repeat(2,minmax(300px,1fr))}@media (max-width:1400px){.fwr-cols3.fwr-no-ia>.fwr-card:last-child{grid-column:auto}}@media (max-width:900px){.fwr-cols3.fwr-no-ia{grid-template-columns:1fr}}
+/* 2.11.0 : vues par exercice et par classe */
+.fwr-tabs{margin:10px 0 6px}
+.fwr-stat.is-on{border-color:#185ABD;box-shadow:0 0 0 2px #185ABD33;background:#F0F6FF}
+.fwr-stat.is-empty{opacity:.6}
+.fwr-vh{margin:18px 0 6px}
+.fwr-class{background:#fff;border:1px solid #DCDCDE;border-radius:8px;margin:12px 0;padding:0 12px 10px}
+.fwr-class>summary{cursor:pointer;padding:10px 0;font-size:14px}
+.fwr-class>summary span{color:#646970;margin-left:6px}
+.fwr-vt td{vertical-align:top}
+.fwr-ver{margin:0 0 6px}.fwr-ver:last-child{margin:0}
+.fwr-ver-h{display:inline-block;min-width:150px;color:#646970;font-size:12px}
+.fwr-missing{margin:10px 0 0;color:#8a5a00}
+.fwr-b{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;white-space:nowrap;background:#F0F0F1;color:#50575e}
+.fwr-b.todo{background:#FFF4C2;color:#5C4800}.fwr-b.draft{background:#E7F0FA;color:#1D4F91}
+.fwr-b.ok{background:#DCEFE3;color:#0B4D22}.fwr-b.ko{background:#FDECEA;color:#B71C1C}
+.fwr-class-pick{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.fwr-matrix-wrap{overflow-x:auto;max-width:100%}
+.fwr-matrix{width:auto;border-collapse:collapse}
+.fwr-matrix th,.fwr-matrix td{text-align:center;padding:5px 6px;border:1px solid #E5E5E5;white-space:nowrap}
+.fwr-matrix th:first-child,.fwr-matrix td.fwr-m-name{text-align:left;position:sticky;left:0;background:#fff;z-index:1}
+.fwr-m-cell{display:flex;flex-direction:column;align-items:center;text-decoration:none;font-size:15px;line-height:1.1}
+.fwr-m-cell small{font-size:11px;color:#1d2327}
+.fwr-m-none{color:#bbb}.fwr-m-count{font-weight:600}

@@ -13,7 +13,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'LI_VERSION', '2.10.0' );
+define( 'LI_VERSION', '2.11.0' );
 define( 'LI_DIR', __DIR__ );
 define( 'LI_FILE', __FILE__ );
 define( 'LIR_VERSION', LI_VERSION );
@@ -42,6 +42,7 @@ if ( is_admin() ) {
 	require_once LIR_DIR . 'includes/class-fwr-admin.php';
 	require_once LIR_DIR . 'includes/class-fwr-export.php';
 	require_once LIR_DIR . 'includes/class-li-donnees.php';
+	require_once LIR_DIR . 'includes/class-li-vues.php';
 }
 
 /** Anciennes extensions remplacées par LogiInfo (désactivées, jamais effacées). */

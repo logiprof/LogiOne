@@ -61,6 +61,20 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.15
+
+**LogiInfo 2.11.0, côté élève.** En tête de « Rendre mon exercice », un bandeau indique le résultat du dernier envoi : en attente de correction, corrigé et validé (avec la note), ou corrigé mais non validé (avec le motif). Les statuts de « Mes envois » sont plus clairs.
+
+**Envoyer son fichier valide la leçon.** Dès que l'élève envoie son exercice, la leçon Sensei est marquée terminée et toutes les étapes sont cochées dans « Progression des élèves ».
+
+**Onglet « Par exercice ».** Clique sur une tuile (L01, XL03…) pour voir les élèves classe par classe : leurs envois avec les fichiers à rouvrir d'un clic, le statut, la note, un bouton « Ouvrir la correction » et la liste des élèves qui n'ont pas encore rendu.
+
+**Onglet « Par classe ».** Pour chaque classe, un tableau élèves × exercices (⏳ à corriger, 📝 brouillon, ✅ validé, ❌ non validé), puis l'historique de tous les envois de la classe.
+
+**Fiche de correction.** Les boutons s'appellent maintenant « Enregistrer et montrer à l'élève » et « Enregistrer sans montrer (brouillon) ».
+
+Chaque formateur ne voit toujours que ses propres remises.
+
 ## Nouveautés 1.56.14
 
 **LogiProjet, pénalité de retard.** Sur la correction d'un dépôt remis en retard, bouton « Supprimer la pénalité » (et « Rétablir la pénalité »), utilisable même après la publication : la note publiée est recalculée tout de suite, la grille, le bonus et le retour ne changent pas.

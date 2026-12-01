@@ -63,7 +63,40 @@ class LIR_Front {
 		LIR_Core::log( 'depot', $rid, LIR_Core::code( $lecon ) . ' v' . $ver );
 		LI_Formateurs::notify( $rid );
 		do_action( 'fwr_remise_deposee', $rid, $uid, $lecon );
-		$go( 'ok', $s['message'] );
+		$done = self::complete_lesson( $uid, $lecon, (int) ( $_POST['lesson_post'] ?? 0 ), $back );
+		$go( 'ok', trim( $s['message'] . ( $done ? ' Leçon validée : elle est marquée comme terminée.' : '' ) ) );
+	}
+
+	/**
+	 * 2.11.0 : envoyer son exercice valide la leçon : la leçon Sensei est marquée « terminée »
+	 * et toutes les étapes de l'exercice sont cochées dans la progression LogiInfo.
+	 * Rien n'est jamais décoché ni effacé. Rend true si la leçon Sensei est (désormais) terminée.
+	 */
+	public static function complete_lesson( $uid, $lecon, $lesson_post, $back = '' ) {
+		$L = LIR_Core::lecon( $lecon );
+		if ( $L && 'libre' !== $L['type'] && class_exists( 'LI_Formations' ) ) {
+			$key = $L['formation'] . '-' . (int) $L['num'];
+			$d   = LI_Formations::data( $L['formation'] );
+			$nb  = 0;
+			foreach ( (array) ( $d['modules'] ?? array() ) as $m ) { foreach ( (array) $m['lessons'] as $l ) { if ( (int) $l['num'] === (int) $L['num'] ) { $nb = (int) $l['steps']; } } }
+			if ( $nb > 0 ) {
+				$cur = LIR_Core::get_progress( $uid );
+				$old = isset( $cur[ $key ] ) ? $cur[ $key ]['steps'] : array();
+				LIR_Core::save_progress( $uid, $key, array_merge( $old, range( 1, min( 40, $nb ) ) ) );
+			}
+		}
+		if ( ! $lesson_post && $back ) { $lesson_post = url_to_postid( $back ); }
+		$p = $lesson_post ? get_post( $lesson_post ) : null;
+		if ( ! $p || 'lesson' !== $p->post_type || ( false === strpos( $p->post_content, 'fw_remise' ) && false === strpos( $p->post_content, 'logiinfo_remise' ) ) ) { return false; }
+		if ( ! class_exists( 'Sensei_Utils' ) || ! method_exists( 'Sensei_Utils', 'sensei_start_lesson' ) ) { return false; }
+		try {
+			if ( method_exists( 'Sensei_Utils', 'user_completed_lesson' ) && Sensei_Utils::user_completed_lesson( $p->ID, $uid ) ) { return true; }
+			Sensei_Utils::sensei_start_lesson( $p->ID, $uid, true );
+			LIR_Core::log( 'lecon_terminee', 0, LIR_Core::code( $lecon ) . ' · leçon ' . $p->ID . ' · ' . LIR_Core::user_label( $uid ) );
+			return true;
+		} catch ( \Throwable $e ) {
+			return false;
+		}
 	}
 
 	/* ---------------------------------------------------------------- [fw_remise lecon="3"] */
@@ -84,6 +117,8 @@ class LIR_Front {
 			echo '<p>Connectez-vous pour déposer votre fichier. <a class="fwr-btn" href="' . esc_url( wp_login_url( get_permalink() ) ) . '">Se connecter</a></p></div></div>';
 			return ob_get_clean();
 		}
+		$rows = LIR_Core::for_user( get_current_user_id(), $lecon );
+		echo self::result_banner( $rows ? $rows[0] : null ); // phpcs:ignore
 		$nb = (int) $L['fichiers'];
 		$xl = 'xlsx' === $L['type'];
 		$pp = 'pptx' === $L['type'];
@@ -98,6 +133,7 @@ class LIR_Front {
 		echo '<form class="fwr-form" method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		echo '<input type="hidden" name="action" value="fwr_depot"><input type="hidden" name="lecon" value="' . esc_attr( $lecon ) . '"><input type="hidden" name="back" value="' . esc_attr( $back ) . '">';
 		wp_nonce_field( 'fwr_depot_' . $lecon, '_fwr' );
+		if ( 'lesson' === get_post_type( get_the_ID() ) ) { echo '<input type="hidden" name="lesson_post" value="' . (int) get_the_ID() . '">'; }
 		echo '<p class="fwr-hint">' . esc_html( $hint ) . '</p>';
 		$pick = 'var n=[].map.call(this.files,function(f){return f.name}).join(\', \');this.parentNode.querySelector(\'.fwr-drop-t\').textContent=n||this.parentNode.getAttribute(\'data-empty\');this.parentNode.classList.toggle(\'has\',!!n)';
 		$empty = $libre ? ( $nb > 1 ? 'Cliquez ici pour choisir vos fichiers' : 'Cliquez ici pour choisir votre fichier' ) . ' (' . $exts . ')'
@@ -109,9 +145,8 @@ class LIR_Front {
 			: '<input type="file" name="fwr_files[]" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple required onchange="' . esc_attr( $pick ) . '">' ) );
 		echo '</label>' . LI_Formateurs::select_html( get_current_user_id() ) . '<button type="submit" class="fwr-btn fwr-btn-big">📤 Envoyer à mon formateur</button></form>';
 
-		$rows = LIR_Core::for_user( get_current_user_id(), $lecon );
 		if ( $rows ) {
-			echo '<h4 class="fwr-h4">Mes dépôts</h4><table class="fwr-table"><thead><tr><th>Version</th><th>Date</th><th>Fichier(s)</th><th>Statut</th></tr></thead><tbody>';
+			echo '<h4 class="fwr-h4">Mes envois</h4><table class="fwr-table"><thead><tr><th>Version</th><th>Date</th><th>Fichier(s)</th><th>Statut</th></tr></thead><tbody>';
 			foreach ( $rows as $r ) {
 				$links = array();
 				foreach ( $r['files'] as $k => $f ) { $links[] = '<a href="' . esc_url( LIR_Core::download_url( $r['id'], $k ) ) . '">' . esc_html( $f['name'] ) . '</a>'; }
@@ -129,10 +164,26 @@ class LIR_Front {
 
 	/** Étiquette de statut vue par l'apprenti·e (la décision n'apparaît qu'une fois le retour publié). */
 	public static function status_tag( $r ) {
-		if ( 'publie' !== $r['statut'] ) { return '<span class="fwr-tag">Déposé</span>'; }
-		if ( 'valide' === $r['validation'] ) { return '<span class="fwr-tag ok">✅ Validé</span>'; }
-		if ( 'invalide' === $r['validation'] ) { return '<span class="fwr-tag ko">❌ Invalidé</span>'; }
-		return '<span class="fwr-tag ok">Corrigé</span>';
+		if ( 'publie' !== $r['statut'] ) { return '<span class="fwr-tag">⏳ Envoyé · en attente de correction</span>'; }
+		if ( 'valide' === $r['validation'] ) { return '<span class="fwr-tag ok">✅ Corrigé · validé</span>'; }
+		if ( 'invalide' === $r['validation'] ) { return '<span class="fwr-tag ko">❌ Corrigé · non validé</span>'; }
+		return '<span class="fwr-tag ok">✔ Corrigé</span>';
+	}
+
+	/** 2.11.0 : bandeau en tête de l'encadré, d'après le dernier envoi de l'élève pour cet exercice. */
+	public static function result_banner( $r ) {
+		if ( ! $r ) { return ''; }
+		$when = mysql2date( 'd.m.Y', 'publie' === $r['statut'] && ! empty( $r['publie_at'] ) ? $r['publie_at'] : $r['created_at'] );
+		if ( 'publie' !== $r['statut'] ) {
+			return '<div class="fwr-result wait"><b>⏳ Fichier envoyé le ' . esc_html( $when ) . ' (version ' . (int) $r['version'] . ')</b><span>Votre formateur ne l\'a pas encore corrigé. Le résultat s\'affichera ici.</span></div>';
+		}
+		if ( 'valide' === $r['validation'] ) {
+			return '<div class="fwr-result ok"><b>✅ Votre exercice a été corrigé et validé</b><span>Corrigé le ' . esc_html( $when ) . ( '' !== (string) $r['note'] ? ' · note : <strong>' . esc_html( $r['note'] ) . '</strong>' : '' ) . '. Le détail est dans « Mes envois » ci-dessous.</span></div>';
+		}
+		if ( 'invalide' === $r['validation'] ) {
+			return '<div class="fwr-result ko"><b>❌ Votre exercice a été corrigé mais n\'est pas validé</b><span>' . ( $r['motif'] ? 'Motif : ' . esc_html( $r['motif'] ) . '. ' : '' ) . 'Vous pouvez envoyer une nouvelle version ci-dessous, ou en parler avec votre formateur.</span></div>';
+		}
+		return '<div class="fwr-result ok"><b>✔ Votre exercice a été corrigé</b><span>Corrigé le ' . esc_html( $when ) . ( '' !== (string) $r['note'] ? ' · note : <strong>' . esc_html( $r['note'] ) . '</strong>' : '' ) . '. Le détail est dans « Mes envois » ci-dessous.</span></div>';
 	}
 	public static function feedback_html( $r ) {
 		$h = '<div class="fwr-feedback">';

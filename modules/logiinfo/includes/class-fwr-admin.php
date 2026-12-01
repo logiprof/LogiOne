@@ -228,6 +228,8 @@ class LIR_Admin {
 	public static function page() {
 		if ( isset( $_GET['vue'] ) && 'fiche' === $_GET['vue'] ) { self::fiche( (int) ( $_GET['id'] ?? 0 ) ); return; } // phpcs:ignore
 		if ( isset( $_GET['vue'] ) && 'supprimer' === $_GET['vue'] ) { self::confirm_delete(); return; } // phpcs:ignore
+		if ( isset( $_GET['vue'] ) && 'lecon' === $_GET['vue'] ) { LI_Vues::page_lecon(); return; } // phpcs:ignore
+		if ( isset( $_GET['vue'] ) && 'classes' === $_GET['vue'] ) { LI_Vues::page_classes(); return; } // phpcs:ignore
 		$t = new LIR_List();
 		$t->prepare_items();
 		echo '<div class="wrap fwr-wrap"><h1 class="wp-heading-inline">Remises des exercices</h1>';
@@ -240,6 +242,7 @@ class LIR_Admin {
 			echo ' <a class="page-title-action" style="color:#b32d2e;border-color:#b32d2e" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=fwr_bulk&op=supprimer&tout=1&' . http_build_query( $q ) ), 'fwr_bulk' ) ) . '">🗑 Vider les archives (suppression définitive)…</a>';
 		}
 		echo '<hr class="wp-header-end">';
+		echo LI_Vues::tabs( 'liste' ); // phpcs:ignore
 		self::notice();
 		if ( 'corbeille' === $f['statut'] ) {
 			echo '<div class="notice notice-info inline"><p><strong>Archives</strong> : les remises supprimées sont gardées ici avec leurs fichiers. « Restaurer » les remet dans la liste ; « Supprimer définitivement » efface la remise et ses fichiers du serveur pour libérer de la place (confirmation demandée, sans retour possible).</p></div>';
@@ -256,14 +259,8 @@ class LIR_Admin {
 		$t = LIR_Core::table();
 		$rows = $wpdb->get_results( "SELECT lecon, COUNT(DISTINCT user_id) n, SUM(statut='depose' AND " . LIR_List::latest_sql( 'r' ) . ") a FROM $t r WHERE statut <> 'corbeille'" . LI_Formateurs::scope_sql( 'r' ) . ' GROUP BY lecon', ARRAY_A );
 		if ( ! $rows ) { echo '<p class="description">Aucun exercice n\'a encore été déposé. Les leçons Word, Excel et PowerPoint contiennent déjà le formulaire (<code>[fw_remise lecon="1"]</code> pour Word, <code>[fw_remise lecon="1" formation="excel"]</code> pour Excel, <code>[fw_remise lecon="1" formation="powerpoint"]</code> pour PowerPoint) dans vos leçons Sensei.</p>'; return; }
-		$by = array(); foreach ( $rows as $r ) { $by[ (int) $r['lecon'] ] = $r; }
-		echo '<div class="fwr-stats">';
-		foreach ( LIR_Core::lecons() as $n => $L ) {
-			$r = $by[ $n ] ?? array( 'n' => 0, 'a' => 0 );
-			$url = admin_url( 'admin.php?page=fw-remises&lecon=' . $n );
-			echo '<a class="fwr-stat" href="' . esc_url( $url ) . '" title="' . esc_attr( LIR_Core::lecon_label( $n ) ) . '"><b>' . esc_html( LIR_Core::code( $n ) ) . '</b><span>' . (int) $r['n'] . ' apprenti·e·s</span>' . ( $r['a'] ? '<em>' . (int) $r['a'] . ' à corriger</em>' : '' ) . '</a>';
-		}
-		echo '</div>';
+		// 2.11.0 : un clic sur un exercice ouvre la vue « Par exercice » (élèves, envois, fichiers à rouvrir).
+		LI_Vues::tiles( 0 );
 	}
 
 	/* ---------------------------------------------------------------- fiche de correction */
@@ -383,7 +380,7 @@ class LIR_Admin {
 		$prop = LIR_Core::note_proposee( $r['auto_score'], $r['auto_max'] );
 		echo '<p><label><strong>Note</strong> <span class="description">(' . esc_html( LIR_Core::echelle_label() ) . ')</span><br><input type="text" id="fwr-note" name="note" value="' . esc_attr( '' !== $r['note'] ? $r['note'] : $prop ) . '" style="width:110px"></label> <span class="description">Contrôle auto : ' . esc_html( $prop ) . ( '' !== (string) $r['ia_note'] && null !== $r['ia_note'] ? ' · IA : ' . esc_html( $r['ia_note'] ) : '' ) . '</span></p>';
 		$dec = (string) $r['validation'];
-		echo '<fieldset class="fwr-decision"><legend><strong>Décision</strong> <span class="description">(visible par l\'apprenti·e une fois le retour publié)</span></legend>';
+		echo '<fieldset class="fwr-decision"><legend><strong>Décision</strong> <span class="description">(l\'apprenti·e la voit dès que vous cliquez sur « Enregistrer et montrer à l\'élève »)</span></legend>';
 		foreach ( array( '' => 'Pas encore décidé', 'valide' => '✅ Validé', 'invalide' => '❌ Invalidé' ) as $v => $lab ) {
 			echo '<label class="fwr-dec-opt"><input type="radio" name="validation" id="fwr-dec-' . esc_attr( $v ?: 'aucune' ) . '" value="' . esc_attr( $v ) . '"' . checked( $dec, $v, false ) . ' onchange="document.getElementById(\'fwr-motif-box\').classList.toggle(\'req\',this.value===\'invalide\');document.getElementById(\'fwr-motif\').required=this.value===\'invalide\'"> ' . esc_html( $lab ) . '</label> ';
 		}
@@ -397,7 +394,7 @@ class LIR_Admin {
 		$suite = '0' !== get_user_meta( get_current_user_id(), 'lir_suivante', true );
 		self::next_to_correct( $r['id'], (int) $r['lecon'], $left );
 		echo '<p class="fwr-suite"><label><input type="checkbox" name="suivante" value="1"' . checked( $suite, true, false ) . '> Ensuite, ouvrir la remise suivante à corriger</label> <span class="description">(' . ( $left ? 'encore ' . (int) $left . ' à corriger, la même leçon d\'abord' : 'aucune autre remise à corriger' ) . ')</span></p>';
-		echo '<p class="fwr-actions"><button class="button" name="publier" value="0">💾 Enregistrer sans publier</button> <button class="button button-primary" name="publier" value="1">📣 Enregistrer et publier</button>';
+		echo '<p class="fwr-actions"><button class="button" name="publier" value="0">💾 Enregistrer sans montrer (brouillon)</button> <button class="button button-primary" name="publier" value="1">📣 Enregistrer et montrer à l\'élève</button>';
 		if ( 'publie' === $r['statut'] ) { echo ' <button class="button-link" name="publier" value="-1">Retirer la publication</button>'; }
 		echo '</p></form></div></div></div>';
 	}
@@ -433,7 +430,7 @@ class LIR_Admin {
 		$wpdb->update( LIR_Core::table(), $data, array( 'id' => $id ) );
 		LIR_Core::log( 'correction', $id, $data['statut'] . ( $val ? ' · ' . $val : '' ) );
 		if ( 1 === $pub ) { do_action( 'fwr_retour_publie', $id ); }
-		$msg = 1 === $pub ? 'Retour publié : l\'apprenti·e le voit sous l\'exercice.' : 'Correction enregistrée (non visible par l\'apprenti·e).';
+		$msg = 1 === $pub ? 'Retour publié : l\'apprenti·e voit sous l\'exercice que son fichier est corrigé' . ( 'valide' === $val ? ' et validé.' : ( 'invalide' === $val ? ' et non validé (avec le motif).' : '.' ) ) : 'Correction enregistrée comme brouillon : l\'apprenti·e ne la voit pas encore (cliquez sur « Enregistrer et montrer à l\'élève »).';
 		// 1.54.6 : après l'enregistrement, ouvrir directement la prochaine remise à corriger (sauf « Retirer la publication » ou case décochée).
 		$suite = -1 !== $pub && ! empty( $_POST['suivante'] );
 		update_user_meta( get_current_user_id(), 'lir_suivante', -1 === $pub ? get_user_meta( get_current_user_id(), 'lir_suivante', true ) : ( $suite ? '1' : '0' ) );
