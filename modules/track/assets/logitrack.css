@@ -1,0 +1,348 @@
+/* =====================================================================
+   LogiTrack — fiche de suivi des élèves (style LogiOne)
+   Anthracite et vert LogiProf, jaune « marquage d'entrepôt » en accent.
+   Police Poppins du plugin LogiOne (assets/fonts) : aucune requête externe.
+   ===================================================================== */
+.ltk-app {
+    --ink: #313a45; --ink-deep: #252c35; --ink-soft: #4a5563;
+    --green: #067030; --green-bright: #2fae5f; --green-deep: #0b4d22; --mint: #dcefe3;
+    --paper: #eef0eb; --white: #ffffff; --line: #d9ddd6; --line-soft: #e7eae4;
+    --yellow: #f5c400; --yellow-soft: #fff4c2; --yellow-ink: #5c4800;
+    --red: #b42318; --red-soft: #fde7e4;
+    --blue: #1d4ed8; --blue-soft: #e3ecfd;
+    --muted: #5b6672; --on-ink: #c9d1d9;
+    --radius: 8px;
+    --gutter: clamp(16px, 4vw, 48px);
+    --font: "LogiOne Poppins", "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.5;
+    text-align: left;
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin: 0 0 32px;
+    container: ltk / inline-size;
+}
+/* Sur une page du site : l'application sort de la colonne étroite du thème (largeur calculée par logitrack.js). */
+.ltk-app.is-wide {
+    position: relative;
+    left: calc(50% - var(--ltk-vw, 100vw) / 2);
+    width: var(--ltk-vw, 100vw);
+    max-width: var(--ltk-vw, 100vw) !important;
+    border-radius: 0;
+    --gutter: max(clamp(16px, 4vw, 48px), calc((100% - 1320px) / 2));
+}
+.lpp-tool .ltk-app.is-wide { left: auto; width: 100%; max-width: 100% !important; --gutter: clamp(16px, 4vw, 48px); }
+.ltk-app *, .ltk-app *::before, .ltk-app *::after { box-sizing: border-box; }
+.ltk-app h2, .ltk-app h3, .ltk-app h4 { font-family: var(--font); letter-spacing: -0.01em; margin: 0; padding: 0; border: 0; }
+.ltk-app a { color: var(--green); text-decoration: none; }
+.ltk-app a:hover { text-decoration: underline; }
+.ltk-app :focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.ltk-app .ltk-icon { flex: none; }
+.ltk-app .screen-reader-text { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ltk-muted { color: var(--muted); }
+.ltk-wrap { max-width: 1400px; }
+.ltk-wrap .ltk-app { margin-top: 12px; }
+
+/* ── Bandeau ─────────────────────────────────────────────────── */
+.ltk-hero { background: var(--ink); color: var(--white); padding: 0 var(--gutter) 28px; }
+.ltk-hero-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 20px 0 6px; }
+.ltk-brand { display: block; line-height: 0; }
+.ltk-logo { display: block; height: 48px; width: auto; max-width: 100%; }
+.ltk-kicker { margin: 14px 0 4px; color: var(--green-bright); font-weight: 600; font-size: 14px; }
+.ltk-app .ltk-title { margin: 0 0 8px; font-weight: 700; font-size: clamp(28px, 4.4vw, 48px); line-height: 1.08; letter-spacing: -0.03em; color: var(--white); }
+.ltk-lead { margin: 0; max-width: 62ch; color: var(--on-ink); font-size: 16px; }
+
+.ltk-finder { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 28px; margin-top: 22px; }
+.ltk-search, .ltk-group-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; position: relative; }
+.ltk-search { flex: 1 1 420px; max-width: 620px; }
+.ltk-group-form { flex: 0 1 320px; }
+.ltk-field { display: grid; gap: 6px; min-width: 0; flex: 1 1 260px; }
+.ltk-field > span:first-child { color: var(--on-ink); font-size: 13px; font-weight: 500; }
+.ltk-search-box { position: relative; display: block; }
+.ltk-search-box .ltk-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.ltk-app .ltk-field input, .ltk-app .ltk-field select {
+    width: 100%; min-height: 46px; margin: 0; padding: 10px 14px; border: 2px solid transparent; border-radius: var(--radius);
+    background-color: var(--white); color: var(--ink); font: 500 15px/1.3 var(--font); box-shadow: none;
+}
+.ltk-app .ltk-field input[type="search"] { padding-left: 42px; }
+.ltk-app .ltk-field select { padding-right: 40px; -webkit-appearance: none; appearance: none; cursor: pointer;
+    background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23313a45' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 18px; }
+.ltk-app .ltk-field input:focus, .ltk-app .ltk-field select:focus { border-color: var(--yellow); outline: 0; }
+
+.ltk-suggest { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; right: 0; max-width: 520px; background: var(--white); color: var(--ink);
+    border-radius: var(--radius); box-shadow: 0 14px 40px rgba(20, 26, 33, .28); overflow: hidden; }
+.ltk-suggest a { display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: var(--ink); border-top: 1px solid var(--line-soft); }
+.ltk-suggest a:first-child { border-top: 0; }
+.ltk-suggest a:hover, .ltk-suggest a.is-active { background: var(--mint); text-decoration: none; }
+.ltk-suggest small { display: block; color: var(--muted); font-size: 12.5px; }
+.ltk-suggest p { margin: 0; padding: 12px 14px; color: var(--muted); }
+
+/* ── Boutons ─────────────────────────────────────────────────── */
+.ltk-app .ltk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 18px; border: 0; border-radius: var(--radius);
+    font: 600 15px/1.2 var(--font); cursor: pointer; text-decoration: none; }
+.ltk-app .ltk-btn:hover { text-decoration: none; filter: brightness(1.04); }
+.ltk-app .ltk-btn-yellow { background: var(--yellow); color: var(--ink); }
+.ltk-app .ltk-btn-ghost { min-height: 40px; background: rgba(255,255,255,.1); color: var(--white); }
+.ltk-app .ltk-btn-light { min-height: 40px; background: var(--white); color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
+
+/* ── Corps ───────────────────────────────────────────────────── */
+.ltk-body { padding: 22px var(--gutter) 34px; }
+.ltk-h { font-size: 19px; font-weight: 700; margin: 4px 0 14px !important; }
+.ltk-notice { margin: 0 0 16px; padding: 12px 16px; border-radius: var(--radius); background: var(--yellow-soft); color: var(--yellow-ink); }
+.ltk-notice.is-info { background: var(--blue-soft); color: #1e3a8a; }
+.ltk-empty { display: grid; justify-items: center; gap: 8px; padding: 46px 20px; border: 2px dashed var(--line); border-radius: var(--radius); color: var(--muted); text-align: center; }
+.ltk-empty .ltk-icon { width: 40px; height: 40px; color: var(--green); }
+.ltk-empty p { margin: 0; max-width: 46ch; }
+.ltk-empty-inline { margin: 0; padding: 14px 16px; border-radius: var(--radius); background: #f6f7f4; color: var(--muted); }
+
+.ltk-trailbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 20px; }
+.ltk-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+.ltk-trail span[aria-current] { color: var(--ink); font-weight: 600; }
+.ltk-sep { color: #9aa3ad; }
+.ltk-pager { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ltk-pager a span { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ltk-pager-pos { color: var(--muted); font-size: 13px; }
+
+/* Groupes */
+.ltk-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.ltk-app .ltk-group-card { display: grid; gap: 4px; padding: 18px; border-radius: var(--radius); background: var(--white); color: var(--ink); border: 1px solid var(--line);
+    transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease; }
+.ltk-app .ltk-group-card:hover { text-decoration: none; transform: translateY(-2px); border-color: var(--green-bright); box-shadow: 0 8px 22px rgba(49, 58, 69, .12); }
+.ltk-group-cube { display: inline-grid; place-items: center; width: 40px; height: 40px; margin-bottom: 6px; border-radius: 10px; background: var(--mint); color: var(--green); }
+.ltk-group-card strong { font-size: 16px; }
+
+/* Liste d'un groupe */
+.ltk-listbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 12px; }
+.ltk-listbar .ltk-h { margin: 0 !important; }
+.ltk-list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.ltk-filter { position: relative; display: block; }
+.ltk-filter .ltk-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); width: 18px; }
+.ltk-app .ltk-filter input { min-height: 40px; width: 240px; max-width: 100%; margin: 0; padding: 8px 12px 8px 36px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); font: 500 14px var(--font); color: var(--ink); }
+.ltk-check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+
+.ltk-table { display: grid; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: var(--white); }
+.ltk-students .ltk-tr { --cols: minmax(220px, 2fr) minmax(120px, 1.1fr) minmax(150px, 1.3fr) minmax(90px, .8fr) minmax(100px, .9fr) minmax(130px, 1.2fr); }
+.ltk-tr { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 14px; padding: 12px 16px; border-top: 1px solid var(--line-soft); color: var(--ink); }
+.ltk-app a.ltk-tr { color: var(--ink); }
+.ltk-app a.ltk-tr:hover { background: #f5f8f3; text-decoration: none; }
+.ltk-tr[hidden] { display: none; }
+.ltk-thead { border-top: 0; background: #f6f7f4; padding-top: 10px; padding-bottom: 10px; }
+.ltk-app .ltk-thead button { padding: 0; border: 0; background: none; color: var(--muted); font: 600 12.5px/1.2 var(--font); text-transform: uppercase; letter-spacing: .04em; cursor: pointer; }
+.ltk-thead button[aria-sort]::after { content: " ↑"; color: var(--green); }
+.ltk-thead button[aria-sort="descending"]::after { content: " ↓"; }
+.ltk-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ltk-who > span:last-child { min-width: 0; }
+.ltk-who strong { display: block; font-weight: 600; }
+.ltk-who small, .ltk-result small { display: block; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ltk-cell { font-size: 14px; }
+.ltk-flags { display: flex; flex-wrap: wrap; gap: 6px; }
+.ltk-empty-filter { margin: 14px 0 0; color: var(--muted); }
+
+/* Avatar */
+.ltk-avatar { position: relative; display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--ink); color: var(--white); font-weight: 600; font-size: 14px; }
+.ltk-avatar.is-online::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; background: var(--green-bright); border: 2px solid var(--white); }
+.ltk-avatar-lg { width: 72px; height: 72px; font-size: 24px; background: var(--green); }
+.ltk-avatar-lg.is-online::after { width: 16px; height: 16px; right: 2px; bottom: 2px; }
+.ltk-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--green-bright); box-shadow: 0 0 0 3px rgba(47,174,95,.2); }
+
+/* Barres, notes, badges */
+.ltk-bar { display: inline-flex; align-items: center; gap: 10px; width: 100%; min-width: 120px; }
+.ltk-bar-track { flex: 1; height: 8px; border-radius: 99px; background: #e4e8e1; overflow: hidden; }
+.ltk-bar-fill { display: block; height: 100%; border-radius: 99px; background: var(--yellow); }
+.ltk-bar.is-good .ltk-bar-fill { background: var(--green-bright); }
+.ltk-bar.is-low .ltk-bar-fill { background: #e08a00; }
+.ltk-bar-value { flex: none; min-width: 3.4em; text-align: right; font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ltk-note { display: inline-block; min-width: 2.6em; padding: 2px 8px; border-radius: 6px; background: #eef0eb; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.ltk-note.is-good { background: var(--mint); color: var(--green-deep); }
+.ltk-note.is-bad { background: var(--red-soft); color: var(--red); }
+.ltk-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.ltk-badge.is-danger { background: var(--red-soft); color: var(--red); }
+.ltk-badge.is-warning { background: var(--yellow-soft); color: var(--yellow-ink); }
+.ltk-badge.is-info { background: var(--blue-soft); color: #1e3a8a; }
+.ltk-badge-text { font-weight: 500; }
+.ltk-ok-mini { color: var(--green-bright); display: inline-flex; }
+.ltk-tag { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #eef0eb; color: var(--ink-soft); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.ltk-tag.is-good { background: var(--mint); color: var(--green-deep); }
+.ltk-tag.is-info { background: var(--blue-soft); color: #1e3a8a; }
+.ltk-tag.is-warn { background: var(--yellow-soft); color: var(--yellow-ink); }
+.ltk-tag.is-bad { background: var(--red-soft); color: var(--red); }
+.ltk-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Résultats de recherche */
+.ltk-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.ltk-app .ltk-result { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--white); border: 1px solid var(--line); color: var(--ink); }
+.ltk-app .ltk-result:hover { border-color: var(--green-bright); text-decoration: none; }
+.ltk-result > span:nth-child(2) { flex: 1; min-width: 0; }
+.ltk-result .ltk-icon { color: var(--muted); }
+
+/* ── Fiche élève ─────────────────────────────────────────────── */
+.ltk-id { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; margin-bottom: 18px; }
+.ltk-id-main { flex: 1; min-width: 260px; }
+.ltk-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.ltk-app .ltk-chip { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 99px; background: var(--white); border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 600; }
+.ltk-app a.ltk-chip:hover { border-color: var(--green-bright); text-decoration: none; }
+.ltk-chip-live { background: var(--mint) !important; border-color: transparent !important; color: var(--green-deep) !important; }
+.ltk-facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
+.ltk-facts div { min-width: 0; }
+.ltk-facts dt { color: var(--muted); font-size: 12.5px; }
+.ltk-facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.ltk-facts-inline { margin-bottom: 16px; }
+
+.ltk-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.ltk-app .ltk-kpi { display: grid; gap: 2px; padding: 16px 18px; border-radius: var(--radius); background: var(--white); border: 1px solid var(--line); border-left: 5px solid var(--line); color: var(--ink); }
+.ltk-app .ltk-kpi:hover { text-decoration: none; border-color: var(--green-bright); }
+.ltk-kpi-label { color: var(--muted); font-size: 13px; font-weight: 500; }
+.ltk-kpi strong { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
+.ltk-kpi small { color: var(--muted); font-size: 12.5px; }
+.ltk-kpi.is-good { border-left-color: var(--green-bright); }
+.ltk-kpi.is-warn { border-left-color: var(--yellow); }
+.ltk-kpi.is-bad { border-left-color: var(--red); }
+.ltk-kpi.is-bad strong { color: var(--red); }
+
+.ltk-card { margin-bottom: 16px; padding: 20px 22px; border-radius: var(--radius); background: var(--white); border: 1px solid var(--line); scroll-margin-top: 80px; }
+.ltk-card-h { display: flex; align-items: center; gap: 10px; margin: 0 0 14px !important; font-size: 18px; font-weight: 700; }
+.ltk-card-h .ltk-icon { color: var(--green); }
+.ltk-sub { margin: 18px 0 8px !important; font-size: 15px; font-weight: 600; }
+
+.ltk-alerts { border-left: 5px solid var(--yellow); }
+.ltk-alert-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ltk-alert { display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 9px 12px; border-radius: 6px; background: #f6f7f4; }
+.ltk-alert > span:nth-child(2) { flex: 1; }
+.ltk-alert-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); transform: translateY(1px); }
+.ltk-alert.is-danger { background: var(--red-soft); }
+.ltk-alert.is-danger .ltk-alert-dot { background: var(--red); }
+.ltk-alert.is-warning { background: var(--yellow-soft); }
+.ltk-alert.is-warning .ltk-alert-dot { background: #d9a900; }
+.ltk-alert.is-info { background: var(--blue-soft); }
+.ltk-alert.is-info .ltk-alert-dot { background: var(--blue); }
+.ltk-alert a { font-weight: 600; white-space: nowrap; }
+.ltk-ok { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--green-deep); font-weight: 500; }
+
+.ltk-sections-nav { position: sticky; top: 32px; z-index: 5; display: flex; gap: 8px; overflow-x: auto; margin: 0 0 16px; padding: 10px 0; background: var(--paper); scrollbar-width: thin; }
+.ltk-app .ltk-sections-nav a { flex: none; padding: 7px 14px; border-radius: 99px; background: var(--ink); color: var(--white); font-size: 13px; font-weight: 600; }
+.ltk-app .ltk-sections-nav a:hover { background: var(--green); text-decoration: none; }
+body:not(.admin-bar) .ltk-sections-nav, .is-admin .ltk-sections-nav { top: 0; }
+
+/* Cours et leçons */
+.ltk-courses { display: grid; gap: 10px; }
+.ltk-course { border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.ltk-course > summary { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(160px, 1fr) auto; align-items: center; gap: 10px 20px; padding: 14px 16px; cursor: pointer; list-style: none; }
+.ltk-course > summary::-webkit-details-marker { display: none; }
+.ltk-course-title strong { display: block; }
+.ltk-course-title small { color: var(--muted); }
+.ltk-course[open] > summary { border-bottom: 1px solid var(--line-soft); }
+.ltk-lessons { list-style: none; margin: 0; padding: 8px 16px 14px; display: grid; gap: 2px; }
+.ltk-lessons li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px dashed var(--line-soft); font-size: 14px; }
+.ltk-lessons li:last-child { border-bottom: 0; }
+.ltk-lesson-mark { width: 14px; height: 14px; border-radius: 4px; border: 2px solid #b9c0b6; }
+.ltk-lessons .is-done .ltk-lesson-mark { background: var(--green-bright); border-color: var(--green-bright); }
+.ltk-lessons .is-progress .ltk-lesson-mark { border-color: var(--yellow); background: linear-gradient(90deg, var(--yellow) 50%, transparent 50%); }
+.ltk-lessons .is-warn .ltk-lesson-mark { border-color: #d9a900; background: var(--yellow-soft); }
+.ltk-lessons .is-info .ltk-lesson-mark { border-color: var(--blue); background: var(--blue-soft); }
+.ltk-lessons .is-todo .ltk-lesson-title { color: var(--muted); }
+.ltk-lesson-state { color: var(--muted); font-size: 12.5px; text-align: right; }
+.ltk-lessons .is-warn .ltk-lesson-state { color: var(--yellow-ink); font-weight: 600; }
+
+/* Tableaux */
+.ltk-grid { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ltk-grid th { padding: 8px 10px; text-align: left; color: var(--muted); font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--line); }
+.ltk-grid td { padding: 10px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+.ltk-grid tr:last-child td { border-bottom: 0; }
+.ltk-grid td small { display: block; color: var(--muted); font-size: 12.5px; }
+.ltk-semester + .ltk-semester { margin-top: 22px; }
+.ltk-semester-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+.ltk-semester-head h4 { font-size: 15px; font-weight: 700; }
+
+/* LogiClass */
+.ltk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 10px 0 16px; }
+.ltk-stat { padding: 12px 14px; border-radius: var(--radius); background: #f6f7f4; }
+.ltk-stat strong { display: block; font-size: 22px; line-height: 1.2; }
+.ltk-stat span { color: var(--muted); font-size: 12.5px; }
+.ltk-stat.is-warn { background: var(--yellow-soft); }
+.ltk-stat.is-bad { background: var(--red-soft); }
+.ltk-stat.is-bad strong { color: var(--red); }
+.ltk-contacts { margin-top: 16px; }
+.ltk-contacts > summary { cursor: pointer; font-weight: 600; color: var(--green); }
+.ltk-contact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+.ltk-contact { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
+.ltk-contact .ltk-muted { font-size: 12.5px; }
+
+/* Jeux */
+.ltk-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.ltk-game { display: grid; gap: 4px; padding: 12px 14px; border-radius: var(--radius); background: #f6f7f4; }
+.ltk-game-meta { color: var(--muted); font-size: 12.5px; }
+
+/* Fil d'activité */
+.ltk-timeline { list-style: none; margin: 0; padding: 0; }
+.ltk-tl-day { margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.ltk-tl-day:first-child { margin-top: 0; }
+.ltk-tl-item { display: grid; grid-template-columns: 46px 14px minmax(0, 1fr); align-items: start; gap: 10px; padding: 5px 0; font-size: 14px; }
+.ltk-tl-time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ltk-tl-dot { width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--line); }
+.ltk-tl-text small { display: block; color: var(--muted); font-size: 12.5px; }
+.is-lesson .ltk-tl-dot { background: var(--green-bright); }
+.is-note .ltk-tl-dot { background: var(--ink); }
+.is-exam .ltk-tl-dot { background: #7c3aed; }
+.is-projet .ltk-tl-dot { background: #c2410c; }
+.is-logiinfo .ltk-tl-dot { background: #0369a1; }
+.is-jeu .ltk-tl-dot { background: var(--yellow); }
+.is-alert .ltk-tl-dot { background: var(--red); }
+
+.ltk-footnote { margin: 18px 0 0; color: var(--muted); font-size: 12.5px; }
+
+/* ── Dans le portail LogiOne : la barre indique déjà l'outil ─── */
+.lpp-tool .ltk-app .ltk-brand { display: none; }
+.lpp-tool .ltk-app .ltk-hero-top { justify-content: flex-end; min-height: 8px; padding-top: 12px; }
+
+/* ── Téléphone et tablette ──────────────────────────────────── */
+@container ltk (max-width: 900px) {
+    .ltk-students .ltk-thead { display: none; }
+    .ltk-students .ltk-tr { grid-template-columns: 1fr 1fr; gap: 8px 14px; padding: 14px; }
+    .ltk-students .ltk-who { grid-column: 1 / -1; }
+    .ltk-students .ltk-cell::before { content: attr(data-label); display: block; color: var(--muted); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .ltk-students .ltk-flags { grid-column: 1 / -1; }
+    .ltk-students .ltk-flags::before { width: 100%; }
+    .ltk-course > summary { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+    .ltk-app { border-radius: 0; font-size: 14.5px; }
+}
+@container ltk (max-width: 640px) {
+    .ltk-logo { height: 40px; }
+    .ltk-finder { gap: 12px; }
+    .ltk-search, .ltk-group-form { flex: 1 1 100%; max-width: none; }
+    .ltk-search .ltk-btn { flex: 1 1 100%; }
+    .ltk-card { padding: 16px; }
+    .ltk-kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ltk-kpi { padding: 12px 14px; }
+    .ltk-kpi strong { font-size: 22px; }
+    .ltk-pager { width: 100%; justify-content: space-between; }
+    .ltk-pager-pos { display: none; }
+    .ltk-pager a span { max-width: 11ch; }
+    .ltk-grid thead { display: none; }
+    .ltk-grid, .ltk-grid tbody, .ltk-grid tr, .ltk-grid td { display: block; width: 100%; }
+    .ltk-grid tr { padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+    .ltk-grid td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border: 0; text-align: right; }
+    .ltk-grid td::before { content: attr(data-label); color: var(--muted); font-size: 12.5px; text-align: left; flex: none; }
+    .ltk-grid td[data-label="Évaluation"], .ltk-grid td[data-label="Travail"], .ltk-grid td[data-label="Exercice"] { display: block; text-align: left; }
+    .ltk-grid td[data-label="Évaluation"]::before, .ltk-grid td[data-label="Travail"]::before, .ltk-grid td[data-label="Exercice"]::before { display: none; }
+    .ltk-lessons li { grid-template-columns: 16px 1fr; }
+    .ltk-lesson-state { grid-column: 2; text-align: left; }
+}
+
+/* ── Impression : la fiche seule, sections dépliées ─────────── */
+@media print {
+    body * { visibility: hidden; }
+    .ltk-app, .ltk-app * { visibility: visible; }
+    .ltk-app { position: absolute; left: 0; top: 0; width: 100%; background: #fff; font-size: 11pt; }
+    .ltk-hero { background: #fff; color: var(--ink); padding: 0 0 8px; border-bottom: 2px solid var(--ink); }
+    .ltk-app .ltk-title { color: var(--ink); font-size: 22pt; }
+    .ltk-finder, .ltk-print, .ltk-trailbar, .ltk-sections-nav, .ltk-lead, .ltk-brand, .ltk-contacts > summary { display: none !important; }
+    .ltk-body { padding: 12px 0; }
+    .ltk-card, .ltk-kpi { break-inside: avoid; border-color: #bbb; }
+    .ltk-course > summary { grid-template-columns: 1.4fr 1fr auto; }
+    .ltk-app a { color: var(--ink); }
+}

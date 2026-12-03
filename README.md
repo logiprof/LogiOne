@@ -15,6 +15,7 @@ La suite pédagogique de LogiProf. LogiNotes, LogiProgress, LogiExam et LogiClas
 | `modules/progress` | LogiProgress 3.8.9, avec exclusions corrigées (majuscules accentuées, entités HTML) et statut « Rendue, en attente de correction » |
 | `modules/exam` | LogiExam 3.5.0, avec droits centraux, bonus conservé à la remise et suppression bloquée des questions déjà répondues |
 | `modules/classe` | Gestion des classes d'apprentis 0.2.70, avec droits centraux et sans échange avec les autres modules |
+| `modules/track` | LogiTrack : fiche de suivi d’un élève, en lecture seule |
 | `modules/tiles` | Tuiles de contenu : rubriques, liens et outils créés par l'administration, affichés dans le portail |
 | `core` | Socle : registre des modules, permissions, journal |
 | `integration` | Correspondances, relevés de progression, publication Exam → Notes, diagnostic |
@@ -57,9 +58,17 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 | LogiClass | `lp_classe_view`, `lp_classe_edit`, `lp_classe_import`, `lp_classe_templates`, `lp_classe_send`, `lp_classe_export`, `lp_classe_delete`, `lp_classe_settings` |
 | LogiEval | `lp_eval_use`, `lp_eval_admin` |
 | LogiPlanning | `lp_planning_view`, `lp_planning_edit` |
+| LogiTrack | `lp_track_view` |
 | Intégration | `lp_integration_link`, `lp_integration_sync` |
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
+
+## Nouveautés 1.56.20
+
+- **LogiTrack, la fiche de suivi d’un élève.** Nouvelle tuile dans le portail LogiOne (après LogiClass), menu **LogiOne › LogiTrack** dans l’administration, ou code court `[logitrack]` sur une page. Cherchez un élève par son nom (suggestions pendant la frappe) ou choisissez son groupe classe Sensei : la liste montre la dernière activité, la progression, la moyenne, les absences et les élèves à surveiller (filtre et tri).
+- La fiche réunit la progression par cours et par leçon, les notes LogiNotes par semestre, les évaluations LogiExam, les travaux LogiProjet, les exercices LogiInfo, les jeux LogiPlay, les absences, retards, situations et contacts LogiClass, et l’activité récente. En haut : chiffres clés et points d’attention (moyenne insuffisante, note manquante, plus de 14 jours sans activité, quiz à reprendre, évaluation non passée, travail non remis…). Élève précédent / suivant et impression de la fiche.
+- **Lecture seule**, aucune table créée. Chaque section n’apparaît que si l’enseignant a déjà le droit d’ouvrir le module concerné ; LogiNotes et LogiClass sont lus dans son espace, LogiExam et LogiProjet ne montrent que ses évaluations et travaux, LogiInfo seulement ses remises. Les notes s’affichent quand l’élève est relié dans Correspondances.
+- Nouvelle permission `lp_track_view`, donnée une fois aux rôles qui ouvraient déjà LogiProgress, LogiNotes, LogiClass ou LogiLive.
 
 ## Nouveautés 1.56.19
 

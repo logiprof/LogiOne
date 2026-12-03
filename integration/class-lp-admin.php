@@ -67,6 +67,7 @@ final class LogiPilot_Admin
     {
         return array(
             'classe' => array('LogiClass', 'Fiches apprentis, imports, suivi et communications', 'lp_classe_view', 'admin.php?page=gca_app'),
+            'track' => array('LogiTrack', 'Fiche de suivi d’un élève : tout ce que la suite sait de lui', 'lp_track_view', 'admin.php?page=logitrack'),
             'progress' => array('LogiProgress', 'Progression Sensei par groupe et par cours', 'lp_progress_view', 'admin.php?page=logiprogress'),
             'notes' => array('LogiNotes', 'Carnet de notes, évaluations papier, relevés', 'lp_notes_view', 'admin.php?page=gne_app'),
             'exam' => array('LogiExam', 'Évaluations numériques, passation, correction', 'lp_exam_teach', 'admin.php?page=logiexam'),

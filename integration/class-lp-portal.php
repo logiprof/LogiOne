@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
  *   LogiExam, LogiClass) et les ouvre sur la même page, sans passer par l'administration.
  * - LogiOne est réservé aux enseignants : les élèves passent leurs évaluations avec le shortcode
  *   LogiExam habituel [logiexam_student], qui reste inchangé.
- * - Ordre d'affichage : LogiClass, LogiProgress, LogiNotes, LogiExam, LogiEval, LogiPlanning, LogiLive, puis les tuiles de contenu créées par l'administration.
+ * - Ordre d'affichage : LogiClass, LogiTrack, LogiProgress, LogiNotes, LogiExam, LogiEval, LogiPlanning, LogiLive, puis les tuiles de contenu créées par l'administration.
  * - Les responsables voient un lien vers le back-office LogiOne (droits, modules, espaces…).
  *
  * Attributs : [logione module="notes"] ouvre directement un outil ;
@@ -100,6 +100,12 @@ final class LogiPilot_Portal
                 'label' => $labels['classe'], 'tag' => 'gestion_apprentis', 'cap' => 'lp_classe_view', 'module' => 'classe', 'color' => '#ea580c',
                 'text' => 'Le suivi de vos apprentis.',
                 'points' => array('Fiches apprentis et formateurs', 'Absences, retards et situations à traiter', 'E-mails et rapports PDF'),
+            ),
+            // LogiOne 1.56.20 : LogiTrack, la fiche de suivi d'un élève.
+            'track' => array(
+                'label' => $labels['track'], 'tag' => 'logitrack', 'cap' => 'lp_track_view', 'module' => 'track', 'color' => '#067030',
+                'text' => 'Tout ce que LogiOne sait d’un élève, sur une seule fiche.',
+                'points' => array('Recherche par nom ou par groupe classe', 'Progression, notes, évaluations et absences', 'Points d’attention et activité récente'),
             ),
             'progress' => array(
                 'label' => $labels['progress'], 'tag' => 'logiprogress', 'cap' => 'lp_progress_view', 'module' => 'progress', 'color' => '#059669',

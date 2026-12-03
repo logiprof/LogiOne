@@ -434,3 +434,8 @@ tr.logipilot-warning td { color: #8a4b00; }
 .logipilot-portal .lpp-toolbar .lpp-tuto { color: var(--white, #fff); border-color: rgba(255,255,255,.55); }
 .logipilot-portal .lpp-toolbar .lpp-tuto:hover { color: var(--yellow, #f5c400); border-color: var(--yellow, #f5c400); }
 .logipilot-portal:has(.lpp-choice[open]) { z-index: 50; }
+
+/* LogiTrack (1.56.20) : tuile jaune pâle, cube avec une loupe */
+.lpp-tile-track { --tile-bg: #fff4c2; --tile-fg: var(--ink); --tile-muted: #5c4800; --cta: var(--green); }
+.lpp-tile-track .lpp-iso { --gap: #fff4c2; --mag: var(--ink); }
+.lpp-iso .mag { fill: none; stroke: var(--mag, var(--yellow)); stroke-width: 5; stroke-linecap: round; }

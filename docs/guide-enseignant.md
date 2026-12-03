@@ -32,3 +32,13 @@ Un élève qui change de classe garde toutes ses données. Il reste visible dans
 ## LogiClass
 
 LogiClass fonctionne comme avant : imports, situations à traiter, communications, rapports. Les envois externes restent manuels. Ce module n'échange encore aucune donnée avec les trois autres.
+
+## Suivre un élève (LogiTrack)
+
+1. Ouvrez la tuile **LogiTrack** du portail LogiOne (ou LogiOne › LogiTrack dans l’administration).
+2. Tapez le nom de l’élève dans « Trouver un élève », ou choisissez son groupe classe puis cliquez sur l’élève.
+3. La fiche commence par les chiffres clés et les **points d’attention** ; « Voir » mène à la section concernée.
+4. Les flèches en haut passent à l’élève précédent ou suivant du groupe. « Imprimer la fiche » prépare une version papier, par exemple pour un entretien.
+
+Si la moyenne affiche « Fiche LogiNotes non reliée », reliez l’élève dans LogiOne › Correspondances.
+

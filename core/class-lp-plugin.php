@@ -86,6 +86,13 @@ final class LogiPilot_Plugin
             'legacy' => 'jeux-revisions-logistique.php',
             'class' => 'LogiOne_LogiPlay',
         ),
+        // LogiOne 1.56.20 : LogiTrack, fiche de suivi d'un élève (lecture seule, aucune table).
+        'track' => array(
+            'label' => 'LogiTrack',
+            'file' => 'modules/track/module.php',
+            'legacy' => '',
+            'class' => 'LogiOne_Track',
+        ),
         'tiles' => array(
             'label' => 'Tuiles de contenu',
             'file' => 'modules/tiles/module.php',

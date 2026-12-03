@@ -32,6 +32,7 @@ final class LogiPilot_Permissions
         'live' => 'LogiLive',
         'eval' => 'LogiEval',
         'planning' => 'LogiPlanning',
+        'track' => 'LogiTrack',
         'integration' => 'Intégration',
         'tiles' => 'Tuiles de contenu',
     );
@@ -68,6 +69,7 @@ final class LogiPilot_Permissions
         'lp_eval_admin' => array('eval', 'Administrer LogiEval : classes, élèves, enseignants, objectifs, évaluations, réglages'),
         'lp_planning_view' => array('planning', 'Consulter les plans de formation (vue des élèves)'),
         'lp_planning_edit' => array('planning', 'Créer et modifier les plans : import, journées, branches, messages'),
+        'lp_track_view' => array('track', 'Ouvrir la fiche de suivi d’un élève (chaque section suit les droits du module concerné)'),
         'lp_integration_link' => array('integration', 'Gérer les correspondances classes et élèves'),
         'lp_integration_sync' => array('integration', 'Relancer une synchronisation'),
         'lp_tiles_edit' => array('tiles', 'Créer et modifier les tuiles de contenu (réservé à l’administration par défaut)'),
@@ -318,6 +320,7 @@ final class LogiPilot_Permissions
     public static function maybe_grant_live(): void
     {
         self::maybe_grant_teaching_modules();
+        self::maybe_grant_track();
         if (get_option('logipilot_live_granted') || get_option(self::OPTION_MATRIX, null) === null) {
             return;
         }
@@ -379,6 +382,35 @@ final class LogiPilot_Permissions
         LogiPilot_Log::add('permissions_teaching_granted', 'permissions', 0, array('roles' => $report));
     }
 
+    /**
+     * LogiOne 1.56.20 : LogiTrack (une seule fois).
+     * Les rôles qui consultent déjà LogiProgress, LogiNotes, LogiClass ou LogiLive peuvent ouvrir la fiche de suivi.
+     * La fiche n'affiche que les sections des modules que la personne pouvait déjà ouvrir : aucun accès nouveau aux données.
+     */
+    public static function maybe_grant_track(): void
+    {
+        if (get_option('logipilot_track_granted') || get_option(self::OPTION_MATRIX, null) === null) {
+            return;
+        }
+        $matrix = self::matrix();
+        $report = array();
+        foreach (wp_roles()->roles as $key => $data) {
+            if ($key === 'administrator') {
+                continue;
+            }
+            $perms = (array) ($matrix[$key] ?? array());
+            if (!empty($perms['lp_progress_view']) || !empty($perms['lp_notes_view']) || !empty($perms['lp_classe_view']) || !empty($perms['lp_live_view'])) {
+                $matrix[$key]['lp_track_view'] = 1;
+                $matrix[$key]['lp_access'] = 1;
+                $report[] = (string) ($data['name'] ?? $key);
+            }
+        }
+        update_option(self::OPTION_MATRIX, $matrix, false);
+        update_option('logipilot_track_granted', current_time('mysql'), false);
+        self::flush_cache();
+        LogiPilot_Log::add('permissions_track_granted', 'permissions', 0, array('roles' => $report));
+    }
+
     private static function legacy_progress_role(string $key, string $name): bool
     {
         $norm = static function ($value) {
@@ -417,6 +449,7 @@ final class LogiPilot_Permissions
         'live' => array('LogiLive', 'Le suivi en direct de la classe : qui est connecté, sur quelle leçon.', 'lp_live_view'),
         'eval' => array('LogiEval', 'L’évaluation collaborative de la posture professionnelle des élèves. La page LogiEval avec identifiant continue de fonctionner.', 'lp_eval_use'),
         'planning' => array('LogiPlanning', 'Les plans de formation par classe et le calendrier des élèves.', 'lp_planning_view'),
+        'track' => array('LogiTrack', 'La fiche de suivi d’un élève : progression, notes, évaluations, travaux, jeux, absences et activité réunies. Lecture seule.', 'lp_track_view'),
         'integration' => array('Liaisons entre modules', 'Les correspondances de classes et d’élèves entre les modules.', ''),
         'tiles' => array('Tuiles de contenu', 'Les tuiles de ressources du portail LogiOne.', ''),
     );
