@@ -474,7 +474,7 @@ final class LogiOne_Track {
 		foreach ( $sections as $anchor => $s ) {
 			$html .= '<section class="ltk-card" id="' . esc_attr( $anchor ) . '" aria-labelledby="' . esc_attr( $anchor ) . '-h"><h3 class="ltk-card-h" id="' . esc_attr( $anchor ) . '-h">' . esc_html( $s[0] ) . '</h3>' . $s[1] . '</section>';
 		}
-		$html .= '<p class="ltk-footnote">Fiche en lecture seule, établie le ' . esc_html( wp_date( 'd.m.Y à H:i' ) ) . '. Les notes et la situation LogiClass sont celles de votre espace enseignant.</p>';
+		$html .= '<p class="ltk-footnote">Fiche en lecture seule, établie le ' . esc_html( wp_date( 'd.m.Y à H:i' ) ) . '. Elle ne montre que vos propres évaluations, notes, travaux et exercices : aucun collègue ne voit les résultats que vos élèves obtiennent chez vous.</p>';
 		return $html;
 	}
 
@@ -547,7 +547,7 @@ final class LogiOne_Track {
 
 	private static function section_exam( array $rows ): string {
 		if ( ! $rows ) {
-			return self::empty_inline( 'Aucune évaluation LogiExam passée dans vos évaluations.' );
+			return self::empty_inline( 'Aucune de vos évaluations LogiExam pour cet élève.' );
 		}
 		$html = '<table class="ltk-grid"><thead><tr><th>Date</th><th>Évaluation</th><th>État</th><th>Points</th><th>Note</th></tr></thead><tbody>';
 		foreach ( $rows as $e ) {
@@ -559,7 +559,7 @@ final class LogiOne_Track {
 
 	private static function section_projet( array $rows ): string {
 		if ( ! $rows ) {
-			return self::empty_inline( 'Aucun travail LogiProjet pour cet élève dans vos travaux.' );
+			return self::empty_inline( 'Aucun de vos travaux LogiProjet pour cet élève.' );
 		}
 		$html = '<table class="ltk-grid"><thead><tr><th>Travail</th><th>Avec</th><th>État</th><th>Remis le</th><th>Note</th></tr></thead><tbody>';
 		foreach ( $rows as $p ) {
@@ -571,7 +571,7 @@ final class LogiOne_Track {
 
 	private static function section_logiinfo( array $rows ): string {
 		if ( ! $rows ) {
-			return self::empty_inline( 'Aucun exercice LogiInfo rendu.' );
+			return self::empty_inline( 'Aucun exercice LogiInfo rendu chez vous.' );
 		}
 		$html = '<table class="ltk-grid"><thead><tr><th>Exercice</th><th>Rendu le</th><th>État</th><th>Contrôle auto.</th><th>Note</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {

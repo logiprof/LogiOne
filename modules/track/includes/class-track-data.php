@@ -4,6 +4,12 @@
  *
  * Lecture seule : aucune table créée, aucune donnée modifiée. Chaque source est lue
  * seulement si son module est chargé et si la personne connectée a le droit de l'ouvrir.
+ *
+ * Confidentialité (1.56.21) : un enseignant ne voit QUE ses propres résultats, administrateur compris.
+ * - LogiExam : évaluations qu'il a créées (created_by) ;
+ * - LogiProjet : travaux qu'il a créés (author_id) ;
+ * - LogiInfo : remises attribuées à son compte de formateur ;
+ * - LogiNotes et LogiClass : son espace personnel (LogiPilot_Spaces), jamais celui d'un collègue.
  * LogiNotes, LogiClass et les correspondances sont lus dans l'espace de l'enseignant
  * connecté (LogiPilot_Spaces) : un enseignant ne voit jamais les données d'un collègue.
  */
@@ -502,7 +508,8 @@ final class LogiOne_Track_Data {
 		if ( ! self::table_exists( $eval ) || ! self::table_exists( $att ) ) {
 			return array();
 		}
-		$scope = current_user_can( 'manage_options' ) ? '' : $wpdb->prepare( ' AND e.created_by = %d', get_current_user_id() );
+		// Seulement les évaluations de l'enseignant connecté, même pour un administrateur.
+		$scope = $wpdb->prepare( ' AND e.created_by = %d', get_current_user_id() );
 		$rows  = $wpdb->get_results( // phpcs:ignore WordPress.DB
 			$wpdb->prepare(
 				"SELECT e.id, e.title, e.total_points, e.opens_at, e.closes_at, a.status AS attempt_status, a.started_at, a.submitted_at,
@@ -613,7 +620,7 @@ final class LogiOne_Track_Data {
 			if ( ! in_array( $user_id, $members, true ) ) {
 				continue;
 			}
-			if ( ! current_user_can( 'manage_options' ) && (int) $row['author_id'] !== get_current_user_id() ) {
+			if ( (int) $row['author_id'] !== get_current_user_id() ) { // ses travaux seulement, même pour un administrateur
 				continue;
 			}
 			$partners = array();
@@ -648,10 +655,9 @@ final class LogiOne_Track_Data {
 			return array();
 		}
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE user_id = %d AND statut <> 'corbeille' ORDER BY created_at DESC, id DESC", $user_id ), ARRAY_A ); // phpcs:ignore WordPress.DB
-		// Comme dans LogiInfo : un formateur ne voit que les remises qui lui sont attribuées.
-		if ( class_exists( 'LI_Formateurs' ) && method_exists( 'LI_Formateurs', 'can_see' ) ) {
-			$rows = array_filter( (array) $rows, array( 'LI_Formateurs', 'can_see' ) );
-		}
+		// Seulement les remises attribuées à l'enseignant connecté, même pour un administrateur.
+		$mine = class_exists( 'LI_Formateurs' ) && method_exists( 'LI_Formateurs', 'of_user' ) ? array_map( 'intval', (array) LI_Formateurs::of_user( get_current_user_id() ) ) : array();
+		$rows = array_filter( (array) $rows, static fn( $r ) => in_array( (int) ( $r['formateur_id'] ?? 0 ), $mine, true ) );
 		$labels = class_exists( 'LIR_Core' ) && defined( 'LIR_Core::STATUTS' ) ? LIR_Core::STATUTS : array( 'depose' => 'À corriger', 'corrige' => 'Corrigé (non publié)', 'publie' => 'Retour publié' );
 		$out    = array();
 		$seen   = array();

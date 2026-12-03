@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.21
+
+- **LogiTrack : chaque enseignant ne voit que ses propres résultats, administrateur compris.** La fiche d’un élève n’affiche plus que les évaluations LogiExam que vous avez créées, vos travaux LogiProjet et les exercices LogiInfo qui vous sont attribués. Auparavant, un compte administrateur voyait aussi ceux des collègues. Les notes LogiNotes et la situation LogiClass restaient déjà limitées à votre espace personnel.
+
 ## Nouveautés 1.56.20
 
 - **LogiTrack, la fiche de suivi d’un élève.** Nouvelle tuile dans le portail LogiOne (après LogiClass), menu **LogiOne › LogiTrack** dans l’administration, ou code court `[logitrack]` sur une page. Cherchez un élève par son nom (suggestions pendant la frappe) ou choisissez son groupe classe Sensei : la liste montre la dernière activité, la progression, la moyenne, les absences et les élèves à surveiller (filtre et tri).
