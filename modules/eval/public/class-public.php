@@ -216,7 +216,7 @@ class LOGIEVAL_Public {
 
     /* Assets are only loaded on pages that use LogiEval (they used to be added to every page of the site). */
     public static function register_assets(): void {
-        wp_register_style( 'logieval-public', LOGIEVAL_URL.'public/css/public.css', [], LOGIEVAL_VERSION );
+        wp_register_style( 'logieval-public', LOGIEVAL_URL.'public/css/public.css', [], LOGIEVAL_VERSION . '-' . LOGIPILOT_VERSION );
         wp_register_script( 'logieval-public', LOGIEVAL_URL.'public/js/public.js', ['jquery'], LOGIEVAL_VERSION, true );
     }
 
@@ -546,7 +546,7 @@ class LOGIEVAL_Public {
             </form>
         </div>
         <style>
-        .lge-demo-card{border:2px dashed #f5c400;background:#fffbea;margin-top:18px}
+        .lge-demo-card{border:2px dashed #f5c400;background:#fffbea;margin-top:0}
         .lge-demo-kicker{display:inline-block;background:#f5c400;color:#313a45;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:99px}
         .lge-demo-card h3{margin:10px 0 6px}
         .lge-demo-lead{margin:0 0 12px;font-size:14px;line-height:1.5;color:#4a5563}
