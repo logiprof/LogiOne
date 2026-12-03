@@ -13,6 +13,11 @@ class LOGIEVAL_Public {
         // ressaisir son identifiant à chaque clic.
         add_action( 'template_redirect',              [ $this, 'maybe_handle_auth' ], 1 );
         add_shortcode( 'logieval_login',              [ $this, 'shortcode_login' ] );
+        // LogiOne 1.56.23 : la page LogiEval ne doit jamais être servie depuis un cache de pages
+        // (FlyingPress, WP Rocket, LiteSpeed…) : sinon, après la connexion par identifiant ou le lancement
+        // de la démo, le visiteur reçoit la copie « non connecté » gardée en cache, avec un jeton expiré.
+        add_filter( 'flying_press_is_cacheable',      [ __CLASS__, 'flying_press_is_cacheable' ] );
+        add_action( 'template_redirect',              [ __CLASS__, 'no_page_cache' ], -1 );
         add_action( 'wp_ajax_nopriv_logieval_public', [ $this, 'handle_ajax' ] );
         add_action( 'wp_ajax_logieval_public',        [ $this, 'handle_ajax' ] );
         $export_handler = function() {
@@ -35,6 +40,28 @@ class LOGIEVAL_Public {
 
     /** Résultat de la connexion / déconnexion traitée avant l'affichage : 'ok', 'fail', 'rate', 'logout'. */
     private static $auth_state = null;
+
+    /** Requête qui touche LogiEval : page avec le code court, formulaire LogiEval envoyé, ou enseignant connecté par identifiant. */
+    public static function is_logieval_request(): bool {
+        if ( ! empty( $_COOKIE[ LOGIEVAL_Auth::COOKIE_NAME ] ) || isset( $_POST['logieval_login_submit'] ) || isset( $_POST['logieval_demo_start'] ) || isset( $_GET['logieval_logout'] ) ) {
+            return true;
+        }
+        $post = get_queried_object();
+        return $post instanceof WP_Post && has_shortcode( (string) $post->post_content, 'logieval_login' );
+    }
+
+    public static function no_page_cache(): void {
+        if ( is_admin() || ! self::is_logieval_request() ) return;
+        if ( ! defined( 'DONOTCACHEPAGE' ) ) define( 'DONOTCACHEPAGE', true ); // WP Rocket, W3TC, LiteSpeed, WP Super Cache…
+        if ( ! headers_sent() ) {
+            nocache_headers();
+            header( 'X-LiteSpeed-Cache-Control: no-cache' );
+        }
+    }
+
+    public static function flying_press_is_cacheable( $is_cacheable ) {
+        return self::is_logieval_request() ? false : $is_cacheable;
+    }
 
     public function maybe_handle_auth(): void {
         if ( is_admin() ) return;
