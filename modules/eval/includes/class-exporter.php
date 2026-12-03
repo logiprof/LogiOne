@@ -27,6 +27,56 @@ class LOGIEVAL_Exporter {
         return 'attachment; filename="'.$fallback.'"; filename*=UTF-8\'\''.rawurlencode($filename);
     }
 
+    /**
+     * LogiOne 1.56.26 : lignes d'un objectif pour un élève : [ libellé, « obtenu / max », résultat oui|non|egalite|abstention ].
+     * Utilisé par l'export Word et par le document PDF (impression), qui affichent ainsi les mêmes valeurs.
+     */
+    public static function objective_rows( array $obj, array $scs, array $data, string $mode_calcul = 'majoritaire' ): array {
+        $oid  = (int) $obj['id'];
+        $rows = [];
+        if ( $obj['type'] === 'radio' ) {
+            $radio_details = $data['details']['radio_'.$oid] ?? ['tally'=>[]];
+            $tally = $radio_details['tally'] ?? [];
+            $top = $tally ? reset($tally) : 0;
+            $top_ids = $top > 0 ? array_keys(array_filter($tally, fn($count) => $count === $top)) : [];
+            $radio_voters = array_sum($tally);
+            $has_radio_tie = $top > 0 && count($top_ids) > 1;
+            $highest_tied_pts = 0.0;
+            $half_awarded_id = 0;
+            if ($has_radio_tie) {
+                foreach ($scs as $tie_sc) {
+                    if (in_array((int)$tie_sc['id'], array_map('intval', $top_ids), true) && (float)$tie_sc['points'] > $highest_tied_pts) {
+                        $highest_tied_pts = (float)$tie_sc['points'];
+                        $half_awarded_id = (int)$tie_sc['id'];
+                    }
+                }
+            }
+            foreach ($scs as $sc) {
+                if (empty($obj['maitre_seulement']) && $mode_calcul === 'proportionnel') {
+                    $obtained = $radio_voters > 0 ? ((float)$sc['points']) * ((int)($tally[$sc['id']] ?? 0) / $radio_voters) : 0.0;
+                    $row_result = $obtained > 0 ? 'oui' : 'non';
+                } elseif (count($top_ids) === 1 && (int)$top_ids[0] === (int)$sc['id']) {
+                    $obtained = (float)$sc['points'];
+                    $row_result = 'oui';
+                } elseif ($has_radio_tie && (int)$sc['id'] === $half_awarded_id) {
+                    $obtained = $highest_tied_pts / 2;
+                    $row_result = 'egalite';
+                } else {
+                    $obtained = 0.0;
+                    $row_result = 'non';
+                }
+                $rows[] = [ $sc['lettre'].' - '.$sc['libelle'].' ('.number_format((float)$sc['points'],1).' pt)', number_format($obtained,2).' / '.number_format((float)$sc['points'],2), $row_result, (int)$sc['id'], $obtained ];
+            }
+        } else {
+            foreach ($scs as $sc) {
+                $vr = $data['details'][$sc['id']] ?? ['result'=>'abstention'];
+                $obtained = (float)($vr['awarded_points'] ?? 0.0);
+                $rows[] = [ $sc['lettre'].' - '.$sc['libelle'].' ('.number_format((float)$sc['points'],1).' pt)', number_format($obtained,2).' / '.number_format((float)$sc['points'],2), $vr['result'], (int)$sc['id'], $obtained ];
+            }
+        }
+        return $rows;
+    }
+
     public static function export_word( int $evaluation_id, int $only_eleve_id = 0 ): void {
         $ens_id = LOGIEVAL_Auth::current_enseignant_id();
         $eval   = LOGIEVAL_Database::get_row( LOGIEVAL_Database::t('evaluations'), ['id' => $evaluation_id] );
@@ -181,63 +231,7 @@ class LOGIEVAL_Exporter {
                     $hidden_master_pts += (float)($data['details']['radio_'.(int)$obj['id']]['pts'] ?? 0.0);
                     continue;
                 }
-                $oid     = (int)$obj['id'];
-                $scs     = $sous_by_obj[$oid] ?? [];
-                $rows    = [];
-
-                if ($obj['type'] === 'radio') {
-                    $radio_details = $data['details']['radio_'.$oid] ?? ['tally'=>[]];
-                    $tally = $radio_details['tally'] ?? [];
-                    $top = $tally ? reset($tally) : 0;
-                    $top_ids = $top > 0 ? array_keys(array_filter($tally, fn($count) => $count === $top)) : [];
-                    $radio_voters = array_sum($tally);
-                    $has_radio_tie = $top > 0 && count($top_ids) > 1;
-                    $highest_tied_pts = 0.0;
-                    $half_awarded_id = 0;
-                    if ($has_radio_tie) {
-                        foreach ($scs as $tie_sc) {
-                            if (in_array((int)$tie_sc['id'], array_map('intval', $top_ids), true)) {
-                                if ((float)$tie_sc['points'] > $highest_tied_pts) {
-                                    $highest_tied_pts = (float)$tie_sc['points'];
-                                    $half_awarded_id = (int)$tie_sc['id'];
-                                }
-                            }
-                        }
-                    }
-                    foreach ($scs as $sc) {
-                        if (empty($obj['maitre_seulement']) && ($eval['mode_calcul'] ?? 'majoritaire') === 'proportionnel') {
-                            $obtained = $radio_voters > 0
-                                ? ((float)$sc['points']) * ((int)($tally[$sc['id']] ?? 0) / $radio_voters)
-                                : 0.0;
-                            $row_result = $obtained > 0 ? 'oui' : 'non';
-                        } elseif (count($top_ids) === 1 && (int)$top_ids[0] === (int)$sc['id']) {
-                            $obtained = (float)$sc['points'];
-                            $row_result = 'oui';
-                        } elseif ($has_radio_tie && (int)$sc['id'] === $half_awarded_id) {
-                            $obtained = $highest_tied_pts / 2;
-                            $row_result = 'egalite';
-                        } else {
-                            $obtained = 0.0;
-                            $row_result = 'non';
-                        }
-                        $rows[] = [
-                            $sc['lettre'].' - '.$sc['libelle'].' ('.number_format((float)$sc['points'],1).' pt)',
-                            number_format($obtained,2).' / '.number_format((float)$sc['points'],2),
-                            $row_result,
-                        ];
-                    }
-                } else {
-                    foreach ($scs as $sc) {
-                        $vr  = $data['details'][$sc['id']] ?? ['result'=>'abstention'];
-                        $res = $vr['result'];
-                        $obtained = (float)($vr['awarded_points'] ?? 0.0);
-                        $rows[] = [
-                            $sc['lettre'].' - '.$sc['libelle'].' ('.number_format((float)$sc['points'],1).' pt)',
-                            number_format($obtained,2).' / '.number_format((float)$sc['points'],2),
-                            $res,
-                        ];
-                    }
-                }
+                $rows = self::objective_rows($obj, $sous_by_obj[(int)$obj['id']] ?? [], $data, (string)($eval['mode_calcul'] ?? 'majoritaire')); // 1.56.26 : partagé avec le PDF
                 $label = ($obj['maitre_seulement']?'[Maître] ':'') . $obj['libelle'];
                 $doc->addObjectiveResultTable($label, $rows);
             }

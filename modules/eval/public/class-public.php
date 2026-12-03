@@ -1107,7 +1107,7 @@ class LOGIEVAL_Public {
                         <div class="lge-menu-list">
                             <a target="_blank" rel="noopener" href="<?=esc_url($this->print_url($eval_id))?>"><strong>Imprimer la classe</strong><small>Récapitulatif et détail de chaque élève<?=$is_closed ? '' : ' (état actuel)'?></small></a>
                             <?php if ($is_closed): ?>
-                            <a target="_blank" rel="noopener" href="<?=esc_url($this->print_url($eval_id, 0, 'students'))?>"><strong>Fiches élèves (PDF)</strong><small>Une page par élève, avec signature</small></a>
+                            <a target="_blank" rel="noopener" href="<?=esc_url($this->print_url($eval_id, 0, 'students'))?>"><strong>Fiches élèves (PDF)</strong><small>Une fiche par élève, même présentation que le Word</small></a>
                             <a href="<?=esc_url($this->export_url($eval_id))?>"><strong>Export Word</strong><small>Document .docx modifiable</small></a>
                             <button type="button" id="btn-send-class-report" data-eval="<?=(int)$eval_id?>"><strong>Envoyer le rapport par e-mail</strong><small>Aux enseignants de l'évaluation</small></button>
                             <?php endif ?>
@@ -2278,207 +2278,222 @@ class LOGIEVAL_Public {
         }
         $document_title = 'Evaluation de votre posture professionnelle';
         $title = $print_basename;
+        // LogiOne 1.56.26 : même visuel que l'export Word (bandeau anthracite, filet jaune, cadre d'informations,
+        // note en grand sur la première page, tableaux à en-tête foncé, mention du maître de classe à la fin).
+        // Marges d'impression à 0 : le navigateur n'a plus la place d'imprimer l'adresse de la page ni la date.
+        $etablissement = (string) get_option('logieval_etablissement', 'Centre professionnel du Nord vaudois');
+        $class_teachers = $wpdb->get_results($wpdb->prepare(
+            "SELECT e.prenom, e.nom, ce.est_maitre FROM {$t['enseignants']} e
+             INNER JOIN {$t['classe_enseignant']} ce ON ce.enseignant_id=e.id
+             WHERE ce.classe_id=%d ORDER BY ce.est_maitre DESC, e.nom, e.prenom", $eval['classe_id']
+        ), ARRAY_A) ?: [];
+        $class_teacher_names = array_map(fn($e) => $e['prenom'].' '.$e['nom'], $class_teachers);
+        $refs = array_column($wpdb->get_results($wpdb->prepare(
+            "SELECT eleve_id, note_calculee FROM {$t['notes_ref']} WHERE evaluation_id_dest=%d", $eval_id
+        ), ARRAY_A) ?: [], 'note_calculee', 'eleve_id');
+        $mode_calcul = (string)($eval['mode_calcul'] ?? 'majoritaire');
+        $logo_url = LOGIEVAL_URL . 'assets/logieval-logo-blanc.png';
+        $band_sub = trim(($classe['nom'] ?? '') . ' · ' . $eval['semestre'], ' ·');
+        $info_base = [
+            ['Classe', $classe['nom'] ?? '—'],
+            ['Semestre', (string)$eval['semestre']],
+            ['Établissement', $etablissement],
+            ['Date d’échéance', date_i18n('d.m.Y', strtotime($eval['date_echeance']))],
+            ['Maître de classe', $maitre_name],
+            ['Total des points', number_format($total_max, 2).' pts'],
+        ];
+        $closing = 'Rapport d’évaluation géré et édité par ' . $maitre_name . ', maître de classe' . (!empty($classe['nom']) ? ' de la classe ' . $classe['nom'] : '') . ', le ' . date_i18n('d.m.Y') . '.';
+        $band = function () use ($logo_url, $document_title, $band_sub) {
+            return '<div class="band"><img src="' . esc_url($logo_url) . '" alt="LogiEval"><div class="band-txt"><div class="band-title">' . esc_html($document_title) . '</div><div class="band-sub">' . esc_html($band_sub) . '</div></div></div><div class="band-rule"></div>';
+        };
+        $info_grid = function (array $pairs, array $teachers) {
+            $h = '<div class="info"><div class="info-grid">';
+            foreach ($pairs as $p) {
+                $h .= '<div class="cell"><div class="k">' . esc_html($p[0]) . '</div><div class="v' . (!empty($p[2]) ? ' hl' : '') . '">' . esc_html($p[1]) . '</div></div>';
+            }
+            $h .= '</div><div class="cell wide"><div class="k">Enseignants de la classe</div><div class="v">' . esc_html($teachers ? implode(', ', $teachers) : '—') . '</div></div></div>';
+            return $h;
+        };
+        $objective_tables = function (int $eid, array $data) use ($objectifs, $sous_by_obj, $hide_master_only, $mode_calcul, $is_class_print, $teacher_details) {
+            $h = '';
+            $hidden_master_pts = 0.0;
+            foreach ($objectifs as $obj) {
+                if ($hide_master_only && !empty($obj['maitre_seulement'])) {
+                    $hidden_master_pts += (float)($data['details']['radio_'.(int)$obj['id']]['pts'] ?? 0.0);
+                    continue;
+                }
+                $rows = LOGIEVAL_Exporter::objective_rows($obj, $sous_by_obj[(int)$obj['id']] ?? [], $data, $mode_calcul);
+                $h .= '<div class="obj"><div class="obj-title' . (!empty($obj['maitre_seulement']) ? ' maitre' : '') . '">' . (!empty($obj['maitre_seulement']) ? '[Maître] ' : '') . esc_html($obj['libelle']) . '</div>';
+                $h .= '<table><thead><tr><th>Sous-critère</th><th class="c-pts">Point obtenu</th>' . ($is_class_print ? '<th class="c-det">Détail enseignants</th>' : '') . '</tr></thead><tbody>';
+                foreach ($rows as $r) {
+                    $cls = $r[2] === 'oui' || ($r[4] ?? 0) > 0 ? 'ok' : ($r[2] === 'egalite' ? 'eq' : 'ko');
+                    $h .= '<tr><td>' . esc_html($r[0]) . '</td><td class="c-pts ' . $cls . '">' . esc_html($r[1]) . '</td>';
+                    if ($is_class_print) {
+                        $h .= '<td class="c-det">';
+                        foreach (($teacher_details[$eid][(int)$r[3]] ?? []) as $td) {
+                            $vote_label = ((int)$td['vote_set'] === 1) ? ($td['vote'] === 'oui' ? 'Oui' : ($td['vote'] === 'non' ? 'Non' : 'Sans avis')) : 'Non renseigné';
+                            $h .= '<div class="td"><b>' . esc_html($td['ens_nom']) . ' :</b> ' . esc_html($vote_label) . (!empty($td['commentaire']) ? ' <i>' . esc_html($td['commentaire']) . '</i>' : '') . '</div>';
+                        }
+                        $h .= '</td>';
+                    }
+                    $h .= '</tr>';
+                }
+                $h .= '</tbody></table></div>';
+            }
+            if ($hide_master_only && $hidden_master_pts > 0) {
+                $h .= '<p class="info-line"><b>Objectifs du maître de classe :</b> ' . esc_html(number_format($hidden_master_pts, 2)) . ' pts (détail visible par le maître de classe)</p>';
+            }
+            return $h;
+        };
         ?><!doctype html>
-        <html>
+        <html lang="fr">
         <head>
             <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
             <title><?=esc_html($title)?></title>
             <style>
-                @page{size:A4;margin:10mm}
-                body{font-family:Arial,sans-serif;color:#1f2937;margin:24px;background:#fff}
-                .toolbar{position:sticky;top:0;background:#fff;border:1px solid #ddd;padding:10px;margin-bottom:18px}
-                .toolbar button{padding:8px 14px;border:0;border-radius:4px;background:#067030;color:#fff;font-weight:700;cursor:pointer}
-                .print-hint{display:inline-block;margin-left:12px;color:#475569;font-size:13px}
-                .sheet{background:#fff;padding:0;margin:0 auto 24px;max-width:980px;display:flex;flex-direction:column}
-                .logieval-summary-sheet{break-after:page;page-break-after:always}
-                .logieval-student-print-sheet{break-after:page;page-break-after:always}
-                .logieval-student-print-sheet{min-height:1040px}
-                .sheet:last-child{page-break-after:auto}
-                .doc-header{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:14px;border-bottom:2px solid #e2e8f0;padding-bottom:12px}
-                h1{font-size:22px;font-weight:400;margin:0 0 14px;color:#1A1A2E}
-                h2{font-size:15px;font-weight:400;margin:18px 0 10px;color:#067030}
-                .student-title{font-size:18px;margin:2px 0 4px;color:#067030}
-                .meta{font-size:12px;color:#334155;margin-bottom:12px}.score{font-size:18px;font-weight:800;color:#067030;margin-bottom:4px}
-                .objective-block{break-inside:avoid;page-break-inside:avoid}
-                table{width:100%;border-collapse:collapse;margin:8px 0 18px} th,td{border:1px solid #d8dee9;padding:8px 9px;vertical-align:top;font-size:12px;line-height:1.25} th{background:#fff;text-align:left;color:#555;font-weight:700}
-                .teacher-detail{font-size:11px;margin:0 0 4px}.teacher-comment{color:#475569;font-style:italic}
-                .partial-warning{border:1px solid #f59e0b;background:#fffbeb;color:#92400e;padding:10px;margin:10px 0 14px;font-weight:700}
-                .pts{font-weight:800}.ok{color:#067030}.ko{color:#b00000}.empty{color:#b45309;font-weight:700}
-                .signature{margin-top:auto;border:2px solid #cbd5e1;padding:10px;min-height:66px;display:flex;justify-content:space-between;gap:18px;align-items:flex-start}
-                .signature strong{display:block;margin-bottom:5px}.signature-box{border:1px dashed #94a3b8;height:44px;flex:1}
-                body.logieval-class-print{margin:14px}
-                body.logieval-class-print .sheet{max-width:1020px;margin-bottom:10px}
-                body.logieval-class-print .doc-header{margin-bottom:7px;padding-bottom:6px}
-                body.logieval-class-print h1{font-size:19px;margin-bottom:6px}
-                body.logieval-class-print h2{font-size:12px;margin:8px 0 4px}
-                body.logieval-class-print .student-title{font-size:14px;margin:1px 0 2px}
-                body.logieval-class-print .score{font-size:14px;margin-bottom:2px}
-                body.logieval-class-print .meta{font-size:9px;margin-bottom:4px}
-                body.logieval-class-print table{margin:3px 0 7px}
-                body.logieval-class-print th,body.logieval-class-print td{font-size:8.2px;line-height:1.08;padding:2px 3px}
-                body.logieval-class-print .teacher-detail{font-size:7.6px;line-height:1.05;margin:0 0 2px}
-                body.logieval-class-print .teacher-comment{display:inline;font-size:7.4px}
-                @media print{html,body{background:#fff;margin:0;padding:0}.toolbar,.print-hint{display:none}.sheet{border:0;margin:0;max-width:none;min-height:auto;padding:0;font-size:10px}.logieval-summary-sheet{break-after:page;page-break-after:always}.logieval-student-print-sheet{min-height:calc(297mm - 20mm);break-after:page;page-break-after:always}.sheet:last-child{break-after:auto;page-break-after:auto}.doc-header{margin-bottom:8px;padding-bottom:8px}h1{font-size:18px;margin-bottom:9px}h2{font-size:12px;margin:9px 0 5px}.student-title{font-size:14px}.meta{font-size:9px;margin-bottom:5px}.score{font-size:14px}.objective-block{break-inside:avoid;page-break-inside:avoid}table{margin:4px 0 9px;break-inside:avoid;page-break-inside:avoid}th,td{font-size:9px;line-height:1.13;padding:4px 5px}tr{break-inside:avoid;page-break-inside:avoid}.signature{min-height:42px;padding:6px;font-size:9px;break-inside:avoid;page-break-inside:avoid}.signature-box{height:28px}body.logieval-class-print .doc-header{margin-bottom:4px;padding-bottom:4px}body.logieval-class-print h1{font-size:15px;margin-bottom:4px}body.logieval-class-print h2{font-size:9.2px;margin:5px 0 2px}body.logieval-class-print .student-title{font-size:11px;margin:0 0 1px}body.logieval-class-print .score{font-size:11px;margin-bottom:1px}body.logieval-class-print .meta{font-size:7.5px;margin-bottom:2px}body.logieval-class-print table{margin:2px 0 4px}body.logieval-class-print th,body.logieval-class-print td{font-size:7.3px;line-height:1.03;padding:1.5px 2px}body.logieval-class-print .teacher-detail{font-size:6.8px;line-height:1.02;margin:0 0 1px}body.logieval-class-print .teacher-comment{display:inline;font-size:6.7px}body.logieval-class-print .objective-block{break-inside:avoid;page-break-inside:avoid}}
+                @page { size: A4; margin: 0; }
+                * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                html, body { margin: 0; padding: 0; background: #E9ECEF; }
+                body { font-family: "Century Gothic", "URW Gothic L", "URW Gothic", "Avant Garde", "Poppins", Arial, sans-serif; font-size: 10pt; color: #313A45; }
+                .toolbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: #313A45; color: #fff; font-family: Arial, sans-serif; font-size: 14px; }
+                .toolbar a { color: #F5C400; font-weight: 700; text-decoration: none; }
+                .toolbar button { padding: 8px 16px; border: 0; border-radius: 999px; background: #F5C400; color: #313A45; font-weight: 700; cursor: pointer; }
+                .page { width: 210mm; min-height: 297mm; margin: 14px auto; padding: 14mm 16mm 16mm; -webkit-box-decoration-break: clone; box-decoration-break: clone; background: #fff; box-shadow: 0 4px 18px rgba(0,0,0,.12); break-after: page; page-break-after: always; position: relative; }
+                .page:last-of-type { break-after: auto; page-break-after: auto; }
+                .band { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #313A45; color: #fff; padding: 10px 14px; }
+                .band img { height: 34px; width: auto; }
+                .band-txt { text-align: right; }
+                .band-title { font-size: 15pt; font-weight: 700; line-height: 1.2; }
+                .band-sub { font-size: 8pt; opacity: .9; margin-top: 3px; }
+                .band-rule { height: 4px; background: #F5C400; margin: 0 0 14px; }
+                .info { border: 1px solid #C9D2DC; background: #F6F8FA; padding: 8px 10px; margin: 0 0 14px; }
+                .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+                .cell .k { font-size: 6.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #5B6673; }
+                .cell .v { font-size: 9pt; margin-top: 1px; }
+                .cell .v.hl { color: #067030; font-weight: 700; }
+                .cell.wide { margin-top: 6px; }
+                .section { font-size: 12pt; font-weight: 700; margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #F5C400; }
+                .grade { display: grid; grid-template-columns: 1fr 34%; border: 1px solid #C9D2DC; }
+                .grade .who { padding: 12px 14px; }
+                .grade .who .k { font-size: 6.5pt; font-weight: 700; text-transform: uppercase; color: #5B6673; }
+                .grade .who .name { font-size: 14pt; font-weight: 700; margin: 4px 0 6px; }
+                .grade .who .pts { font-size: 8.5pt; }
+                .grade .note { background: #E8F3EC; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; }
+                .grade .note .k { font-size: 6.5pt; font-weight: 700; text-transform: uppercase; color: #5B6673; }
+                .grade .note .n { font-size: 34pt; font-weight: 700; color: #067030; line-height: 1.1; }
+                .grade .note .n small { font-size: 12pt; color: #5B6673; font-weight: 400; }
+                .obj { break-inside: avoid; page-break-inside: avoid; margin: 0 0 10px; }
+                .obj-title { font-weight: 700; font-size: 9pt; margin: 10px 0 4px; }
+                .obj-title.maitre { color: #92400E; }
+                table { width: 100%; border-collapse: collapse; }
+                th { background: #313A45; color: #fff; font-size: 7.5pt; font-weight: 700; text-align: left; padding: 4px 7px; border: 1px solid #313A45; }
+                td { font-size: 8pt; line-height: 1.35; padding: 5px 7px; border: 1px solid #C9D2DC; vertical-align: top; }
+                tr { break-inside: avoid; page-break-inside: avoid; }
+                .c-pts { width: 27%; text-align: center; font-weight: 700; }
+                th.c-pts { text-align: center; }
+                .c-det { width: 30%; font-weight: 400; text-align: left; }
+                .ok { color: #067030; } .ko { color: #B00000; } .eq { color: #B45309; }
+                .td { font-size: 7pt; line-height: 1.25; margin: 0 0 2px; } .td i { color: #5B6673; }
+                .info-line { font-size: 8pt; margin: 6px 0 0; }
+                .closing { margin-top: 22px; padding-top: 8px; border-top: 1px solid #C9D2DC; font-size: 7.5pt; font-style: italic; color: #5B6673; }
+                .warn { border: 1px solid #F5C400; background: #FFFBE6; padding: 8px 10px; font-size: 8.5pt; margin: 0 0 12px; }
+                .sum td:nth-child(n+2), .sum th:nth-child(n+2) { text-align: center; width: 18%; }
+                .avg { font-weight: 700; margin: 6px 0 0; font-size: 9pt; }
+                .stud + .stud { break-before: page; page-break-before: always; }
+                .student-head { break-after: avoid; page-break-after: avoid; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; background: #F6F8FA; border-left: 6px solid #067030; padding: 8px 12px; margin: 0 0 6px; }
+                .student-head b { font-size: 12pt; } .student-head span { font-size: 9pt; font-weight: 700; color: #067030; }
+                @media print {
+                    html, body { background: #fff; }
+                    .toolbar { display: none; }
+                    .page { margin: 0; box-shadow: none; width: auto; min-height: 0; }
+                }
+                @media screen and (max-width: 840px) { .page { width: auto; margin: 10px; padding: 16px; min-height: 0; } }
             </style>
         </head>
-        <body class="<?=$is_class_print ? 'logieval-class-print' : ($is_students_batch_print ? 'logieval-students-print' : 'logieval-single-print')?>">
-        <div class="toolbar"><a href="<?=esc_url(self::page_link(['logieval_eval'=>(int)$eval_id]))?>" onclick="if (window.opener) { window.close(); return false; } if (history.length > 1) { history.back(); return false; }" style="margin-right:10px">← Retour à l’évaluation</a><button onclick="window.print()">Imprimer</button><span class="print-hint">Si une URL apparaît en bas de page, désactivez « En-têtes et pieds de page » dans les options d'impression du navigateur.</span></div>
+        <body>
+        <div class="toolbar"><a href="<?=esc_url(self::page_link(['logieval_eval'=>(int)$eval_id]))?>" onclick="if (window.opener) { window.close(); return false; } if (history.length > 1) { history.back(); return false; }">← Retour à l’évaluation</a><button type="button" onclick="window.print()">Imprimer / enregistrer en PDF</button></div>
         <?php if ($is_class_print): ?>
-        <section class="sheet logieval-summary-sheet">
-            <div class="doc-header">
-                <div>
-                    <h1><?=esc_html($document_title)?></h1>
-                    <div class="meta">Classe <?=esc_html($classe['nom'])?> | <?=esc_html($eval['semestre'])?> | Récapitulatif</div>
-                </div>
-            </div>
+        <section class="page">
+            <?=$band()?>
+            <?=$info_grid($info_base, $class_teacher_names)?>
             <?php if ($is_partial_closure): ?>
-            <div class="partial-warning">
-                Clôture partielle : le maître de classe a finalisé cette évaluation sans attendre
-                <?=esc_html(implode(', ', $pending_teachers))?>.
-                Ces enseignants ne sont pas pris en compte dans les résultats.
-            </div>
+            <div class="warn">Clôture partielle : le maître de classe a finalisé cette évaluation sans attendre <?=esc_html(implode(', ', $pending_teachers))?>.</div>
             <?php endif ?>
-            <h2>Enseignants ayant participé à l'évaluation</h2>
+            <div class="section">Résultats par élève</div>
+            <table class="sum">
+                <thead><tr><th>Élève</th><th>Points moy.</th><th>Note /6</th><?php if ($refs): ?><th>S. préc.</th><?php endif ?></tr></thead>
+                <tbody>
+                <?php $notes_valid = [];
+                foreach ($eleves as $summary_eleve):
+                    $sid = (int)$summary_eleve['id'];
+                    $sres = $results[$sid] ?? null;
+                    $snote = $sres['note'] ?? null;
+                    if ($snote !== null) $notes_valid[] = (float)$snote;
+                ?>
+                <tr>
+                    <td><?=esc_html($this->print_student_label($summary_eleve))?></td>
+                    <td><?= ($sres && $sres['pts'] !== null) ? esc_html(number_format((float)$sres['pts'],2).' / '.number_format((float)($sres['max'] ?? $total_max),2)) : '—' ?></td>
+                    <td class="<?= $snote !== null ? ((float)$snote >= 4 ? 'ok' : 'ko') : '' ?>"><b><?= $snote !== null ? esc_html(number_format((float)$snote,1)) : '—' ?></b></td>
+                    <?php if ($refs): ?><td><?= isset($refs[$sid]) ? esc_html(number_format((float)$refs[$sid],1)) : '—' ?></td><?php endif ?>
+                </tr>
+                <?php endforeach ?>
+                </tbody>
+            </table>
+            <?php if ($notes_valid): ?><p class="avg">Moyenne de classe : <?=esc_html(number_format(LOGIEVAL_Calculator::round_half(array_sum($notes_valid) / count($notes_valid)), 1))?> / 6</p><?php endif ?>
+            <div class="section">Enseignants de la classe</div>
             <table>
-                <thead><tr><th>Enseignant</th><th style="width:150px">Rôle</th><th style="width:190px">Clôture de l'évaluation</th></tr></thead>
+                <thead><tr><th>Enseignant</th><th style="width:26%">Rôle</th><th style="width:30%">Évaluation terminée le</th></tr></thead>
                 <tbody>
                 <?php foreach ($teacher_summary_rows as $teacher_row): ?>
                 <tr>
                     <td><?=esc_html($teacher_row['prenom'].' '.$teacher_row['nom'])?></td>
                     <td><?=!empty($teacher_row['est_maitre']) ? 'Maître de classe' : 'Enseignant'?></td>
-                    <td>
-                        <?=!empty($teacher_row['date_fin'])
-                            ? esc_html(date_i18n('d.m.Y H:i', strtotime($teacher_row['date_fin'])))
-                            : '<span class="empty">Non clôturée</span>'?>
-                    </td>
-                </tr>
-                <?php endforeach ?>
-                </tbody>
-            </table>
-            <h2>Récapitulatif des élèves</h2>
-            <table>
-                <thead><tr><th>Élève</th><th style="width:160px">Points</th><th style="width:120px">Note /6</th></tr></thead>
-                <tbody>
-                <?php foreach ($eleves as $summary_eleve):
-                    $sid = (int)$summary_eleve['id'];
-                    $sres = $results[$sid] ?? null;
-                ?>
-                <tr>
-                    <td><?=esc_html($this->print_student_label($summary_eleve))?></td>
-                    <td class="pts"><?= ($sres && $sres['pts'] !== null) ? number_format((float)$sres['pts'],2).' / '.number_format((float)($sres['max'] ?? $total_max),2) : '—' ?></td>
-                    <td class="pts"><?= ($sres && $sres['note'] !== null) ? number_format((float)$sres['note'],1) : 'pas encore évalué' ?></td>
+                    <td><?=!empty($teacher_row['date_fin']) ? esc_html(date_i18n('d.m.Y H:i', strtotime($teacher_row['date_fin']))) : '<span class="ko">Pas encore terminé</span>'?></td>
                 </tr>
                 <?php endforeach ?>
                 </tbody>
             </table>
         </section>
-        <?php endif ?>
+        <section class="page">
+            <?=$band()?>
+            <div class="section">Résultats détaillés par objectif</div>
+            <?php foreach ($eleves as $eleve):
+                $eid = (int)$eleve['id'];
+                $res = $results[$eid] ?? null;
+            ?>
+            <div class="stud"><div class="student-head"><b><?=esc_html($this->print_student_label($eleve))?></b><span><?= ($res && $res['note'] !== null) ? esc_html(number_format((float)$res['note'],1).' / 6 · '.number_format((float)$res['pts'],2).' / '.number_format((float)($res['max'] ?? $total_max),2).' pts') : 'pas encore évalué' ?></span></div>
+            <?= $res ? $objective_tables($eid, $res) : '' ?></div>
+            <?php endforeach ?>
+            <p class="closing"><?=esc_html($closing)?></p>
+        </section>
+        <?php else: ?>
         <?php foreach ($eleves as $eleve):
             $eid = (int)$eleve['id'];
             $res = $results[$eid] ?? null;
+            $student_name = trim(($eleve['prenom'] ?? '').' '.($eleve['nom'] ?? ''));
+            $avg_pts = $res ? ($res['avg_pts'] ?? $res['pts'] ?? null) : null;
         ?>
-        <section class="sheet logieval-student-print-sheet">
-            <div class="doc-header">
-                <div>
-                    <h1><?=esc_html($document_title)?></h1>
-                    <div class="meta">Classe <?=esc_html($classe['nom'])?> | <?=esc_html($eval['semestre'])?></div>
+        <section class="page">
+            <?=$band()?>
+            <?=$info_grid(array_merge([['Élève', $student_name, 'highlight']], $info_base), $class_teacher_names)?>
+            <div class="section">Résultat de l’élève</div>
+            <div class="grade">
+                <div class="who"><div class="k">Élève</div><div class="name"><?=esc_html($student_name)?></div>
+                    <div class="pts">Points obtenus : <?= $avg_pts !== null ? esc_html(number_format((float)$avg_pts,2).' / '.number_format((float)($res['max'] ?? $total_max),2).' pts') : 'pas encore évalué' ?></div>
+                    <?php if (isset($refs[$eid])): ?><div class="pts">Semestre précédent : <?=esc_html(number_format((float)$refs[$eid],1))?> / 6</div><?php endif ?>
                 </div>
+                <div class="note"><div class="k">Note</div><div class="n"><?= ($res && $res['note'] !== null) ? esc_html(number_format((float)$res['note'],1)) : '—' ?><small> / 6</small></div></div>
             </div>
-            <div class="score"><?= ($res && $res['note'] !== null) ? number_format((float)$res['note'],1).' / 6' : '—' ?></div>
-            <h2 class="student-title"><?=esc_html($this->print_student_label($eleve))?></h2>
-            <div class="meta">
-                Statut : <?=esc_html($eval['statut']==='cloturee'?'clôturée':'en cours')?> |
-                Points : <?= ($res && $res['pts'] !== null) ? number_format((float)$res['pts'],2).' / '.number_format((float)($res['max'] ?? $total_max),2) : 'pas encore évalué' ?>
-            </div>
-            <?php foreach ($objectifs as $obj):
-                if ($hide_master_only && !empty($obj['maitre_seulement'])) continue;
-                $oid = (int)$obj['id'];
-                $scs = $sous_by_obj[$oid] ?? [];
-            ?>
-            <div class="objective-block">
-            <h2><?=esc_html($obj['libelle'])?></h2>
-            <table>
-                <thead><tr><th>Sous-critère</th><th style="width:150px">Point obtenu</th><?php if ($is_class_print): ?><th>Détail enseignants</th><?php endif ?></tr></thead>
-                <tbody>
-                <?php foreach ($scs as $sc):
-                    $obtained = 0.0;
-                    if ($obj['type'] === 'radio') {
-                        $computed = LOGIEVAL_Calculator::compute_student_points(
-                            $eid,
-                            [$obj],
-                            [$oid => $scs],
-                            $votes,
-                            $arbitrages,
-                            $ens_ids_eval,
-                            $non_evaluables_by_teacher,
-                            $eval['mode_calcul'] ?? 'majoritaire'
-                        );
-                        $radio_details = $computed['details']['radio_'.$oid] ?? ['tally'=>[]];
-                        $tally = $radio_details['tally'] ?? [];
-                        $top = $tally ? reset($tally) : 0;
-                        $top_ids = $top > 0 ? array_keys(array_filter($tally, fn($count) => $count === $top)) : [];
-                        $radio_voters = array_sum($tally);
-                        if (empty($obj['maitre_seulement']) && ($eval['mode_calcul'] ?? 'majoritaire') === 'proportionnel') {
-                            $obtained = $radio_voters > 0
-                                ? ((float)$sc['points']) * ((int)($tally[$sc['id']] ?? 0) / $radio_voters)
-                                : 0.0;
-                        } elseif (count($top_ids) === 1 && (int)$top_ids[0] === (int)$sc['id']) {
-                            $obtained = (float)$sc['points'];
-                        } elseif (count($top_ids) > 1 && in_array((int)$sc['id'], array_map('intval', $top_ids), true)) {
-                            $highest_tied_pts = 0.0;
-                            $half_awarded_id = 0;
-                            foreach ($scs as $tie_sc) {
-                                if (in_array((int)$tie_sc['id'], array_map('intval', $top_ids), true)) {
-                                    if ((float)$tie_sc['points'] > $highest_tied_pts) {
-                                        $highest_tied_pts = (float)$tie_sc['points'];
-                                        $half_awarded_id = (int)$tie_sc['id'];
-                                    }
-                                }
-                            }
-                            if ((int)$sc['id'] === $half_awarded_id) {
-                                $obtained = $highest_tied_pts / 2;
-                            }
-                        }
-                    } else {
-                        $obtained = (float)($res['details'][(int)$sc['id']]['awarded_points'] ?? 0.0);
-                    }
-                ?>
-                <tr>
-                    <td><strong><?=esc_html($sc['lettre'])?></strong> - <?=esc_html($sc['libelle'])?> <small>(<?=number_format((float)$sc['points'],1)?> pt)</small></td>
-                    <td class="pts <?=$obtained > 0 ? 'ok' : 'ko'?>"><?=number_format($obtained,2)?> / <?=number_format((float)$sc['points'],2)?></td>
-                    <?php if ($is_class_print): ?>
-                    <td>
-                        <?php foreach (($teacher_details[$eid][(int)$sc['id']] ?? []) as $td):
-                            $vote_label = ((int)$td['vote_set'] === 1)
-                                ? ($td['vote'] === 'oui' ? 'Oui' : ($td['vote'] === 'non' ? 'Non' : 'Abstention'))
-                                : 'Non renseigné';
-                        ?>
-                        <div class="teacher-detail">
-                            <strong><?=esc_html($td['ens_nom'])?> :</strong> <?=esc_html($vote_label)?>
-                            <?php if (!empty($td['commentaire'])): ?>
-                                <div class="teacher-comment"><?=esc_html($td['commentaire'])?></div>
-                            <?php endif ?>
-                        </div>
-                        <?php endforeach ?>
-                    </td>
-                    <?php endif ?>
-                </tr>
-                <?php endforeach ?>
-                </tbody>
-            </table>
-            </div>
-            <?php endforeach ?>
-            <?php if (!$is_class_print): ?>
-            <div class="signature">
-                <div>
-                    <strong>Maître de classe</strong>
-                    <?=esc_html($maitre_name)?>
-                </div>
-                <div class="signature-box"></div>
-            </div>
-            <?php endif ?>
+        </section>
+        <section class="page">
+            <?=$band()?>
+            <div class="section">Résultats détaillés par objectif</div>
+            <?= $res ? $objective_tables($eid, $res) : '<p>Pas encore évalué.</p>' ?>
+            <p class="closing"><?=esc_html($closing)?></p>
         </section>
         <?php endforeach ?>
+        <?php endif ?>
         </body>
         </html><?php
         exit;
