@@ -46,6 +46,17 @@ $email_login_url = LOGIEVAL_Mailer::login_url();
     </tr>
 </table>
 
+<h2 id="app">Affichage</h2>
+<table class="form-table">
+    <tr><th>Mode application</th>
+        <td>
+            <label><input type="checkbox" id="cfg-app-on" <?= LOGIEVAL_Public::app_mode() ? 'checked' : '' ?>> <strong>Afficher la page LogiEval en plein écran, sans le menu ni le pied de page du site</strong></label>
+            <p class="description">LogiEval occupe tout l’écran, sans défilement gauche-droite, sur ordinateur comme sur téléphone. Un bouton « ⛶ Plein écran » masque aussi les barres du navigateur (ordinateur, Android). Sur téléphone, « Ajouter à l’écran d’accueil » installe LogiEval comme une application, qui s’ouvre directement en plein écran.</p>
+            <p class="description" id="cfg-app-state"></p>
+        </td>
+    </tr>
+</table>
+
 <h2 id="demo">Mode démonstration</h2>
 <?php $demo_on = LOGIEVAL_Demo::enabled(); $demo_n = LOGIEVAL_Demo::count(); ?>
 <table class="form-table">
@@ -119,6 +130,11 @@ $email_login_url = LOGIEVAL_Mailer::login_url();
 
 <script>
 jQuery(function($){
+    $('#cfg-app-on').on('change', function(){
+        $.post(logievalAdmin.ajax_url, {action:'logieval_admin', nonce:logievalAdmin.nonce, sub_action:'app_toggle', on: this.checked ? 1 : 0}, function(r){
+            if (r.success) { $('#cfg-app-state').text(r.data.on ? 'Mode application activé.' : 'Mode application désactivé : LogiEval s’affiche dans la mise en page du site.'); }
+        });
+    });
     $('#cfg-demo-on').on('change', function(){
         $.post(logievalAdmin.ajax_url, {action:'logieval_admin', nonce:logievalAdmin.nonce, sub_action:'demo_toggle', on: this.checked ? 1 : 0}, function(r){
             if (r.success) { $('#cfg-demo-state').text(r.data.on ? 'Mode démonstration activé : la carte « Essayer LogiEval » est visible sur la page de connexion.' : 'Mode démonstration désactivé.'); }

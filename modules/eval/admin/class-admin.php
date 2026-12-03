@@ -199,6 +199,7 @@ class LOGIEVAL_Admin {
             case 'set_maitre_classe':              $this->ajax_set_maitre_classe(); break;
             case 'get_classe_teachers_detail':     $this->ajax_get_classe_teachers_detail(); break;
             case 'save_settings':                  $this->ajax_save_settings(); break;
+            case 'app_toggle':                     update_option( LOGIEVAL_Public::APP_OPTION, empty( $_POST['on'] ) ? '0' : '1' ); wp_send_json_success( [ 'on' => LOGIEVAL_Public::app_mode() ] ); break;
             case 'demo_toggle':                    update_option( LOGIEVAL_Demo::ENABLED_OPTION, empty( $_POST['on'] ) ? 0 : 1 ); wp_send_json_success( [ 'on' => LOGIEVAL_Demo::enabled() ] ); break;
             case 'demo_purge':                     wp_send_json_success( [ 'n' => LOGIEVAL_Demo::purge_all() ] ); break;
             case 'get_classe_teachers':            $this->ajax_get_classe_teachers(); break;

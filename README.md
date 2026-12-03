@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.25
+
+**LogiEval en mode application, plein écran.** La page LogiEval s'affiche maintenant seule, sans l'en-tête, le menu, le titre ni le pied de page du site : elle occupe tout l'écran, sans défilement gauche-droite, sur ordinateur comme sur téléphone. Une fois connecté, le bouton « ⛶ Plein écran » masque aussi les barres du navigateur (ordinateur, Android). Sur téléphone, « Ajouter à l'écran d'accueil » installe LogiEval comme une application avec son icône : elle s'ouvre directement en plein écran. Réglage : LogiEval › Paramètres › Affichage (activé par défaut).
+
 ## Nouveautés 1.56.24
 
 **LogiEval : critères les uns sous les autres.** Dans la saisie, les critères d'un élève s'affichent maintenant en une seule colonne, l'un sous l'autre, au lieu d'être côte à côte sur les grands écrans.

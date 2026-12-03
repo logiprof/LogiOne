@@ -18,6 +18,8 @@ class LOGIEVAL_Public {
         // de la démo, le visiteur reçoit la copie « non connecté » gardée en cache, avec un jeton expiré.
         add_filter( 'flying_press_is_cacheable',      [ __CLASS__, 'flying_press_is_cacheable' ] );
         add_action( 'template_redirect',              [ __CLASS__, 'no_page_cache' ], -1 );
+        // LogiOne 1.56.25 : mode application (sans le thème, plein écran, installable sur l'écran d'accueil).
+        add_filter( 'template_include',               [ __CLASS__, 'app_template' ], 99 );
         add_action( 'wp_ajax_nopriv_logieval_public', [ $this, 'handle_ajax' ] );
         add_action( 'wp_ajax_logieval_public',        [ $this, 'handle_ajax' ] );
         $export_handler = function() {
@@ -231,8 +233,51 @@ class LOGIEVAL_Public {
         return $h;
     }
 
+    const APP_OPTION = 'logieval_app_mode';
+
+    /** Mode application activé (par défaut : oui). */
+    public static function app_mode(): bool {
+        return '0' !== (string) get_option( self::APP_OPTION, '1' );
+    }
+
+    public static function app_template( $template ) {
+        if ( ! self::app_mode() || is_admin() || ! is_singular() ) return $template;
+        $post = get_queried_object();
+        if ( ! $post instanceof WP_Post || ! has_shortcode( (string) $post->post_content, 'logieval_login' ) || post_password_required( $post ) ) return $template;
+        return LOGIEVAL_PATH . 'public/app-template.php';
+    }
+
+    public static function manifest_url(): string {
+        return add_query_arg( 'logieval_manifest', 1, get_permalink() ?: home_url( '/' ) );
+    }
+
+    private static function send_manifest(): void {
+        $start = remove_query_arg( 'logieval_manifest', ( is_ssl() ? 'https://' : 'http://' ) . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ?? '' ) ) . sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ?? '/' ) ) );
+        nocache_headers();
+        header( 'Content-Type: application/manifest+json; charset=utf-8' );
+        echo wp_json_encode( array(
+            'name'             => 'LogiEval',
+            'short_name'       => 'LogiEval',
+            'description'      => 'Évaluation de la posture professionnelle',
+            'start_url'        => esc_url_raw( $start ),
+            'scope'            => esc_url_raw( strtok( $start, '?' ) ),
+            'display'          => 'standalone',
+            'background_color' => '#313A45',
+            'theme_color'      => '#313A45',
+            'lang'             => 'fr',
+            'icons'            => array(
+                array( 'src' => LOGIEVAL_URL . 'assets/logieval-app-icon-192.png', 'sizes' => '192x192', 'type' => 'image/png' ),
+                array( 'src' => LOGIEVAL_URL . 'assets/logieval-app-icon.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable' ),
+            ),
+        ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+        exit;
+    }
+
     public function maybe_handle_direct_document(): void {
         if (is_admin()) return;
+        if ( isset( $_GET['logieval_manifest'] ) ) {
+            self::send_manifest();
+        }
         if (isset($_GET['logieval_print'])) {
             $this->handle_print();
         }
