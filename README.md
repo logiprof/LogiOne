@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.22
+
+**LogiEval sur téléphone : écran de connexion.** La carte « Essayer LogiEval sans identifiant » (mode démo) s'affiche maintenant sous la carte « Se connecter », sur toute la largeur, au lieu d'être coincée à côté. Sur ordinateur, les deux cartes restent côte à côte.
+
 ## Nouveautés 1.56.21
 
 - **LogiTrack : chaque enseignant ne voit que ses propres résultats, administrateur compris.** La fiche d’un élève n’affiche plus que les évaluations LogiExam que vous avez créées, vos travaux LogiProjet et les exercices LogiInfo qui vous sont attribués. Auparavant, un compte administrateur voyait aussi ceux des collègues. Les notes LogiNotes et la situation LogiClass restaient déjà limitées à votre espace personnel.
