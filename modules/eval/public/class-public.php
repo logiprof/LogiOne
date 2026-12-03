@@ -559,7 +559,7 @@ class LOGIEVAL_Public {
         <div class="logieval-login-card lge-demo-card">
             <span class="lge-demo-kicker">Démonstration</span>
             <h3>Essayer LogiEval sans identifiant</h3>
-            <p class="lge-demo-lead">Vous recevez votre propre classe fictive (5 élèves) et une évaluation test avec la vraie grille des objectifs, et 3 collègues fictifs. Vous pouvez changer de rôle pendant l’essai. Rien n’est envoyé, rien ne compte : l’essai est effacé quand vous quittez la démonstration.</p>
+            <p class="lge-demo-lead">Vous recevez votre propre classe fictive (2 élèves) et une évaluation test avec la vraie grille des objectifs, et 3 collègues fictifs. Vous pouvez changer de rôle pendant l’essai. Rien n’est envoyé, rien ne compte : l’essai est effacé quand vous quittez la démonstration.</p>
             <?= $err ?>
             <form method="post" action="<?= $action ?>" class="lge-demo-form">
                 <input type="hidden" name="_lgedemo" value="<?= esc_attr( $nonce ) ?>">
@@ -601,7 +601,7 @@ class LOGIEVAL_Public {
         ob_start(); ?>
         <details class="lge-demo-portal">
             <summary><span class="lge-demo-kicker">Démonstration</span> <b>Présenter LogiEval à des collègues</b> <span class="lge-demo-portal-hint">évaluation test, sans toucher à vos vraies classes</span></summary>
-            <p class="lge-demo-lead">Vous recevez une classe fictive de 5 élèves et une évaluation test avec la vraie grille de LogiEval (les mêmes objectifs et sous-critères que dans une vraie évaluation). Trois collègues fictifs y participent : Paul a terminé, Marie a commencé, Sophie n’a pas encore commencé. Pendant la démonstration, vous passez d’un rôle à l’autre d’un clic (bandeau jaune). Rien n’est envoyé, rien ne compte ; « Quitter la démonstration » efface l’essai et vous ramène à votre compte.</p>
+            <p class="lge-demo-lead">Vous recevez une classe fictive de 2 élèves et une évaluation test avec la vraie grille de LogiEval (les mêmes objectifs et sous-critères que dans une vraie évaluation). Trois collègues fictifs y participent : Paul a terminé, Marie a commencé, Sophie n’a pas encore commencé. Pendant la démonstration, vous passez d’un rôle à l’autre d’un clic (bandeau jaune). Rien n’est envoyé, rien ne compte ; « Quitter la démonstration » efface l’essai et vous ramène à votre compte.</p>
             <form method="post" action="<?= $action ?>" class="lge-demo-form">
                 <input type="hidden" name="_lgedemo" value="<?= esc_attr( $nonce ) ?>">
                 <input type="hidden" name="logieval_demo_start" value="1">
@@ -638,7 +638,7 @@ class LOGIEVAL_Public {
         $nonce  = wp_create_nonce( 'logieval_demo_role_' . LOGIEVAL_Auth::current_enseignant_id() );
         $action = esc_url( remove_query_arg( [ 'logieval_logout', 'logieval_eval' ], wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ) );
         return '<div class="lge-demo-banner" role="status"><div class="lge-demo-banner-text"><b>Mode démonstration</b> · Vous êtes <b>' . esc_html( $role ) . '</b>. '
-            . 'Classe fictive de 5 élèves, 3 collègues fictifs : Paul a terminé, Marie a commencé, Sophie n’a pas encore commencé. Aucun e-mail n’est envoyé.</div>'
+            . 'Classe fictive de 2 élèves, 3 collègues fictifs : Paul a terminé, Marie a commencé, Sophie n’a pas encore commencé. Aucun e-mail n’est envoyé.</div>'
             . '<form method="post" action="' . $action . '" class="lge-demo-banner-actions"><input type="hidden" name="_lgedemo" value="' . esc_attr( $nonce ) . '">'
             . '<button type="submit" name="logieval_demo_switch" value="1" class="lge-demo-switch">⇄ Passer en ' . ( $maitre ? 'enseignant·e (sans maîtrise de classe)' : 'maître de classe' ) . '</button>'
             . '<button type="submit" name="logieval_demo_restart" value="1" class="lge-demo-restart" onclick="return confirm(\'Recommencer la démonstration ? Vos réponses d’essai sont effacées et la classe fictive repart de zéro.\')">↺ Recommencer</button>'

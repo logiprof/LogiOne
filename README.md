@@ -63,6 +63,12 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.24
+
+**LogiEval : critères les uns sous les autres.** Dans la saisie, les critères d'un élève s'affichent maintenant en une seule colonne, l'un sous l'autre, au lieu d'être côte à côte sur les grands écrans.
+
+**Démonstration avec 2 élèves.** La classe fictive de la démo compte maintenant 2 élèves (au lieu de 5) : l'essai est plus court.
+
 ## Nouveautés 1.56.23
 
 **LogiEval : la page n'est plus jamais mise en cache.** Avec une extension de cache de pages (FlyingPress, WP Rocket, LiteSpeed…), la page LogiEval pouvait être resservie dans sa version « non connecté » : la connexion par identifiant et la démonstration semblaient ne plus fonctionner. La page LogiEval (et toute visite d'un enseignant connecté par identifiant) est désormais exclue du cache. Après la mise à jour, vider une fois le cache de FlyingPress.

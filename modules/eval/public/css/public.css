@@ -242,7 +242,7 @@
 .logieval-print-student { font-size: 13px; font-weight: 600; color: var(--green) !important; border-bottom: 2px solid var(--green); padding-bottom: 1px; }
 
 /* Objectifs : sur grand écran, ils se rangent sur plusieurs colonnes pour profiter de la largeur */
-.logieval-student-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 540px), 1fr)); gap: 1px; background: var(--line); border-top: 1px solid var(--line); }
+.logieval-student-body { display: grid; grid-template-columns: minmax(0, 1fr); /* LogiOne 1.56.24 : critères les uns sous les autres */ gap: 1px; background: var(--line); border-top: 1px solid var(--line); }
 .logieval-student-body.logieval-hidden { display: none !important; }
 .logieval-objectif { padding: 18px 22px 20px; background: var(--white); }
 .logieval-obj-maitre { background: #fffbea; box-shadow: inset 5px 0 0 var(--yellow); }

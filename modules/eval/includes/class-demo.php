@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  *
  * Quand l'administrateur l'active (Réglages › Mode démonstration), l'écran de connexion propose
  * « Essayer LogiEval (démonstration) » : le visiteur choisit son profil (maître de classe ou enseignant)
- * et reçoit SON espace d'essai, sans identifiant : une classe fictive de 5 élèves, trois collègues fictifs
+ * et reçoit SON espace d'essai, sans identifiant : une classe fictive de 2 élèves, trois collègues fictifs
  * et une évaluation test avec la VRAIE grille (copie des objectifs actifs et de leurs sous-critères, LogiOne 1.56.4).
  * Chaque essai est indépendant des autres.
  *
@@ -337,7 +337,7 @@ class LOGIEVAL_Demo {
 		self::save( $d );
 
 		$eleves = array();
-		foreach ( array( array( 'Léa', 'Martin' ), array( 'Noah', 'Dubois' ), array( 'Emma', 'Rochat' ), array( 'Lucas', 'Favre' ), array( 'Chloé', 'Meier' ) ) as $k => $e ) {
+		foreach ( array( array( 'Léa', 'Martin' ), array( 'Noah', 'Dubois' ) ) as $k => $e ) {
 			$eleves[] = LOGIEVAL_Database::insert( $t['eleves'], array( 'classe_id' => $cid, 'prenom' => $e[0], 'nom' => $e[1], 'num_eleve' => 'DEMO-' . $cid . '-' . ( $k + 1 ) ) );
 		}
 		$team = array( $me => 'maitre' === $profil ? 1 : 0, $marie => 'maitre' === $profil ? 0 : 1, $paul => 0, $sophie => 0 );
@@ -359,7 +359,7 @@ class LOGIEVAL_Demo {
 				'statut' => $ens === $paul ? 'termine' : 'en_cours', 'date_fin' => $ens === $paul ? current_time( 'mysql' ) : null,
 			) );
 		}
-		$fill = array( $paul => count( $eleves ), $marie => 3 );
+		$fill = array( $paul => count( $eleves ), $marie => 1 ); // 1.56.24 : 2 élèves ; Marie a commencé (1 élève sur 2)
 		foreach ( $fill as $ens => $n ) {
 			foreach ( array_slice( $eleves, 0, $n ) as $k => $el ) {
 				foreach ( $grid['objectifs'] as $o ) {
