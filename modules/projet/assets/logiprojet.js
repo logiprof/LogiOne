@@ -963,7 +963,7 @@
     var t = S.travail;
     if (t.graded === false) {
       return '<span>Activité <b>non notée</b> : les critères et votre retour sont publiés sans note.</span><span class="lpj-muted" style="color:#c9d1d9" data-dirty>' + (S.dirty ? 'Non enregistré' : '') + '</span>' +
-        (val ? '<button class="lpj-btn lpj-btn-yellow" data-act="unvalidate">Retirer la publication</button>' : '<button class="lpj-btn" data-act="save-depot">Enregistrer</button><button class="lpj-btn lpj-btn-green" data-act="validate" style="margin-left:0">Publier le retour</button>');
+        (val ? '<button class="lpj-btn lpj-btn-yellow" data-act="unvalidate">Retirer la publication</button>' + nextBtn() : '<button class="lpj-btn" data-act="save-depot">Enregistrer</button><button class="lpj-btn lpj-btn-green" data-act="validate" style="margin-left:0">Publier le retour</button>' + validateNextBtn(true));
     }
     return '<span>Points <b>' + fmtN(k.points) + '</b> / ' + t.total + '</span><span>Note du support <b>' + fmtN(k.note) + '</b></span>' +
       (t.oral_bonus ? '<span>Bonus <b>' + (k.bonus ? '+0.5' : '0') + '</b></span>' : '') +
@@ -971,7 +971,16 @@
       '<span>Note finale <b>' + fmtN(k.finale) + '</b></span>' +
       '<span class="lpj-muted" style="color:#c9d1d9" data-dirty>' + (S.dirty ? 'Non enregistré' : '') + '</span>' +
       (val ? '<button class="lpj-btn lpj-btn-yellow" data-act="unvalidate">Retirer la publication</button>' :
-        '<button class="lpj-btn" data-act="save-depot">Enregistrer</button><button class="lpj-btn lpj-btn-green" data-act="validate" style="margin-left:0"' + (k.complete ? '' : ' disabled title="Notez tous les critères"') + '>Valider et publier</button>');
+        '<button class="lpj-btn" data-act="save-depot">Enregistrer</button><button class="lpj-btn lpj-btn-green" data-act="validate" style="margin-left:0"' + (k.complete ? '' : ' disabled title="Notez tous les critères"') + '>Valider et publier</button>' + validateNextBtn(k.complete)) + (val ? nextBtn() : '');
+  }
+  function validateNextBtn(ok) {
+    var n = S.travail && S.depot ? remaining(S.travail, S.depot.id) : 0;
+    if (!n) { return ''; }
+    return '<button class="lpj-btn lpj-btn-green" data-act="validate-next" style="margin-left:0"' + (ok ? '' : ' disabled title="Notez tous les critères"') + '>' + (S.travail.graded === false ? 'Publier' : 'Valider') + ' et corriger le suivant →</button>';
+  }
+  function nextBtn() {
+    var n = S.travail && S.depot ? remaining(S.travail, S.depot.id) : 0;
+    return n ? '<button class="lpj-btn lpj-btn-green" data-act="next-depot">Corriger le suivant → <span class="lpj-muted" style="color:inherit;opacity:.8">(' + n + ' à corriger)</span></button>' : '';
   }
   function refreshSum() {
     var el = root.querySelector('[data-sum]');
@@ -982,12 +991,46 @@
     Object.keys(d.scores).forEach(function (k) { scores[k] = { score: d.scores[k].score, comment: d.scores[k].comment || '' }; });
     return { action: action, scores: scores, oral: d.oral, feedback: d.feedback, retard_excuse: !!d.retard_excuse };
   }
-  function saveDepot(action) {
+  /* LogiOne 1.56.28 : enchaîner les corrections. Ordre = celui de la page du travail (par classe). */
+  function orderedDepots(t) {
+    var byClass = {}, order = [], out = [];
+    (t.depots || []).forEach(function (x) { var c = x.classe || 'Sans classe'; if (!byClass[c]) { byClass[c] = []; order.push(c); } byClass[c].push(x); });
+    order.sort(function (a, b) { return a === 'Sans classe' ? 1 : (b === 'Sans classe' ? -1 : a.localeCompare(b, 'fr')); });
+    order.forEach(function (c) { out = out.concat(byClass[c]); });
+    return out;
+  }
+  /** Prochain dépôt remis et pas encore validé, après le dépôt courant (puis depuis le début). */
+  function nextToCorrect(t, curId) {
+    var list = orderedDepots(t), i = -1, k, x;
+    list.forEach(function (y, n) { if (y.id === curId) { i = n; } });
+    for (k = 1; k <= list.length; k++) {
+      x = list[(i + k) % list.length];
+      if (x && x.id !== curId && x.status !== 'valide' && x.status !== 'groupe') { return x; }
+    }
+    return null;
+  }
+  function remaining(t, curId) {
+    return orderedDepots(t).filter(function (x) { return x.id !== curId && x.status !== 'valide' && x.status !== 'groupe'; }).length;
+  }
+  function goNext(curId) {
+    var tid = S.travail.id;
+    return api('travaux/' + tid).then(function (t) {
+      S.travail = t;
+      var n = nextToCorrect(t, curId);
+      if (n) { go('#/depot/' + n.id); } else { toast('Tous les dépôts remis sont corrigés.'); go('#/travail/' + tid); }
+    });
+  }
+  function saveDepot(action, thenNext) {
     var d = S.depot;
     if (action === 'validate' && !compute().complete && S.travail.graded !== false) { toast('Notez tous les critères avant de valider.', true); return; }
     S.busy = true;
     api('depots/' + d.id, { method: 'PUT', body: depotPayload(action) }).then(function (nd) {
       S.busy = false; S.depot = nd; S.dirty = false;
+      if (action === 'validate' && thenNext) {
+        toast(S.travail.graded === false ? 'Publié. Dépôt suivant…' : 'Validé et publié. Dépôt suivant…');
+        goNext(d.id).catch(function (e) { toast(e.message, true); drawDepot(); });
+        return;
+      }
       toast(action === 'validate' ? (S.travail.graded === false ? 'Publié : les apprentis voient maintenant votre retour.' : 'Validé : les apprentis voient maintenant leur note.') : (action === 'unvalidate' ? 'Publication retirée : vous pouvez modifier.' : 'Enregistré.'));
       drawDepot();
     }).catch(function (e) { S.busy = false; toast(e.message, true); });
@@ -1510,6 +1553,10 @@
       } else if (a === 'ai-all') { aiAll(); }
       else if (a === 'ai-one') { aiOne(); }
       else if (a === 'save-depot') { saveDepot('save'); }
+      else if (a === 'validate-next') {
+        ask('Valider, publier et passer au suivant ?', 'Les apprentis verront leur note et votre retour. Le dépôt suivant à corriger s’ouvre ensuite.', 'Valider et continuer').then(function (ok) { if (ok) { saveDepot('validate', true); } });
+      }
+      else if (a === 'next-depot') { if (S.dirty) { ask('Quitter sans enregistrer ?', 'Vos dernières modifications ne sont pas enregistrées.', 'Continuer').then(function (ok) { if (ok) { S.dirty = false; goNext(S.depot.id).catch(function (e) { toast(e.message, true); }); } }); } else { goNext(S.depot.id).catch(function (e) { toast(e.message, true); }); } }
       else if (a === 'validate') {
         ask('Valider et publier ?', 'Les deux apprentis verront leur note, la grille avec vos commentaires et votre retour.', 'Valider et publier').then(function (ok) { if (ok) { saveDepot('validate'); } });
       } else if (a === 'unvalidate') { saveDepot('unvalidate'); }

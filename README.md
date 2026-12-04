@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.28
+
+**LogiProjet : enchaîner les corrections.** Sur la correction d'un dépôt, nouveau bouton « Valider et corriger le suivant → » : la note est validée et publiée, puis le dépôt suivant à corriger s'ouvre directement (dans l'ordre de la page du travail, classe par classe ; les dépôts déjà validés et les groupes qui n'ont rien remis sont sautés). Sur un dépôt déjà validé, « Corriger le suivant → » indique combien il en reste. Quand tout est corrigé, retour à la page du travail.
+
 ## Nouveautés 1.56.27
 
 **Plus d'erreur fatale pendant une mise à jour de LogiOne.** Pendant la mise à jour, WordPress recopie les fichiers un à un ; une requête arrivée à ce moment-là pouvait chercher un fichier pas encore copié et afficher « erreur fatale » (par exemple `modules/classe/module.php`). Désormais, LogiOne saute simplement ce module (ou se met en pause) pour cette requête-là ; dès la copie terminée, tout fonctionne. Aucune donnée n'est concernée.
