@@ -63,6 +63,11 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.31
+
+- **LogiPlanning : tous les enseignants de la journée.** Quand chaque classe a son propre enseignant, l'en-tête de la journée les affiche tous (sans doublon), et plus seulement celui de la première classe. Un élève voit toujours l'enseignant de sa classe.
+- **LogiPlanning : modalité visible d'un coup d'œil.** Une bande de couleur sur le côté droit de chaque journée : bleue avec une maison pour « À distance », verte pour « En classe » (avec la salle). Sur smartphone, la bande passe en haut de la carte.
+
 ## Nouveautés 1.56.30
 
 - **LogiPlanning : les cours s'ouvrent dans un nouvel onglet.** Quand on clique sur un cours affecté dans le planning, il s'ouvre dans un nouvel onglet : la page LogiPlanning reste ouverte derrière. Ça fonctionne aussi avec les thèmes qui interceptent les clics.

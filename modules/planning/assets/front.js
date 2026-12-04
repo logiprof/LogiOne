@@ -34,6 +34,8 @@
 			clock: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 			user: '<circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 20a7 7 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 			pin: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.2" fill="currentColor"/>',
+			users: '<circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20a6 6 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 6M17.5 14.4A6 6 0 0 1 21 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+			school: '<path d="M3 9.5 12 5l9 4.5-9 4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 11.6V16c0 1.4 2.2 2.8 5 2.8s5-1.4 5-2.8v-4.4M21 9.5V15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 			home: '<path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
 			chev: '<path d="M8 10l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
 		}[name] || '';
@@ -77,8 +79,28 @@
 		var out = [];
 		if (day.schedule) { out.push('<span class="lpl-chip">' + icon('clock') + esc(day.schedule) + '</span>'); }
 		if (day.modality) { out.push('<span class="lpl-chip' + (/distance/i.test(day.modality) ? ' is-distance' : '') + '">' + icon(/distance/i.test(day.modality) ? 'home' : 'pin') + esc(day.modality) + (day.classroom ? ' · ' + esc(day.classroom) : '') + '</span>'); }
-		if (day.teacher) { out.push('<span class="lpl-chip">' + icon('user') + esc(day.teacher) + '</span>'); }
+		var teachers = dayTeachers(day);
+		if (teachers.length) { out.push('<span class="lpl-chip"' + (teachers.length > 1 ? ' title="Un enseignant par classe"' : '') + '>' + icon(teachers.length > 1 ? 'users' : 'user') + esc(teachers.join(' · ')) + '</span>'); }
 		return out.length ? '<div class="lpl-chips">' + out.join('') + '</div>' : '';
+	}
+
+	/* LogiOne 1.56.31 : tous les enseignants de la journée (un par classe), sans doublon. */
+	function dayTeachers(day) {
+		var list = [];
+		(day.groupDetails && day.groupDetails.length > 1 ? day.groupDetails.map(function (g) { return g.teacher; }) : [day.teacher]).forEach(function (t) {
+			t = (t || '').trim();
+			if (t && list.indexOf(t) < 0) { list.push(t); }
+		});
+		if (!list.length && day.teacher) { list.push(day.teacher); }
+		return list;
+	}
+
+	/* LogiOne 1.56.31 : bande de modalité à droite de la journée, visible au premier coup d'œil. */
+	function modeBand(day) {
+		if (day.isVacation || !day.modality) { return ''; }
+		var dist = /distance/i.test(day.modality);
+		return '<div class="lpl-mode ' + (dist ? 'is-distance' : 'is-presence') + '">' + icon(dist ? 'home' : 'school') +
+			'<span>' + (dist ? 'À distance' : 'En classe') + '</span>' + (!dist && day.classroom ? '<small>' + esc(day.classroom) + '</small>' : '') + '</div>';
 	}
 
 	function dayCard(day, today, show) {
@@ -95,7 +117,8 @@
 			chips(day) + groups + message + courseList(day.courses, show, 3, 'Afficher les autres cours') +
 			(day.icsUrl ? '<a class="lpl-link" href="' + esc(day.icsUrl) + '">' + icon('cal') + 'Ajouter cette journée à mon agenda</a>' : '');
 
-		return '<article class="lpl-day' + (past ? ' is-past' : '') + (isToday ? ' is-today' : '') + (day.isVacation ? ' is-vacation' : '') + '" id="lpl-day-' + esc(day.id) + '" data-lpl-day="' + esc(day.id) + '" style="--branch:' + esc(day.color || '#067030') + '">' +
+		var band = modeBand(day);
+		return '<article class="lpl-day' + (band ? ' has-mode' : '') + (past ? ' is-past' : '') + (isToday ? ' is-today' : '') + (day.isVacation ? ' is-vacation' : '') + '" id="lpl-day-' + esc(day.id) + '" data-lpl-day="' + esc(day.id) + '" style="--branch:' + esc(day.color || '#067030') + '">' +
 			'<div class="lpl-date" aria-hidden="true"><span>' + esc(fmt(d, { weekday: 'short' })) + '</span><strong>' + d.getDate() + '</strong><span>' + esc(fmt(d, { month: 'short' })) + '</span></div>' +
 			'<div class="lpl-day-main">' +
 				'<' + (past ? 'button type="button" aria-expanded="false" data-lpl-toggle' : 'div') + ' class="lpl-day-head">' +
@@ -105,7 +128,7 @@
 					(past ? '<span class="lpl-chev">' + icon('chev') + '<span class="lpl-sr">Afficher le détail</span></span>' : '') +
 				'</' + (past ? 'button' : 'div') + '>' +
 				'<div class="lpl-day-body"' + (past ? ' hidden' : '') + '>' + body + '</div>' +
-			'</div>' +
+			'</div>' + band +
 		'</article>';
 	}
 
