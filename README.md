@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.32
+
+- **LogiPlanning : toutes les salles de la journée.** En présentiel, quand chaque classe a sa salle, l'étiquette « Présentiel » et la bande verte « En classe » affichent toutes les salles (sans doublon), et plus seulement celle de la première classe.
+
 ## Nouveautés 1.56.31
 
 - **LogiPlanning : tous les enseignants de la journée.** Quand chaque classe a son propre enseignant, l'en-tête de la journée les affiche tous (sans doublon), et plus seulement celui de la première classe. Un élève voit toujours l'enseignant de sa classe.

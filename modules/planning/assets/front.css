@@ -122,6 +122,7 @@ button.lpl-day-head { cursor: pointer; padding-bottom: 14px; }
 .lpl-mode svg { width: 40px; height: 40px; }
 .lpl-mode span { font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .lpl-mode small { font-size: 12.5px; font-weight: 500; opacity: .9; }
+.lpl-mode small i { display: block; font-style: normal; }
 .lpl-mode.is-distance { background: #1d4ed8; }
 .lpl-mode.is-presence { background: var(--green); }
 .lpl-day.is-past .lpl-mode { opacity: .55; }
@@ -192,6 +193,8 @@ button.lpl-day-head { cursor: pointer; padding-bottom: 14px; }
 	.lpl-mode svg { width: 24px; height: 24px; }
 	.lpl-mode span { font-size: 13px; }
 	.lpl-mode small::before { content: "· "; }
+	.lpl-mode small i { display: inline; }
+	.lpl-mode small i + i::before { content: " · "; }
 	.lpl-chip { border-radius: 14px; }
 	.lpl-course { grid-template-columns: 44px minmax(0, 1fr); }
 	.lpl-course-progress { grid-column: 2; }

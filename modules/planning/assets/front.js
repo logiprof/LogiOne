@@ -78,7 +78,7 @@
 	function chips(day) {
 		var out = [];
 		if (day.schedule) { out.push('<span class="lpl-chip">' + icon('clock') + esc(day.schedule) + '</span>'); }
-		if (day.modality) { out.push('<span class="lpl-chip' + (/distance/i.test(day.modality) ? ' is-distance' : '') + '">' + icon(/distance/i.test(day.modality) ? 'home' : 'pin') + esc(day.modality) + (day.classroom ? ' · ' + esc(day.classroom) : '') + '</span>'); }
+		if (day.modality) { out.push('<span class="lpl-chip' + (/distance/i.test(day.modality) ? ' is-distance' : '') + '">' + icon(/distance/i.test(day.modality) ? 'home' : 'pin') + esc(day.modality) + (dayRooms(day).length ? ' · ' + esc(dayRooms(day).join(' · ')) : '') + '</span>'); }
 		var teachers = dayTeachers(day);
 		if (teachers.length) { out.push('<span class="lpl-chip"' + (teachers.length > 1 ? ' title="Un enseignant par classe"' : '') + '>' + icon(teachers.length > 1 ? 'users' : 'user') + esc(teachers.join(' · ')) + '</span>'); }
 		return out.length ? '<div class="lpl-chips">' + out.join('') + '</div>' : '';
@@ -95,12 +95,23 @@
 		return list;
 	}
 
+	/* LogiOne 1.56.32 : toutes les salles de la journée (une par classe), sans doublon. */
+	function dayRooms(day) {
+		var list = [];
+		(day.groupDetails && day.groupDetails.length > 1 ? day.groupDetails.map(function (g) { return g.classroom; }) : [day.classroom]).forEach(function (r) {
+			r = (r || '').trim();
+			if (r && list.indexOf(r) < 0) { list.push(r); }
+		});
+		if (!list.length && day.classroom) { list.push(day.classroom); }
+		return list;
+	}
+
 	/* LogiOne 1.56.31 : bande de modalité à droite de la journée, visible au premier coup d'œil. */
 	function modeBand(day) {
 		if (day.isVacation || !day.modality) { return ''; }
 		var dist = /distance/i.test(day.modality);
 		return '<div class="lpl-mode ' + (dist ? 'is-distance' : 'is-presence') + '">' + icon(dist ? 'home' : 'school') +
-			'<span>' + (dist ? 'À distance' : 'En classe') + '</span>' + (!dist && day.classroom ? '<small>' + esc(day.classroom) + '</small>' : '') + '</div>';
+			'<span>' + (dist ? 'À distance' : 'En classe') + '</span>' + (!dist && dayRooms(day).length ? '<small>' + dayRooms(day).map(function (r) { return '<i>' + esc(r) + '</i>'; }).join('') + '</small>' : '') + '</div>';
 	}
 
 	function dayCard(day, today, show) {
