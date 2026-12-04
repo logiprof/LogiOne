@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.27
+
+**Plus d'erreur fatale pendant une mise à jour de LogiOne.** Pendant la mise à jour, WordPress recopie les fichiers un à un ; une requête arrivée à ce moment-là pouvait chercher un fichier pas encore copié et afficher « erreur fatale » (par exemple `modules/classe/module.php`). Désormais, LogiOne saute simplement ce module (ou se met en pause) pour cette requête-là ; dès la copie terminée, tout fonctionne. Aucune donnée n'est concernée.
+
 ## Nouveautés 1.56.26
 
 **LogiEval : PDF au même visuel que le Word, sans adresse en bas de page.** Les documents imprimés ou enregistrés en PDF (fiche d'un élève, fiches élèves, impression de la classe) reprennent la présentation de l'export Word : bandeau anthracite avec le logo, filet jaune, cadre d'informations, note en grand sur la première page, tableaux à en-tête foncé, mention « Rapport d'évaluation géré et édité par… ». L'adresse de la page et la date n'apparaissent plus en haut ni en bas des pages. Les points par sous-critère sont calculés par la même fonction pour le PDF et le Word. Identique en mode démonstration.

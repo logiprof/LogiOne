@@ -132,6 +132,13 @@ final class LogiPilot_Plugin
                 continue;
             }
 
+            // 1.56.27 : pendant une mise à jour, WordPress recopie les fichiers un à un. Une requête qui arrive
+            // à ce moment-là saute le module dont le fichier manque encore, au lieu de provoquer une erreur fatale.
+            if (!is_readable(LOGIPILOT_DIR . $module['file'])) {
+                self::$conflicts[$key] = 'fichier du module momentanément absent (mise à jour en cours ?)';
+                continue;
+            }
+
             if (empty($enabled[$key])) {
                 if ($key === 'progress') {
                     // Les dates de première validation Sensei continuent d'être mémorisées (ARC-03).
