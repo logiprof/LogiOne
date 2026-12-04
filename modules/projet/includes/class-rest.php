@@ -81,6 +81,7 @@ class LogiProjet_Rest {
 				array( 'methods' => 'DELETE', 'callback' => array( __CLASS__, 'delete_depot' ), 'permission_callback' => $teacher, 'args' => $id ),
 			)
 		);
+		register_rest_route( self::NS, '/travaux/(?P<id>\d+)/publier', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'publier_corrections' ), 'permission_callback' => $teacher, 'args' => $id ) );
 		register_rest_route( self::NS, '/depots/(?P<id>\d+)/corriger', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'corriger' ), 'permission_callback' => $teacher, 'args' => $id ) );
 		register_rest_route( self::NS, '/depots/(?P<id>\d+)/fichier', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'fichier' ), 'permission_callback' => $logged, 'args' => $id ) );
 
@@ -515,6 +516,22 @@ class LogiProjet_Rest {
 		return LogiProjet_Claude::import( $t, $req->get_json_params() );
 	}
 
+	/** LogiOne 1.56.29 : publier d'un coup toutes les corrections validées mais pas encore publiées d'un travail. */
+	public static function publier_corrections( $req ) {
+		$t = self::managed_travail( (int) $req['id'] );
+		if ( is_wp_error( $t ) ) {
+			return $t;
+		}
+		$n = 0;
+		foreach ( LogiProjet_Store::depots( $t['id'] ) as $d ) {
+			if ( 'corrige' === $d['status'] ) {
+				LogiProjet_Store::save_depot( array( 'status' => 'valide' ), $d['id'] );
+				++$n;
+			}
+		}
+		return array( 'publies' => $n );
+	}
+
 	public static function export_travail( $req ) {
 		$t = self::managed_travail( (int) $req['id'] );
 		if ( is_wp_error( $t ) ) {
@@ -801,7 +818,7 @@ class LogiProjet_Rest {
 			return $r;
 		}
 		list( $d, $t ) = $r;
-		if ( 'valide' === $d['status'] ) {
+		if ( 'valide' === $d['status'] || 'corrige' === $d['status'] ) {
 			return self::err( 'Ce travail est déjà validé. Retirez la validation avant de relancer l’IA.', 409 );
 		}
 		if ( '' === (string) $d['file_path'] ) {
@@ -883,8 +900,8 @@ class LogiProjet_Rest {
 		}
 		if ( 'rendre' === $action ) {
 			// Rendre le travail au groupe : le fichier remis redevient le fichier de travail, la correction est effacée.
-			if ( 'valide' === $d['status'] ) {
-				return self::err( 'Retirez d’abord la publication de la correction.', 409 );
+			if ( 'valide' === $d['status'] || 'corrige' === $d['status'] ) {
+				return self::err( 'Retirez d’abord la validation de la correction.', 409 );
 			}
 			if ( $d['draft_path'] ) {
 				$old = LogiProjet_Store::file_abspath( $d['draft_path'] );
@@ -964,17 +981,29 @@ class LogiProjet_Rest {
 			'note'        => $c['note'],
 			'note_finale' => $c['note_finale'],
 		);
-		if ( 'validate' === $action ) {
+		if ( 'publish' === $action ) {
+			// LogiOne 1.56.29 : publier une correction déjà validée (statut « corrige »), sans rien changer à la grille.
+			if ( 'corrige' !== $d['status'] ) {
+				return self::err( 'Seule une correction validée et pas encore publiée peut être publiée ici.', 409 );
+			}
+			LogiProjet_Store::save_depot( array( 'status' => 'valide' ), $d['id'] );
+			return self::depot_out( LogiProjet_Store::depot( $d['id'] ), $t );
+		}
+		if ( 'corrige' === $d['status'] && ! in_array( $action, array( 'unvalidate', 'validate', 'excuse' ), true ) ) {
+			return self::err( 'Cette correction est validée. Retirez la validation pour la modifier.', 409 );
+		}
+		if ( 'validate' === $action || 'validate_hidden' === $action ) {
 			if ( ! $c['complete'] && $t['graded'] ) {
 				return self::err( 'Notez tous les critères (0, 1 ou 2) avant de valider.' );
 			}
-			$save['status']       = 'valide';
+			// « validate_hidden » : correction terminée et note figée, mais les apprentis ne voient encore rien.
+			$save['status']       = 'validate' === $action ? 'valide' : 'corrige';
 			$save['validated_at'] = LogiProjet_Store::now();
 			$save['validated_by'] = get_current_user_id();
 		} elseif ( 'unvalidate' === $action ) {
 			$save['status']       = $d['ai'] ? 'propose' : 'depose';
 			$save['validated_at'] = null;
-		} elseif ( 'valide' !== $d['status'] && 'erreur' !== $d['status'] && $c['points'] !== null && ! $d['ai'] ) {
+		} elseif ( 'valide' !== $d['status'] && 'corrige' !== $d['status'] && 'erreur' !== $d['status'] && $c['points'] !== null && ! $d['ai'] ) {
 			$save['status'] = 'propose';
 		}
 		LogiProjet_Store::save_depot( $save, $d['id'] );

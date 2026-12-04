@@ -275,6 +275,7 @@ class LogiProjet_Store {
 			'groupe'  => 0,
 			'depose'  => 0,
 			'propose' => 0,
+			'corrige' => 0,
 			'valide'  => 0,
 			'erreur'  => 0,
 		);

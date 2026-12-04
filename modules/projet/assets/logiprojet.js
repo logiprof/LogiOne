@@ -7,7 +7,7 @@
 
   var ORAL = [['clarte', 'Clarté de la présentation'], ['questions', 'Réponses aux questions'], ['temps', 'Temps respecté (10 min ± 1)']];
   var ST_T = { brouillon: 'Brouillon', ouvert: 'Ouvert aux dépôts', ferme: 'Fermé' };
-  var ST_D = { groupe: 'En cours', depose: 'Remis', propose: 'À valider', valide: 'Validé', erreur: 'Erreur IA' };
+  var ST_D = { groupe: 'En cours', depose: 'Remis', propose: 'À valider', corrige: 'Validé · pas publié', valide: 'Validé', erreur: 'Erreur IA' };
   var S = { me: null, travail: null, depot: null, form: null, courses: null, groups: null, lessons: [], dirty: false, busy: false };
 
   /* ---------- Outils ---------- */
@@ -184,6 +184,7 @@
           '<div class="lpj-stats"><span class="lpj-badge st-depose">' + c.total + ' dépôt' + (c.total > 1 ? 's' : '') + '</span>' +
           (c.groupe ? '<span class="lpj-badge st-groupe">' + c.groupe + ' en cours, pas remis</span>' : '') +
           (c.propose ? '<span class="lpj-badge st-propose">' + c.propose + ' à valider</span>' : '') +
+          (c.corrige ? '<span class="lpj-badge st-corrige">' + c.corrige + ' pas encore publié' + (c.corrige > 1 ? 's' : '') + '</span>' : '') +
           (c.valide ? '<span class="lpj-badge st-valide">' + c.valide + ' validé' + (c.valide > 1 ? 's' : '') + '</span>' : '') +
           (c.erreur ? '<span class="lpj-badge st-erreur">' + c.erreur + ' erreur' + (c.erreur > 1 ? 's' : '') + '</span>' : '') + '</div></article>';
       }).join('');
@@ -727,7 +728,7 @@
       (datesOf(t, 'start').some(Boolean) ? '<span>' + esc(rangeTxt(datesOf(t, 'start'), 'Début le', '')) + '</span>' : '') +
       '<span>' + esc(rangeTxt(datesOf(t, 'due'), 'À rendre le', 'Sans date limite')) + '</span><span>' + t.grille.length + ' critères · ' + t.total + ' points</span>' +
       '<span>' + (groupNames.length ? 'Classes : ' + esc(groupNames.join(', ')) : (t.group_ids.length ? t.group_ids.length + ' classe(s)' : 'Toutes les classes')) + '</span></div>' +
-      dueBanner(t) + lockBanner(t) +
+      dueBanner(t) + lockBanner(t) + publishBanner(t) +
       (!anyOpen(t) ? '<div class="lpj-alert is-y">Ce travail est en <b>brouillon</b> : les apprentis ne le voient pas encore. <button class="lpj-btn lpj-btn-sm lpj-btn-yellow" data-act="open-travail" style="margin-left:8px">Ouvrir aux dépôts</button></div>' : '') +
       (progress ? '<div class="lpj-alert is-b"><b>Correction par l’IA en cours : ' + progress.done + ' / ' + progress.total + '</b> · ne fermez pas cette page.<div class="lpj-progress"><span style="width:' + Math.round(progress.done / progress.total * 100) + '%"></span></div></div>' : '') +
       (S.me.ai_ready ? '' : '<div class="lpj-alert is-y">Aucune clé API configurée : la correction directe par IA est désactivée. Utilisez « Corriger dans Claude » ci-dessous.</div>') +
@@ -806,9 +807,14 @@
     return '<details class="lpj-card lpj-classes"' + (missing ? ' open' : '') + '><summary><b>' + (solo ? 'Qui n’a encore rien déposé' : 'Qui n’a pas encore de groupe') + '</b> <span class="lpj-muted">· par classe · ' +
       (missing ? missing + ' apprenti' + (missing > 1 ? 's' : '') + ' en attente' : 'tout le monde est réparti') + '</span></summary><div class="lpj-classes-grid">' + blocks + '</div></details>';
   }
+  function publishBanner(t) {
+    var n = t.depots.filter(function (d) { return d.status === 'corrige'; }).length;
+    if (!n) { return ''; }
+    return '<div class="lpj-alert is-y"><b>' + n + ' correction' + (n > 1 ? 's' : '') + ' validée' + (n > 1 ? 's' : '') + ', pas encore publiée' + (n > 1 ? 's' : '') + '.</b> Les apprentis ne voient encore rien. <button class="lpj-btn lpj-btn-sm lpj-btn-green" data-act="publish-all" style="margin-left:8px">Publier les corrections (' + n + ')</button></div>';
+  }
   function claudePanel(t) {
     if (!t.depots.some(function (d) { return d.status !== 'groupe'; }) || !t.claude_export_url) { return ''; }
-    var open = t.depots.filter(function (d) { return d.status !== 'valide' && d.status !== 'groupe'; }).length;
+    var open = t.depots.filter(function (d) { return !locked(d) && d.status !== 'groupe'; }).length;
     var res = S.corrResult;
     return '<details class="lpj-card lpj-claude"' + (res || !S.me.ai_ready ? ' open' : '') + '><summary><b>Corriger dans Claude</b> <span class="lpj-muted">· exporter, corriger, importer · sans limite de temps du serveur</span></summary>' +
       (res ? '<div class="lpj-alert ' + (res.warnings.length ? 'is-y' : 'is-g') + '"><b>' + res.importes + ' correction' + (res.importes > 1 ? 's' : '') + ' importée' + (res.importes > 1 ? 's' : '') + '.</b> Les notes de Claude sont des propositions marquées « IA » : ouvrez chaque dépôt, vérifiez, puis validez.' +
@@ -898,7 +904,7 @@
     return h + '</span>';
   }
   function drawDepot() {
-    var t = S.travail, d = S.depot, x = d.extract || {}, ai = d.ai, val = d.status === 'valide';
+    var t = S.travail, d = S.depot, x = d.extract || {}, ai = d.ai, val = locked(d), hidden = d.status === 'corrige';
     var names = d.members.map(function (m) { return m.name; }).join(' & ');
     if (d.status === 'groupe') {
       return draw(page('LogiProjet · Correction', names, t.title,
@@ -938,10 +944,11 @@
       head += '<div class="lpj-alert is-b"><b>Proposition de l’IA</b> (' + esc(d.ai_model) + ') · ' + esc(ai.resume || '') + '<br><span class="lpj-muted">Les notes proposées par l’IA sont marquées « IA ». Vérifiez chaque critère : c’est vous qui décidez.</span>' +
         (revoir.length ? '<br><b>' + revoir.length + ' critère' + (revoir.length > 1 ? 's' : '') + ' à revoir.</b>' : '') + '</div>';
       if (ai.copie_suspecte) { head += '<div class="lpj-alert is-r"><b>Copier-coller possible :</b> l’IA a trouvé des passages qui semblent recopiés mot pour mot du cours.</div>'; }
-    } else if (!d.ai_error) {
+    } else if (!d.ai_error && !val) {
       head += d.ext === 'pptx' ? '<div class="lpj-alert is-y">Ce dépôt n’a pas encore été corrigé par l’IA. Vous pouvez lancer la correction, ou noter vous-même directement.</div>' : '<div class="lpj-alert is-y">Fichier ' + esc((d.ext || '').toUpperCase()) + ' : la correction directe par l’IA ne lit que les PowerPoint (.pptx). Ouvrez le fichier et notez directement dans la grille, ou corrigez-le dans Claude depuis la page du travail.</div>';
     }
-    if (val) { head += '<div class="lpj-alert is-g"><b>Validé et publié le ' + esc(fmtDate(d.validated_at, false)) + '.</b> ' + (t.graded === false ? 'Les apprentis voient les critères de réussite et votre retour.' : 'Les apprentis voient leur note, la grille et votre retour.') + ' Retirez la publication pour modifier.</div>'; }
+    if (hidden) { head += '<div class="lpj-alert is-y"><b>Validé le ' + esc(fmtDate(d.validated_at, false)) + ', pas encore publié.</b> La correction est terminée, mais les apprentis ne voient encore ni la note ni votre retour. Publiez-la ici ou depuis la page du travail (« Publier les corrections »).</div>'; }
+    else if (val) { head += '<div class="lpj-alert is-g"><b>Validé et publié le ' + esc(fmtDate(d.validated_at, false)) + '.</b> ' + (t.graded === false ? 'Les apprentis voient les critères de réussite et votre retour.' : 'Les apprentis voient leur note, la grille et votre retour.') + ' Retirez la publication pour modifier.</div>'; }
 
     var body = '<div class="lpj-crumb"><a href="#/" data-go="#/">Vos travaux</a> / <a href="#/travail/' + t.id + '" data-go="#/travail/' + t.id + '">' + esc(t.title) + '</a> / ' + esc(names) + '</div>' +
       '<div class="lpj-bar"><h2>' + esc(names) + ' ' + statusBadge(d.status) + '</h2>' +
@@ -963,20 +970,32 @@
     var t = S.travail;
     if (t.graded === false) {
       return '<span>Activité <b>non notée</b> : les critères et votre retour sont publiés sans note.</span><span class="lpj-muted" style="color:#c9d1d9" data-dirty>' + (S.dirty ? 'Non enregistré' : '') + '</span>' +
-        (val ? '<button class="lpj-btn lpj-btn-yellow" data-act="unvalidate">Retirer la publication</button>' + nextBtn() : '<button class="lpj-btn" data-act="save-depot">Enregistrer</button><button class="lpj-btn lpj-btn-green" data-act="validate" style="margin-left:0">Publier le retour</button>' + validateNextBtn(true));
+        (val ? lockedBtns() + nextBtn() : '<button class="lpj-btn" data-act="save-depot">Enregistrer</button>' + pubNowBox() + '<button class="lpj-btn lpj-btn-green" data-act="validate" style="margin-left:0">' + (pubNow() ? 'Publier le retour' : 'Terminer sans publier') + '</button>' + validateNextBtn(true));
     }
     return '<span>Points <b>' + fmtN(k.points) + '</b> / ' + t.total + '</span><span>Note du support <b>' + fmtN(k.note) + '</b></span>' +
       (t.oral_bonus ? '<span>Bonus <b>' + (k.bonus ? '+0.5' : '0') + '</b></span>' : '') +
       (k.retard ? '<span class="lpj-sum-late">Retard ' + k.retard + ' j <b>' + (S.depot.retard_excuse ? 'excusé' : (k.penalite === 'note1' ? 'note 1' : '−' + fmtN(k.penalite))) + '</b></span>' : '') +
       '<span>Note finale <b>' + fmtN(k.finale) + '</b></span>' +
       '<span class="lpj-muted" style="color:#c9d1d9" data-dirty>' + (S.dirty ? 'Non enregistré' : '') + '</span>' +
-      (val ? '<button class="lpj-btn lpj-btn-yellow" data-act="unvalidate">Retirer la publication</button>' :
-        '<button class="lpj-btn" data-act="save-depot">Enregistrer</button><button class="lpj-btn lpj-btn-green" data-act="validate" style="margin-left:0"' + (k.complete ? '' : ' disabled title="Notez tous les critères"') + '>Valider et publier</button>' + validateNextBtn(k.complete)) + (val ? nextBtn() : '');
+      (val ? lockedBtns() :
+        '<button class="lpj-btn" data-act="save-depot">Enregistrer</button>' + pubNowBox() + '<button class="lpj-btn lpj-btn-green" data-act="validate" style="margin-left:0"' + (k.complete ? '' : ' disabled title="Notez tous les critères"') + '>' + (pubNow() ? 'Valider et publier' : 'Valider sans publier') + '</button>' + validateNextBtn(k.complete)) + (val ? nextBtn() : '');
+  }
+  /* LogiOne 1.56.29 : valider sans publier. « corrige » = correction terminée, note figée, invisible pour les apprentis. */
+  function locked(d) { return !!d && (d.status === 'valide' || d.status === 'corrige'); }
+  function pubNow() { try { return localStorage.getItem('lpj_pub_now') !== '0'; } catch (e) { return S.pubNow !== false; } }
+  function setPubNow(on) { S.pubNow = on; try { localStorage.setItem('lpj_pub_now', on ? '1' : '0'); } catch (e) {} }
+  function pubNowBox() {
+    return '<label class="lpj-check lpj-pubnow" title="Décoché : la correction est terminée et la note figée, mais les apprentis ne voient rien tant que vous ne publiez pas"><input type="checkbox" data-pubnow' + (pubNow() ? ' checked' : '') + '> <span>Montrer tout de suite aux apprentis</span></label>';
+  }
+  function lockedBtns() {
+    return S.depot.status === 'corrige' ?
+      '<button class="lpj-btn lpj-btn-yellow" data-act="unvalidate">Retirer la validation</button><button class="lpj-btn lpj-btn-green" data-act="publish-one" style="margin-left:0">Publier maintenant</button>' :
+      '<button class="lpj-btn lpj-btn-yellow" data-act="unvalidate">Retirer la publication</button>';
   }
   function validateNextBtn(ok) {
     var n = S.travail && S.depot ? remaining(S.travail, S.depot.id) : 0;
     if (!n) { return ''; }
-    return '<button class="lpj-btn lpj-btn-green" data-act="validate-next" style="margin-left:0"' + (ok ? '' : ' disabled title="Notez tous les critères"') + '>' + (S.travail.graded === false ? 'Publier' : 'Valider') + ' et corriger le suivant →</button>';
+    return '<button class="lpj-btn lpj-btn-green" data-act="validate-next" style="margin-left:0"' + (ok ? '' : ' disabled title="Notez tous les critères"') + '>' + (pubNow() ? (S.travail.graded === false ? 'Publier' : 'Valider') : 'Valider sans publier') + ' et corriger le suivant →</button>';
   }
   function nextBtn() {
     var n = S.travail && S.depot ? remaining(S.travail, S.depot.id) : 0;
@@ -984,7 +1003,7 @@
   }
   function refreshSum() {
     var el = root.querySelector('[data-sum]');
-    if (el) { el.innerHTML = sumHtml(compute(), S.depot.status === 'valide'); }
+    if (el) { el.innerHTML = sumHtml(compute(), locked(S.depot)); }
   }
   function depotPayload(action) {
     var d = S.depot, scores = {};
@@ -1005,12 +1024,12 @@
     list.forEach(function (y, n) { if (y.id === curId) { i = n; } });
     for (k = 1; k <= list.length; k++) {
       x = list[(i + k) % list.length];
-      if (x && x.id !== curId && x.status !== 'valide' && x.status !== 'groupe') { return x; }
+      if (x && x.id !== curId && !locked(x) && x.status !== 'groupe') { return x; }
     }
     return null;
   }
   function remaining(t, curId) {
-    return orderedDepots(t).filter(function (x) { return x.id !== curId && x.status !== 'valide' && x.status !== 'groupe'; }).length;
+    return orderedDepots(t).filter(function (x) { return x.id !== curId && !locked(x) && x.status !== 'groupe'; }).length;
   }
   function goNext(curId) {
     var tid = S.travail.id;
@@ -1021,17 +1040,23 @@
     });
   }
   function saveDepot(action, thenNext) {
-    var d = S.depot;
+    var d = S.depot, quiet = false;
     if (action === 'validate' && !compute().complete && S.travail.graded !== false) { toast('Notez tous les critères avant de valider.', true); return; }
+    if (action === 'validate' && !pubNow()) { action = 'validate_hidden'; quiet = true; }
     S.busy = true;
-    api('depots/' + d.id, { method: 'PUT', body: depotPayload(action) }).then(function (nd) {
+    api('depots/' + d.id, { method: 'PUT', body: action === 'publish' ? { action: 'publish' } : depotPayload(action) }).then(function (nd) {
       S.busy = false; S.depot = nd; S.dirty = false;
+      if (quiet) {
+        if (thenNext) { toast('Validé, pas encore publié. Dépôt suivant…'); goNext(d.id).catch(function (e) { toast(e.message, true); drawDepot(); }); return; }
+        toast('Validé sans publier : les apprentis ne voient encore rien.'); drawDepot(); return;
+      }
+      if (action === 'publish') { toast(S.travail.graded === false ? 'Publié : les apprentis voient maintenant votre retour.' : 'Publié : les apprentis voient maintenant leur note.'); drawDepot(); return; }
       if (action === 'validate' && thenNext) {
         toast(S.travail.graded === false ? 'Publié. Dépôt suivant…' : 'Validé et publié. Dépôt suivant…');
         goNext(d.id).catch(function (e) { toast(e.message, true); drawDepot(); });
         return;
       }
-      toast(action === 'validate' ? (S.travail.graded === false ? 'Publié : les apprentis voient maintenant votre retour.' : 'Validé : les apprentis voient maintenant leur note.') : (action === 'unvalidate' ? 'Publication retirée : vous pouvez modifier.' : 'Enregistré.'));
+      toast(action === 'validate' ? (S.travail.graded === false ? 'Publié : les apprentis voient maintenant votre retour.' : 'Validé : les apprentis voient maintenant leur note.') : (action === 'unvalidate' ? (d.status === 'corrige' ? 'Validation retirée : vous pouvez modifier.' : 'Publication retirée : vous pouvez modifier.') : 'Enregistré.'));
       drawDepot();
     }).catch(function (e) { S.busy = false; toast(e.message, true); });
   }
@@ -1485,7 +1510,7 @@
   root.addEventListener('click', function (e) {
     var seg = e.target.closest('[data-seg]');
     if (seg && S.depot) {
-      if (S.depot.status === 'valide') { toast('Retirez la publication pour modifier.', true); return; }
+      if (locked(S.depot)) { toast(S.depot.status === 'corrige' ? 'Retirez la validation pour modifier.' : 'Retirez la publication pour modifier.', true); return; }
       var name = seg.getAttribute('data-seg'), v = parseInt(seg.getAttribute('data-v'), 10);
       if (name.indexOf('c:') === 0) {
         var id = name.slice(2);
@@ -1554,15 +1579,28 @@
       else if (a === 'ai-one') { aiOne(); }
       else if (a === 'save-depot') { saveDepot('save'); }
       else if (a === 'validate-next') {
-        ask('Valider, publier et passer au suivant ?', 'Les apprentis verront leur note et votre retour. Le dépôt suivant à corriger s’ouvre ensuite.', 'Valider et continuer').then(function (ok) { if (ok) { saveDepot('validate', true); } });
+        if (!pubNow()) { saveDepot('validate', true); } else {
+          ask('Valider, publier et passer au suivant ?', 'Les apprentis verront leur note et votre retour. Le dépôt suivant à corriger s’ouvre ensuite.', 'Valider et continuer').then(function (ok) { if (ok) { saveDepot('validate', true); } });
+        }
       }
       else if (a === 'next-depot') { if (S.dirty) { ask('Quitter sans enregistrer ?', 'Vos dernières modifications ne sont pas enregistrées.', 'Continuer').then(function (ok) { if (ok) { S.dirty = false; goNext(S.depot.id).catch(function (e) { toast(e.message, true); }); } }); } else { goNext(S.depot.id).catch(function (e) { toast(e.message, true); }); } }
       else if (a === 'validate') {
-        ask('Valider et publier ?', 'Les deux apprentis verront leur note, la grille avec vos commentaires et votre retour.', 'Valider et publier').then(function (ok) { if (ok) { saveDepot('validate'); } });
+        if (!pubNow()) { saveDepot('validate'); } else {
+          ask('Valider et publier ?', 'Les deux apprentis verront leur note, la grille avec vos commentaires et votre retour.', 'Valider et publier').then(function (ok) { if (ok) { saveDepot('validate'); } });
+        }
       } else if (a === 'unvalidate') { saveDepot('unvalidate'); }
+      else if (a === 'publish-one') {
+        ask('Publier cette correction ?', 'Les apprentis verront leur note, la grille avec vos commentaires et votre retour.', 'Publier').then(function (ok) { if (ok) { saveDepot('publish'); } });
+      } else if (a === 'publish-all') {
+        var nPub = S.travail.depots.filter(function (x) { return x.status === 'corrige'; }).length;
+        ask('Publier ' + nPub + ' correction' + (nPub > 1 ? 's' : '') + ' ?', 'Les apprentis concernés verront leur note, la grille avec vos commentaires et votre retour.', 'Publier').then(function (ok) {
+          if (!ok) { return; }
+          api('travaux/' + S.travail.id + '/publier', { method: 'POST' }).then(function (r) { toast(r.publies + ' correction' + (r.publies > 1 ? 's' : '') + ' publiée' + (r.publies > 1 ? 's' : '') + '.'); showTravail(S.travail.id); }).catch(function (er) { toast(er.message, true); });
+        });
+      }
       else if (a === 'late-excuse') {
         var on = act.getAttribute('data-on') === '1';
-        if (S.depot.status === 'valide') {
+        if (locked(S.depot)) {
           ask(on ? 'Supprimer la pénalité de retard ?' : 'Rétablir la pénalité de retard ?', on ? 'Aucun point ne sera retiré pour ce retard. La note publiée est recalculée tout de suite.' : 'La pénalité de retard est à nouveau retirée de la note publiée.', on ? 'Supprimer la pénalité' : 'Rétablir la pénalité').then(function (ok) {
             if (!ok) { return; }
             api('depots/' + S.depot.id, { method: 'PUT', body: { action: 'excuse', retard_excuse: on } }).then(function (nd) { S.depot = nd; toast(on ? 'Pénalité supprimée : note mise à jour.' : 'Pénalité rétablie : note mise à jour.'); drawDepot(); }).catch(function (er) { toast(er.message, true); });
@@ -1613,6 +1651,7 @@
   root.addEventListener('change', function (e) {
     var el = e.target;
     if (el.hasAttribute('data-file')) { setFile(el.files[0]); return; }
+    if (el.hasAttribute('data-pubnow')) { setPubNow(el.checked); refreshSum(); return; }
     if (el.hasAttribute('data-class-status') && S.travail) {
       var map = {}; root.querySelectorAll('[data-class-status]').forEach(function (x) { if (x.value) { map[x.getAttribute('data-class-status')] = x.value; } });
       api('travaux/' + S.travail.id, { method: 'PUT', body: { class_status: map } }).then(function (t) { S.travail = t; toast('Statut de la classe enregistré.'); drawTravail(); }).catch(function (er) { toast(er.message, true); drawTravail(); });

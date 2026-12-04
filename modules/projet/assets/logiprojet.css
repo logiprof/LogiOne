@@ -165,6 +165,9 @@
 .lpj-seg button.is-on.is-ai::after{color:var(--yellow)}
 .lpj-sum{position:sticky;bottom:0;background:var(--ink);color:#fff;border-radius:var(--radius);padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-top:12px;z-index:2}
 .lpj-sum b{font-size:20px;color:var(--yellow)}
+.lpj-sum .lpj-pubnow{color:#fff;font-size:14px;margin:0;gap:6px}
+.lpj-sum .lpj-pubnow input{accent-color:var(--yellow)}
+.lpj-badge.st-corrige{background:#E6EEF8;color:#1F4E8C}
 .lpj-sum>.lpj-btn{margin-left:0}.lpj-sum>.lpj-btn:first-of-type{margin-left:auto}
 .lpj-alert{border-radius:var(--radius);padding:11px 14px;margin-bottom:14px;font-size:14px;border:1.5px solid}
 .lpj-alert.is-y{background:var(--yellow-soft);border-color:var(--yellow);color:var(--yellow-ink)}

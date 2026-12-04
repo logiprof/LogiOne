@@ -90,7 +90,7 @@ class LogiProjet_Claude {
 			if ( 'groupe' === $d['status'] ) {
 				continue; // Groupe enregistré, pas encore de fichier.
 			}
-			if ( 'valide' === $d['status'] && ! $tous ) {
+			if ( ( 'valide' === $d['status'] || 'corrige' === $d['status'] ) && ! $tous ) {
 				++$ignores;
 				continue;
 			}
@@ -264,8 +264,8 @@ class LogiProjet_Claude {
 				$warnings[] = $ref . ' : ce groupe n’a pas de fichier déposé, ignoré.';
 				continue;
 			}
-			if ( 'valide' === $d['status'] ) {
-				$warnings[] = $ref . ' : déjà validé, laissé tel quel. Retirez la publication pour réimporter.';
+			if ( 'valide' === $d['status'] || 'corrige' === $d['status'] ) {
+				$warnings[] = $ref . ' : déjà validé, laissé tel quel. Retirez la validation pour réimporter.';
 				continue;
 			}
 			$res = LogiProjet_AI::normalize( (array) $it, (array) $t['grille'] );

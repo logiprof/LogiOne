@@ -166,7 +166,7 @@ class LogiProjet_Print {
 			<?php if ( ! empty( $fb['piste'] ) ) : ?><p><b>Piste d’amélioration :</b> <?php echo nl2br( esc_html( $fb['piste'] ) ); ?></p><?php endif; ?>
 		</div>
 	</div>
-	<div class="foot"><span>LogiProf · <?php echo esc_html( LogiProjet_Sensei::user_label( $t['author_id'] ) ); ?> · <?php echo esc_html( $t['module'] ? 'Module ' . $t['module'] . ' · ' : '' ); ?>Grille d’évaluation</span><span><?php echo esc_html( $d && 'valide' === $d['status'] ? 'Validée le ' . get_date_from_gmt( $d['validated_at'], 'd.m.Y' ) : ( $d ? 'Non validée' : '' ) ); ?></span></div>
+	<div class="foot"><span>LogiProf · <?php echo esc_html( LogiProjet_Sensei::user_label( $t['author_id'] ) ); ?> · <?php echo esc_html( $t['module'] ? 'Module ' . $t['module'] . ' · ' : '' ); ?>Grille d’évaluation</span><span><?php echo esc_html( $d && in_array( $d['status'], array( 'valide', 'corrige' ), true ) ? 'Validée le ' . get_date_from_gmt( $d['validated_at'], 'd.m.Y' ) : ( $d ? 'Non validée' : '' ) ); ?></span></div>
 </section>
 		<?php endforeach; ?>
 </body></html>
@@ -203,6 +203,7 @@ class LogiProjet_Print {
 		$labels = array(
 			'depose'  => 'Remis',
 			'propose' => 'À valider',
+			'corrige' => 'Validé, pas publié',
 			'valide'  => 'Validé',
 			'erreur'  => 'Erreur IA',
 			'groupe'  => 'En cours, pas remis',

@@ -63,6 +63,11 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.29
+
+- **LogiProjet : valider sans publier tout de suite.** En bas de la correction, décoche « Montrer tout de suite aux apprentis » : le bouton devient « Valider sans publier » (ou « Valider sans publier et corriger le suivant → »). La correction est terminée et la note figée, mais les apprentis ne voient encore rien (badge « Validé · pas publié »). Ton choix est retenu pour les corrections suivantes.
+- Pour publier : « Publier maintenant » sur le dépôt, ou « Publier les corrections (n) » sur la page du travail pour tout publier d'un coup. « Retirer la validation » permet de modifier à nouveau.
+
 ## Nouveautés 1.56.28
 
 **LogiProjet : enchaîner les corrections.** Sur la correction d'un dépôt, nouveau bouton « Valider et corriger le suivant → » : la note est validée et publiée, puis le dépôt suivant à corriger s'ouvre directement (dans l'ordre de la page du travail, classe par classe ; les dépôts déjà validés et les groupes qui n'ont rien remis sont sautés). Sur un dépôt déjà validé, « Corriger le suivant → » indique combien il en reste. Quand tout est corrigé, retour à la page du travail.
