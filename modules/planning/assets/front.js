@@ -48,7 +48,7 @@
 
 	function courseRow(course, show) {
 		var img = course.image ? '<img src="' + esc(course.image) + '" alt="" loading="lazy">' : '<span class="lpl-thumb-empty" aria-hidden="true"></span>';
-		return '<a class="lpl-course" href="' + esc(course.url) + '">' +
+		return '<a class="lpl-course" href="' + esc(course.url) + '" target="_blank" rel="noopener">' +
 			'<span class="lpl-thumb">' + img + '</span>' +
 			'<span class="lpl-course-text"><strong>' + esc(course.title) + '</strong>' + (course.summary ? '<small>' + esc(course.summary) + '</small>' : '') + '</span>' +
 			'<span class="lpl-course-progress">' + progressBar(course.progress, show) + '</span>' +
@@ -297,6 +297,15 @@
 
 		draw();
 	}
+
+	/* LogiOne 1.56.30 : les cours s'ouvrent dans un nouvel onglet, même si le thème intercepte les clics sur les liens. */
+	window.addEventListener('click', function (e) {
+		var a = e.target && e.target.closest ? e.target.closest('a.lpl-course') : null;
+		if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) { return; }
+		e.preventDefault(); e.stopPropagation();
+		var w = window.open(a.href, '_blank');
+		if (w) { try { w.opener = null; } catch (er) {} } else { window.location.href = a.href; }
+	}, true);
 
 	function boot() { document.querySelectorAll('[data-lpl-app]').forEach(init); }
 	if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }

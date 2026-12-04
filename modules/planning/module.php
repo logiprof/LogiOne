@@ -269,7 +269,7 @@ final class LogiOne_Planning {
 		wp_register_style( 'logiplanning-lms', plugins_url( 'assets/admin.css', __FILE__ ), array(), self::VERSION );
 		wp_register_script( 'logiplanning-lms', plugins_url( 'assets/admin.js', __FILE__ ), array(), self::VERSION, true );
 		wp_register_style( 'logiplanning-front', plugins_url( 'assets/front.css', __FILE__ ), array(), self::VERSION );
-		wp_register_script( 'logiplanning-front', plugins_url( 'assets/front.js', __FILE__ ), array(), self::VERSION, true );
+		wp_register_script( 'logiplanning-front', plugins_url( 'assets/front.js', __FILE__ ), array(), self::VERSION . '-' . ( defined( 'LOGIPILOT_VERSION' ) ? LOGIPILOT_VERSION : '' ), true );
 	}
 
 	/** Administration (plans, import, journées…). */

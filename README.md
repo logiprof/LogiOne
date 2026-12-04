@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.30
+
+- **LogiPlanning : les cours s'ouvrent dans un nouvel onglet.** Quand on clique sur un cours affecté dans le planning, il s'ouvre dans un nouvel onglet : la page LogiPlanning reste ouverte derrière. Ça fonctionne aussi avec les thèmes qui interceptent les clics.
+
 ## Nouveautés 1.56.29
 
 - **LogiProjet : valider sans publier tout de suite.** En bas de la correction, décoche « Montrer tout de suite aux apprentis » : le bouton devient « Valider sans publier » (ou « Valider sans publier et corriger le suivant → »). La correction est terminée et la note figée, mais les apprentis ne voient encore rien (badge « Validé · pas publié »). Ton choix est retenu pour les corrections suivantes.
