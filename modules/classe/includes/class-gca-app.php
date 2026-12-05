@@ -466,6 +466,7 @@ class GCA_App
             'report_ready' => array('type' => 'success', 'text' => 'Rapport généré.'),
             'task_done' => array('type' => 'success', 'text' => 'Tâche marquée comme traitée.'),
             'absence_justified' => array('type' => 'success', 'text' => 'Absence validée sans envoi d’e-mail. Le jour et les périodes justifiées sont mémorisés dans la fiche de l’apprenti.'),
+            'absence_non_justifiable' => array('type' => 'success', 'text' => 'Absence enregistrée comme non justifiable. Les périodes restent comptées comme non justifiées et la décision est mémorisée dans la fiche de l’apprenti.'),
             'absence_justification_missing' => array('type' => 'error', 'text' => 'Indiquez l’apprenti, le jour et le nombre de périodes d’absence à justifier.'),
             'absence_justification_bad_date' => array('type' => 'error', 'text' => 'La date du justificatif d’absence n’est pas valide.'),
             'task_saved' => array('type' => 'success', 'text' => 'Action à traiter modifiée.'),
@@ -689,6 +690,7 @@ class GCA_App
                     </label>
                 </div>
                 <button class="gca-button gca-button-primary" type="submit">Enregistrer le justificatif</button>
+                <button class="gca-button gca-button-danger" type="submit" name="gca_absence_mode" value="non_justifiable" data-gca-confirm="Enregistrer cette absence comme non justifiable ? Les périodes restent comptées comme non justifiées.">Non justifiable</button>
             </form>
         </section>
 
@@ -790,6 +792,7 @@ class GCA_App
                                                     <input type="number" min="0.01" max="<?php echo esc_attr($this->format_decimal($absence_periods_to_justify)); ?>" step="0.01" name="absence_justified_delta" placeholder="<?php echo esc_attr('Max ' . $this->format_decimal($absence_periods_to_justify)); ?>" required>
                                                 </label>
                                                 <button class="gca-button" type="submit"><?php echo esc_html($this->absence_justification_submit_label($task)); ?></button>
+                                                <button class="gca-button gca-button-danger" type="submit" name="gca_absence_mode" value="non_justifiable" data-gca-confirm="Enregistrer ces périodes comme non justifiables ? Elles restent comptées comme non justifiées, la situation est marquée traitée et la décision est mémorisée dans la fiche de l’apprenti.">Non justifiable</button>
                                             </form>
                                         <?php endif; ?>
                                         <a class="gca-icon-button" href="<?php echo esc_url($this->page_url(array('gca_tab' => 'dashboard', 'gca_action' => 'edit_task', 'task_id' => (int) $task->id))); ?>" title="Modifier l’action">✎</a>
@@ -887,7 +890,7 @@ class GCA_App
 
         $event_filter = $include_updates
             ? "event_type <> 'communication_sent'"
-            : "event_type IN ('warning_confirmed', 'exclusion_confirmed', 'detention_no_show', 'absence_justified', 'task_resolved', 'disciplinary_warning_recorded', 'disciplinary_warning_removed', 'disciplinary_exclusion_recorded', 'disciplinary_exclusion_updated', 'disciplinary_exclusion_deleted', 'expulsion_recorded', 'expulsion_removed', 'wellbeing_council_recorded', 'wellbeing_council_removed', 'contract_break_recorded', 'contract_break_updated', 'contract_break_closed')";
+            : "event_type IN ('warning_confirmed', 'exclusion_confirmed', 'detention_no_show', 'absence_justified', 'absence_non_justifiable', 'task_resolved', 'disciplinary_warning_recorded', 'disciplinary_warning_removed', 'disciplinary_exclusion_recorded', 'disciplinary_exclusion_updated', 'disciplinary_exclusion_deleted', 'expulsion_recorded', 'expulsion_removed', 'wellbeing_council_recorded', 'wellbeing_council_removed', 'contract_break_recorded', 'contract_break_updated', 'contract_break_closed')";
         $events = $wpdb->get_results(
             "SELECT * FROM {$events_table}
              WHERE student_id IN ({$id_list}) AND {$event_filter}
@@ -5313,7 +5316,7 @@ class GCA_App
             $this->add_class_action_group_entry($groups, $communication, $entry);
         }
 
-        $event_types = "'warning_confirmed','exclusion_confirmed','detention_no_show','absence_justified','task_resolved','student_archived','disciplinary_warning_recorded','disciplinary_warning_removed','disciplinary_exclusion_recorded','disciplinary_exclusion_updated','disciplinary_exclusion_deleted','expulsion_recorded','expulsion_removed','wellbeing_council_recorded','wellbeing_council_removed'";
+        $event_types = "'warning_confirmed','exclusion_confirmed','detention_no_show','absence_justified','absence_non_justifiable','task_resolved','student_archived','disciplinary_warning_recorded','disciplinary_warning_removed','disciplinary_exclusion_recorded','disciplinary_exclusion_updated','disciplinary_exclusion_deleted','expulsion_recorded','expulsion_removed','wellbeing_council_recorded','wellbeing_council_removed'";
         $events = $wpdb->get_results(
             "SELECT e.*, s.first_name, s.last_name, s.trainer_company, c.id AS class_id, c.name AS class_name, c.school_year
              FROM {$events_table} e
@@ -5361,7 +5364,7 @@ class GCA_App
         $communications_table = GCA_Database::table('communications');
         $events_table = GCA_Database::table('events');
         $class_sql = $class_id > 0 ? $wpdb->prepare(' AND c.id = %d', $class_id) : '';
-        $event_types = "'warning_confirmed','exclusion_confirmed','detention_no_show','absence_justified','task_resolved','student_archived','disciplinary_warning_recorded','disciplinary_warning_removed','disciplinary_exclusion_recorded','disciplinary_exclusion_updated','disciplinary_exclusion_deleted','expulsion_recorded','expulsion_removed','wellbeing_council_recorded','wellbeing_council_removed'";
+        $event_types = "'warning_confirmed','exclusion_confirmed','detention_no_show','absence_justified','absence_non_justifiable','task_resolved','student_archived','disciplinary_warning_recorded','disciplinary_warning_removed','disciplinary_exclusion_recorded','disciplinary_exclusion_updated','disciplinary_exclusion_deleted','expulsion_recorded','expulsion_removed','wellbeing_council_recorded','wellbeing_council_removed'";
 
         $communications_count = (int) $wpdb->get_var(
             "SELECT COUNT(*)
@@ -7298,6 +7301,12 @@ class GCA_App
             $this->redirect_notice('dashboard', 'not_found');
         }
 
+        if ($this->absence_mode_is_non_justifiable()) {
+            $this->save_absence_non_justifiable_for_student($student, $absence_date, $delta, array('source' => 'manual'));
+            wp_safe_redirect($this->page_url(array('gca_tab' => 'dashboard', 'gca_notice' => 'absence_non_justifiable')) . '#gca-absence-justification');
+            exit;
+        }
+
         $this->save_absence_justification_for_student(
             $student,
             $absence_date,
@@ -7343,6 +7352,36 @@ class GCA_App
             $this->redirect_notice('dashboard', 'not_found');
         }
 
+        if ($this->absence_mode_is_non_justifiable()) {
+            $this->save_absence_non_justifiable_for_student(
+                $student,
+                $absence_date,
+                $delta,
+                array(
+                    'source' => 'task',
+                    'task_id' => $task_id,
+                    'task_type' => (string) $task->task_type,
+                    'threshold_value' => (string) $task->threshold_value,
+                    'message' => (string) $task->message,
+                )
+            );
+            // La situation est traitée : la tâche garde sa clé (même nombre de périodes), elle ne revient donc pas tant que les absences importées ne changent pas.
+            $this->importer->resolve_task($task_id);
+            GCA_Database::log(
+                'absence_non_justifiable',
+                'task',
+                $task_id,
+                array(
+                    'student_id' => (int) $task->student_id,
+                    'task_type' => (string) $task->task_type,
+                    'absence_date' => $absence_date,
+                    'period_count' => $delta,
+                )
+            );
+            wp_safe_redirect($this->page_url(array('gca_tab' => 'dashboard', 'gca_notice' => 'absence_non_justifiable')) . '#gca-situations');
+            exit;
+        }
+
         $result = $this->save_absence_justification_for_student(
             $student,
             $absence_date,
@@ -7374,6 +7413,39 @@ class GCA_App
 
         wp_safe_redirect($this->page_url(array('gca_tab' => 'dashboard', 'gca_notice' => 'absence_justified')) . '#gca-situations');
         exit;
+    }
+
+    private function absence_mode_is_non_justifiable(): bool
+    {
+        return sanitize_key(wp_unslash($_POST['gca_absence_mode'] ?? '')) === 'non_justifiable';
+    }
+
+    /**
+     * LogiOne 1.56.33 : absence déclarée non justifiable.
+     * Rien n'est retiré du compteur : les périodes restent non justifiées. Seule la décision est mémorisée (événement de la fiche).
+     */
+    private function save_absence_non_justifiable_for_student(object $student, string $absence_date, float $period_count, array $context = array()): void
+    {
+        $period_count = max(0.0, $period_count);
+        $source = sanitize_key((string) ($context['source'] ?? 'manual')) ?: 'manual';
+        $payload = array(
+            'absence_date' => $absence_date,
+            'source' => $source,
+            'task_id' => max(0, (int) ($context['task_id'] ?? 0)),
+            'task_type' => (string) ($context['task_type'] ?? ''),
+            'threshold_value' => (string) ($context['threshold_value'] ?? ''),
+            'message' => (string) ($context['message'] ?? ''),
+            'period_count' => $period_count,
+            'imported_absence_count' => max(0.0, (float) ($student->absence_count ?? 0)),
+            'remaining_absence_count' => $this->actionable_absence_count($student),
+            'remaining_absence_rate' => $this->actionable_absence_rate($student),
+            'resolved_by' => get_current_user_id(),
+        );
+
+        GCA_Database::add_event((int) $student->id, 'absence_non_justifiable', 'Absence non justifiable', $payload);
+        if ($source !== 'task') {
+            GCA_Database::log('absence_non_justifiable', 'student', (int) $student->id, $payload);
+        }
     }
 
     private function save_absence_justification_for_student(object $student, string $absence_date, float $period_count, array $context = array()): array
@@ -10361,6 +10433,7 @@ class GCA_App
             'exclusion_confirmed' => 'Exclusion',
             'detention_no_show' => 'Retenue manquée',
             'absence_justified' => 'Absence validée',
+            'absence_non_justifiable' => 'Absence non justifiable',
             'task_resolved' => 'Action marquée comme traitée',
             'student_report_sent' => 'Rapport envoyé',
             'trainer_bulk_message_sent' => 'E-mail individuel formateur',
@@ -10460,6 +10533,13 @@ class GCA_App
             }
             $detail .= '. Périodes justifiées : ' . $justified_delta . ' / total justifié : ' . $justified_total . ' / importé : ' . $imported_count . ' / reste à traiter : ' . $remaining_count . ' (' . $remaining_rate . ' %).';
             return $detail . ($message !== '' ? ' ' . $message . '.' : '');
+        }
+
+        if ($event->event_type === 'absence_non_justifiable') {
+            $absence_date = $this->display_date_only((string) ($payload['absence_date'] ?? ''));
+            $detail = 'Absence déclarée non justifiable' . ($absence_date !== '' ? ' le ' . $absence_date : '');
+            $detail .= '. Périodes : ' . $this->format_decimal($payload['period_count'] ?? 0) . ' (restent non justifiées) / non justifié à ce moment : ' . $this->format_decimal($payload['remaining_absence_count'] ?? 0) . ' (' . $this->format_decimal($payload['remaining_absence_rate'] ?? 0) . ' %).';
+            return $detail;
         }
 
         if ($event->event_type === 'task_resolved') {

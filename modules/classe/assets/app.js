@@ -86,7 +86,7 @@ function gcaSetRichEditorValue(source, value) {
 
 document.addEventListener('submit', function (event) {
     const form = event.target;
-    const message = form.getAttribute('data-gca-confirm');
+    const message = (event.submitter && event.submitter.getAttribute('data-gca-confirm')) || form.getAttribute('data-gca-confirm');
 
     gcaSyncRichEditors(form);
 

@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.33
+
+- **LogiClasses : absence non justifiable.** À côté de « Justifier sans e-mail » (dans « Situations à traiter ») et de « Enregistrer le justificatif » (dans « Ajouter un justificatif d'absence »), un bouton rouge « Non justifiable ». Les périodes indiquées restent comptées comme non justifiées, la situation est marquée traitée, et la décision (jour, nombre de périodes) apparaît dans « Actions déjà entreprises » sur la fiche de l'apprenti.
+
 ## Nouveautés 1.56.32
 
 - **LogiPlanning : toutes les salles de la journée.** En présentiel, quand chaque classe a sa salle, l'étiquette « Présentiel » et la bande verte « En classe » affichent toutes les salles (sans doublon), et plus seulement celle de la première classe.
