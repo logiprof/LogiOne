@@ -439,6 +439,12 @@
 .lge-due { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-weight: 600; font-size: 14px; color: var(--ink); }
 .lge-due.is-soon { color: var(--yellow-ink); }
 .lge-due.is-late { color: var(--red); }
+.lge-team { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 4px; padding: 8px 12px; border-radius: 10px; background: #F1F4EF; font-size: 14px; color: var(--ink); }
+.lge-team-txt strong { font-size: 16px; font-weight: 800; }
+.lge-team-txt { white-space: nowrap; }
+.lge-team-dots { display: inline-flex; flex-wrap: nowrap; gap: 4px; flex-shrink: 0; }
+.lge-team-dots i { width: 11px; height: 11px; border-radius: 50%; background: #D5DBD2; }
+.lge-team-dots i.is-done { background: var(--green, #2E6B3A); }
 .lge-history { margin-top: 32px; }
 .lge-history > summary { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; font-size: 18px; font-weight: 700; color: var(--ink); }
 .lge-history > summary::-webkit-details-marker { display: none; }

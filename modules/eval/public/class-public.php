@@ -795,7 +795,9 @@ class LOGIEVAL_Public {
         $eid = (int)$ens['id'];
         global $wpdb; $t = LOGIEVAL_Database::tables();
         $evals = $wpdb->get_results($wpdb->prepare(
-            "SELECT ev.*,cl.nom AS classe_nom,ee.statut AS mon_statut
+            "SELECT ev.*,cl.nom AS classe_nom,ee.statut AS mon_statut,
+                    (SELECT COUNT(*) FROM {$t['eval_enseignant']} ea WHERE ea.evaluation_id=ev.id) AS nb_ens,
+                    (SELECT COUNT(*) FROM {$t['eval_enseignant']} eb WHERE eb.evaluation_id=ev.id AND eb.statut='termine') AS nb_done
              FROM {$t['evaluations']} ev
              INNER JOIN {$t['eval_enseignant']} ee ON ee.evaluation_id=ev.id AND ee.enseignant_id=%d
              INNER JOIN {$t['classes']} cl ON cl.id=ev.classe_id
@@ -875,6 +877,12 @@ class LOGIEVAL_Public {
                 <h4><?=esc_html($ev['classe_nom'])?></h4>
                 <p class="logieval-semestre"><?=esc_html($ev['semestre'])?></p>
                 <p class="lge-due <?=esc_attr($due)?>">À rendre le <?=esc_html(date_i18n('d.m.Y', strtotime($ev['date_echeance'])))?> · <?=esc_html(self::days_label($ev['date_echeance']))?></p>
+                <?php $nb_ens = (int)($ev['nb_ens'] ?? 0); $nb_done = (int)($ev['nb_done'] ?? 0); if ($nb_ens > 0): // 1.56.34 : avancement des collègues ?>
+                <div class="lge-team" title="<?=esc_attr($nb_done.' enseignant'.($nb_done>1?'s':'').' sur '.$nb_ens.' ont terminé')?>">
+                    <span class="lge-team-txt">Terminé par <strong><?=$nb_done?>/<?=$nb_ens?></strong> enseignant<?=$nb_ens>1?'s':''?></span>
+                    <span class="lge-team-dots" aria-hidden="true"><?php for ($i = 0; $i < $nb_ens; $i++): ?><i class="<?=$i < $nb_done ? 'is-done' : ''?>"></i><?php endfor ?></span>
+                </div>
+                <?php endif ?>
                 <a href="<?=esc_url(self::page_link(['logieval_eval'=>(int)$ev['id']]))?>" class="logieval-btn logieval-btn-primary">Évaluer →</a>
             </div><?php endforeach ?></div>
             <?php endif ?>
