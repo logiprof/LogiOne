@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.37
+
+- **Guide LogiEval (PDF) :** nouvelle section « 9 · Supprimer une évaluation » dans la partie B (maître de classe), page 11, et dans le sommaire.
+
 ## Nouveautés 1.56.36
 
 - **LogiEval : supprimer une évaluation depuis sa page.** Le maître de classe trouve maintenant, en haut de chaque évaluation de ses classes (en cours ou clôturée), un bouton « Supprimer l'évaluation », avec double confirmation. Le bouton « Supprimer » de « Mes classes » reste disponible.
