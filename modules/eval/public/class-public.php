@@ -1221,6 +1221,15 @@ class LOGIEVAL_Public {
                 </button>
             </div>
             <?php endif ?>
+            <?php if ($is_maitre && !$is_test_mode): // 1.56.36 : le maître de classe peut toujours supprimer l'évaluation depuis sa page ?>
+            <form method="post" class="lge-delete-eval" action="<?=esc_url(self::page_link([]))?>"
+                  onsubmit="return confirm('Supprimer définitivement l’évaluation <?=esc_attr(esc_js($classe['nom'].' – '.$eval['semestre']))?> ?\n\nToutes les réponses de TOUS les enseignants et les notes seront effacées. Cela ne peut pas être annulé.') ? confirm('Dernière confirmation : supprimer définitivement ?') : false">
+                <?php wp_nonce_field('logieval_delete_eval_'.$eval_id) ?>
+                <input type="hidden" name="logieval_delete_eval_id" value="<?=(int)$eval_id?>">
+                <span>Erreur à la création (mauvaise classe, mauvais semestre…) ? Vous pouvez supprimer cette évaluation.</span>
+                <button type="submit" class="logieval-btn-meval logieval-btn-meval-del">Supprimer l'évaluation</button>
+            </form>
+            <?php endif ?>
             <?php if ($not_assigned): ?>
             <div class="logieval-notice-info">Vous n’êtes pas attribué à cette évaluation : vous voyez l’avancement et les résultats, sans donner de réponses. <?php if (!$is_closed): ?>Pour évaluer aussi, cochez votre nom dans « Modifier l’évaluation » ci-dessus.<?php endif ?></div>
             <?php endif ?>

@@ -477,3 +477,6 @@
     .lge-mobile-status.error { background: #b91c1c; }
     .lge-mobile-status:empty { display: none; }
 }
+
+/* 1.56.36 : suppression depuis la page de l'évaluation (maître de classe) */
+.lge-delete-eval { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border: 1px dashed #f2b8b1; border-radius: 12px; background: var(--white); font-size: 14px; color: var(--muted, #5b6470); }
