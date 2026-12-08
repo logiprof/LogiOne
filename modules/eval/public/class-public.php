@@ -775,6 +775,24 @@ class LOGIEVAL_Public {
             }
         }
 
+        // 1.56.39 : corbeille (restaurer / supprimer définitivement), réservée au maître de la classe
+        if (isset($_POST['logieval_trash_action'], $_POST['logieval_trash_id']) && class_exists('LOGIEVAL_Trash')) {
+            $trash_id = intval($_POST['logieval_trash_id']);
+            $trash_act = sanitize_key(wp_unslash($_POST['logieval_trash_action']));
+            $ens_id_tr = LOGIEVAL_Auth::current_enseignant_id();
+            if (!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'] ?? '')), 'logieval_trash_' . $trash_id)) {
+                $delete_error = "Erreur de sécurité. Rechargez la page et réessayez.";
+            } elseif (!LOGIEVAL_Trash::can_manage($trash_id, (int)$ens_id_tr)) {
+                $delete_error = "Action refusée : vous n'êtes pas maître de cette classe.";
+            } elseif ($trash_act === 'restore') {
+                if (LOGIEVAL_Trash::restore($trash_id)) { $restore_success = true; }
+                else { $delete_error = "La restauration n'a pas pu être faite."; }
+            } elseif ($trash_act === 'purge') {
+                LOGIEVAL_Trash::forget($trash_id);
+                $purge_success = true;
+            }
+        }
+
         // Handle evaluation deletion (POST form, no JS required)
         if (isset($_POST['logieval_delete_eval_id'])) {
             $del_eval_id = intval($_POST['logieval_delete_eval_id']);
@@ -785,17 +803,12 @@ class LOGIEVAL_Public {
                 $t_del  = LOGIEVAL_Database::tables();
                 $eval_del = LOGIEVAL_Database::get_row($t_del['evaluations'], ['id' => $del_eval_id]);
                 if ($eval_del && LOGIEVAL_Auth::is_maitre($ens_id_del, (int)$eval_del['classe_id'])) {
-                    global $wpdb;
-                    $wpdb->delete($t_del['notes_ref'],       ['evaluation_id_dest'   => $del_eval_id]);
-                    $wpdb->delete($t_del['notes_ref'],       ['evaluation_id_source' => $del_eval_id]);
-                    $wpdb->delete($t_del['non_evaluables'],  ['evaluation_id'        => $del_eval_id]);
-                    $wpdb->delete($t_del['arbitrages'],      ['evaluation_id'        => $del_eval_id]);
-                    $wpdb->delete($t_del['reponses'],        ['evaluation_id'        => $del_eval_id]);
-                    $wpdb->delete($t_del['eval_enseignant'], ['evaluation_id'        => $del_eval_id]);
-                    $wpdb->delete($t_del['evaluations'],     ['id'                   => $del_eval_id]);
-                    LOGIEVAL_Calculator::unfreeze_grid($del_eval_id);
-                    delete_transient('logieval_class_report_key_'.$del_eval_id);
-                    $delete_success = true;
+                    // 1.56.39 : archivée dans la corbeille du maître de classe avant d'être retirée.
+                    if (class_exists('LOGIEVAL_Trash') && LOGIEVAL_Trash::archive_and_delete($del_eval_id, $ens_id_del)) {
+                        $delete_success = true;
+                    } else {
+                        $delete_error = "La suppression n'a pas pu être faite (archivage impossible). Rien n'a été effacé.";
+                    }
                 } else {
                     $delete_error = "Suppression refusée : vous n'êtes pas maître de cette classe.";
                 }
@@ -832,11 +845,15 @@ class LOGIEVAL_Public {
             <?= self::hero(['title'=>'Bonjour '.$ens['prenom'], 'lead'=>'Vos évaluations de la posture professionnelle des apprenti·es, au même endroit.', 'user'=>$ens, 'art'=>true]) ?>
             <div class="lge-body">
             <?= self::demo_banner() ?>
-            <?php if (!empty($delete_success) || !empty($reopen_success)): ?>
+            <?php if (!empty($delete_success) || !empty($reopen_success) || !empty($restore_success) || !empty($purge_success)): ?>
             <script>if (window.history && history.replaceState) { history.replaceState(null, '', location.href); }</script>
             <?php endif ?>
             <?php if (!empty($delete_success)): ?>
-            <div class="logieval-notice-success">✅ Évaluation supprimée avec succès.</div>
+            <div class="logieval-notice-success">✅ Évaluation supprimée. Elle est gardée dans « Évaluations supprimées » (en bas de « Mes classes ») : vous pouvez la restaurer en cas d'erreur.</div>
+            <?php elseif (!empty($restore_success)): ?>
+            <div class="logieval-notice-success">✅ Évaluation restaurée, avec toutes les réponses des enseignants.</div>
+            <?php elseif (!empty($purge_success)): ?>
+            <div class="logieval-notice-success">✅ Évaluation supprimée définitivement.</div>
             <?php elseif (!empty($reopen_success)): ?>
             <div class="logieval-notice-success">✅ Évaluation réouverte avec succès.</div>
             <?php elseif (!empty($delete_error)): ?>
@@ -952,7 +969,7 @@ class LOGIEVAL_Public {
                             </form>
                             <?php endif ?>
                             <form method="post" style="display:inline"
-                                  onsubmit="return confirm('Supprimer définitivement l’évaluation <?=esc_attr(esc_js($mev['classe_nom'].' – '.$mev['semestre']))?> ?\n\nToutes les réponses de TOUS les enseignants et les notes seront effacées. Cela ne peut pas être annulé.') ? confirm('Dernière confirmation : supprimer définitivement ?') : false">
+                                  onsubmit="return confirm('Supprimer l’évaluation <?=esc_attr(esc_js($mev['classe_nom'].' – '.$mev['semestre']))?> ?\n\nElle disparaît pour tous les enseignants. Vous pourrez la restaurer depuis « Évaluations supprimées », en bas de « Mes classes ».') ? confirm('Confirmer la suppression ?') : false">
                                 <?php wp_nonce_field('logieval_delete_eval_'.$mev['id']) ?>
                                 <input type="hidden" name="logieval_delete_eval_id" value="<?=(int)$mev['id']?>">
                                 <button type="submit" class="logieval-btn-meval logieval-btn-meval-del" title="Supprimer cette évaluation">Supprimer</button>
@@ -961,6 +978,33 @@ class LOGIEVAL_Public {
                     </div>
                     <?php endforeach ?>
                 </div>
+                <?php endif ?>
+                <?php $trash = class_exists('LOGIEVAL_Trash') ? LOGIEVAL_Trash::for_classes($maitre_class_ids) : []; if ($trash): ?>
+                <details class="lge-trash">
+                    <summary>🗑 Évaluations supprimées (<?=count($trash)?>)</summary>
+                    <p class="lge-section-help">Visibles par vous seul, maître de classe. « Restaurer » remet l'évaluation exactement comme avant, avec toutes les réponses des enseignants.</p>
+                    <?php foreach ($trash as $tid => $tm): ?>
+                    <div class="logieval-meval-row lge-trash-row">
+                        <div class="logieval-meval-info">
+                            <span class="logieval-meval-classe"><?=esc_html($tm['classe_nom'])?></span>
+                            <span class="logieval-meval-sem"><?=esc_html($tm['semestre'])?></span>
+                            <span class="logieval-meval-date">Supprimée le <?=esc_html(date_i18n('d.m.Y à H:i', strtotime($tm['deleted_at'])))?><?=$tm['deleted_by'] !== '' ? ' par '.esc_html($tm['deleted_by']) : ''?> · <?=(int)$tm['nb_rep']?> réponse<?=(int)$tm['nb_rep'] > 1 ? 's' : ''?></span>
+                        </div>
+                        <div class="logieval-meval-actions">
+                            <form method="post" style="display:inline" onsubmit="return confirm('Restaurer cette évaluation avec toutes ses réponses ?')">
+                                <?php wp_nonce_field('logieval_trash_'.$tid) ?>
+                                <input type="hidden" name="logieval_trash_id" value="<?=(int)$tid?>">
+                                <button type="submit" name="logieval_trash_action" value="restore" class="logieval-btn-meval logieval-btn-meval-view">↩ Restaurer</button>
+                            </form>
+                            <form method="post" style="display:inline" onsubmit="return confirm('Supprimer DÉFINITIVEMENT cette évaluation ?\n\nElle ne pourra plus être restaurée.') ? confirm('Dernière confirmation : supprimer définitivement ?') : false">
+                                <?php wp_nonce_field('logieval_trash_'.$tid) ?>
+                                <input type="hidden" name="logieval_trash_id" value="<?=(int)$tid?>">
+                                <button type="submit" name="logieval_trash_action" value="purge" class="logieval-btn-meval logieval-btn-meval-del">Supprimer définitivement</button>
+                            </form>
+                        </div>
+                    </div>
+                    <?php endforeach ?>
+                </details>
                 <?php endif ?>
             </div>
             <?php endif ?>
@@ -1004,7 +1048,7 @@ class LOGIEVAL_Public {
             'audience' => 'maitre',
             'until'    => '2027-02-28',
             'title'    => 'Supprimer une évaluation',
-            'text'     => 'Une erreur à la création (mauvaise classe, mauvais semestre…) ? Le bouton « Supprimer l’évaluation » se trouve maintenant en haut de chaque évaluation de vos classes, en cours ou clôturée.',
+            'text'     => 'Une erreur à la création (mauvaise classe, mauvais semestre…) ? Le bouton « Supprimer l’évaluation » se trouve maintenant en haut de chaque évaluation de vos classes, en cours ou clôturée. Une erreur ? Elle reste récupérable dans « Évaluations supprimées », en bas de « Mes classes ».',
             'page'     => 11,
         ],
     ];
@@ -1275,7 +1319,7 @@ class LOGIEVAL_Public {
             <?php endif ?>
             <?php if ($is_maitre && !$is_test_mode): // 1.56.36 : le maître de classe peut toujours supprimer l'évaluation depuis sa page ?>
             <form method="post" class="lge-delete-eval" action="<?=esc_url(self::page_link([]))?>"
-                  onsubmit="return confirm('Supprimer définitivement l’évaluation <?=esc_attr(esc_js($classe['nom'].' – '.$eval['semestre']))?> ?\n\nToutes les réponses de TOUS les enseignants et les notes seront effacées. Cela ne peut pas être annulé.') ? confirm('Dernière confirmation : supprimer définitivement ?') : false">
+                  onsubmit="return confirm('Supprimer l’évaluation <?=esc_attr(esc_js($classe['nom'].' – '.$eval['semestre']))?> ?\n\nElle disparaît pour tous les enseignants. Vous pourrez la restaurer depuis « Évaluations supprimées », en bas de « Mes classes » sur votre accueil.') ? confirm('Confirmer la suppression ?') : false">
                 <?php wp_nonce_field('logieval_delete_eval_'.$eval_id) ?>
                 <input type="hidden" name="logieval_delete_eval_id" value="<?=(int)$eval_id?>">
                 <span>Erreur à la création (mauvaise classe, mauvais semestre…) ? Vous pouvez supprimer cette évaluation.</span>
@@ -2932,16 +2976,10 @@ class LOGIEVAL_Public {
 
             global $wpdb;
 
-            // Delete all related data in correct order (FK respect)
-            $wpdb->delete($t['notes_ref'],       ['evaluation_id_dest'   => $eval_id]);
-            $wpdb->delete($t['notes_ref'],       ['evaluation_id_source' => $eval_id]);
-            $wpdb->delete($t['non_evaluables'],  ['evaluation_id'        => $eval_id]);
-            $wpdb->delete($t['arbitrages'],      ['evaluation_id'        => $eval_id]);
-            $wpdb->delete($t['reponses'],        ['evaluation_id'        => $eval_id]);
-            $wpdb->delete($t['eval_enseignant'], ['evaluation_id'        => $eval_id]);
-            $wpdb->delete($t['evaluations'],     ['id'                   => $eval_id]);
-            delete_transient('logieval_class_report_key_'.$eval_id);
-            LOGIEVAL_Calculator::unfreeze_grid($eval_id);
+            // 1.56.39 : archivée dans la corbeille du maître de classe avant d'être retirée.
+            if (!class_exists('LOGIEVAL_Trash') || !LOGIEVAL_Trash::archive_and_delete($eval_id, $ens_id)) {
+                wp_send_json_error(['message' => "La suppression n'a pas pu être faite (archivage impossible). Rien n'a été effacé."]); return;
+            }
 
             if ($wpdb->last_error) {
                 error_log('LogiEval delete evaluation DB error: ' . $wpdb->last_error);

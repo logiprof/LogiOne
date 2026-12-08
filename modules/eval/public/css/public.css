@@ -493,3 +493,9 @@
 .lge-news-cta:hover { background: #055a27; }
 .lge-news-ok { background: transparent; border: 1px solid #C9B25A; color: #5C4800; font-weight: 600; font-size: 14px; border-radius: 999px; padding: 8px 14px; cursor: pointer; font-family: inherit; }
 .lge-news-ok:hover { background: #FFF1A8; }
+
+/* 1.56.39 : corbeille des évaluations (maître de classe) */
+.lge-trash { margin-top: 18px; border-top: 1px dashed rgba(217,221,214,.6); padding-top: 12px; color: inherit; }
+.lge-trash > summary { cursor: pointer; font-weight: 700; color: inherit; opacity: .9; font-size: 15px; }
+.lge-trash > .lge-section-help { color: inherit; opacity: .85; margin: 8px 0 10px; }
+.lge-trash-row { opacity: .92; background: #fafaf8; }

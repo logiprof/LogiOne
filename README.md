@@ -63,6 +63,11 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.39
+
+- **LogiEval : les évaluations supprimées sont gardées et restaurables.** Après confirmation, une évaluation supprimée disparaît pour tous les enseignants, mais tout est gardé (réponses, commentaires, « non évaluable », enseignants attribués). Le maître de classe, et lui seul, la retrouve dans « 🗑 Évaluations supprimées », en bas de « Mes classes » sur son accueil : « ↩ Restaurer » la remet exactement comme avant, « Supprimer définitivement » l'efface pour de bon (double confirmation). Une suppression faite depuis l'administration va aussi dans cette corbeille. Aucune table n'est modifiée.
+- Le guide PDF (page 11) et la bulle « Nouveau » l'expliquent.
+
 ## Nouveautés 1.56.38
 
 - **LogiEval : bulle « Nouveau » sur l'accueil.** Les maîtres de classe voient en haut de leur accueil une bulle jaune qui présente la suppression d'une évaluation, avec un bouton « Voir dans le guide (page 11) » qui ouvre le guide PDF à la bonne page. « J'ai compris » la fait disparaître pour cet enseignant. Elle disparaît d'elle-même après le 28 février 2027.

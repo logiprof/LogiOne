@@ -717,6 +717,12 @@ class LOGIEVAL_Admin {
         }
 
         $t = LOGIEVAL_Database::tables();
+        // 1.56.39 : même suppression depuis l'administration, l'évaluation va dans la corbeille du maître de classe.
+        if (class_exists('LOGIEVAL_Trash')) {
+            if (LOGIEVAL_Trash::archive_and_delete($id, 0)) { wp_send_json_success(); return; }
+            wp_send_json_error(['message' => "La suppression n'a pas pu être faite (archivage impossible). Rien n'a été effacé."]);
+            return;
+        }
         $wpdb->delete($t['notes_ref'],       ['evaluation_id_dest'   => $id]);
         $wpdb->delete($t['notes_ref'],       ['evaluation_id_source' => $id]);
         $wpdb->delete($t['non_evaluables'],  ['evaluation_id'        => $id]);
