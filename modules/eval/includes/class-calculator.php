@@ -350,7 +350,8 @@ class LOGIEVAL_Calculator {
         $t = LOGIEVAL_Database::tables();
         return $wpdb->get_results($wpdb->prepare(
             "SELECT e.id, e.prenom, e.nom, ee.statut, ee.date_fin,
-                    COUNT(DISTINCT CASE WHEN r.vote_set=1 THEN CONCAT(r.eleve_id,'_',r.sous_critere_id) END) AS reponses_saisies
+                    COUNT(DISTINCT CASE WHEN r.vote_set=1 THEN CONCAT(r.eleve_id,'_',r.sous_critere_id) END) AS reponses_saisies,
+                    COUNT(DISTINCT CASE WHEN r.vote_set=1 THEN r.eleve_id END) AS eleves_saisis
              FROM {$t['eval_enseignant']} ee
              INNER JOIN {$t['enseignants']} e ON e.id=ee.enseignant_id
              LEFT JOIN {$t['reponses']} r ON r.evaluation_id=ee.evaluation_id AND r.enseignant_id=ee.enseignant_id

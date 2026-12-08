@@ -823,7 +823,10 @@ class LOGIEVAL_Public {
         $evals = $wpdb->get_results($wpdb->prepare(
             "SELECT ev.*,cl.nom AS classe_nom,ee.statut AS mon_statut,
                     (SELECT COUNT(*) FROM {$t['eval_enseignant']} ea WHERE ea.evaluation_id=ev.id) AS nb_ens,
-                    (SELECT COUNT(*) FROM {$t['eval_enseignant']} eb WHERE eb.evaluation_id=ev.id AND eb.statut='termine') AS nb_done
+                    (SELECT COUNT(*) FROM {$t['eval_enseignant']} eb WHERE eb.evaluation_id=ev.id AND eb.statut='termine') AS nb_done,
+                    (SELECT COUNT(DISTINCT ec.enseignant_id) FROM {$t['eval_enseignant']} ec
+                       INNER JOIN {$t['reponses']} rc ON rc.evaluation_id=ec.evaluation_id AND rc.enseignant_id=ec.enseignant_id AND rc.vote_set=1
+                      WHERE ec.evaluation_id=ev.id AND ec.statut<>'termine') AS nb_started
              FROM {$t['evaluations']} ev
              INNER JOIN {$t['eval_enseignant']} ee ON ee.evaluation_id=ev.id AND ee.enseignant_id=%d
              INNER JOIN {$t['classes']} cl ON cl.id=ev.classe_id
@@ -909,10 +912,10 @@ class LOGIEVAL_Public {
                 <h4><?=esc_html($ev['classe_nom'])?></h4>
                 <p class="logieval-semestre"><?=esc_html($ev['semestre'])?></p>
                 <p class="lge-due <?=esc_attr($due)?>">À rendre le <?=esc_html(date_i18n('d.m.Y', strtotime($ev['date_echeance'])))?> · <?=esc_html(self::days_label($ev['date_echeance']))?></p>
-                <?php $nb_ens = (int)($ev['nb_ens'] ?? 0); $nb_done = (int)($ev['nb_done'] ?? 0); if ($nb_ens > 0): // 1.56.34 : avancement des collègues ?>
-                <div class="lge-team" title="<?=esc_attr($nb_done.' enseignant'.($nb_done>1?'s':'').' sur '.$nb_ens.' ont terminé')?>">
-                    <span class="lge-team-txt">Terminé par <strong><?=$nb_done?>/<?=$nb_ens?></strong> enseignant<?=$nb_ens>1?'s':''?></span>
-                    <span class="lge-team-dots" aria-hidden="true"><?php for ($i = 0; $i < $nb_ens; $i++): ?><i class="<?=$i < $nb_done ? 'is-done' : ''?>"></i><?php endfor ?></span>
+                <?php $nb_ens = (int)($ev['nb_ens'] ?? 0); $nb_done = (int)($ev['nb_done'] ?? 0); $nb_started = min((int)($ev['nb_started'] ?? 0), max(0, $nb_ens - $nb_done)); if ($nb_ens > 0): // 1.56.34 / 1.56.40 : avancement des collègues ?>
+                <div class="lge-team" title="Terminé = l'enseignant a cliqué sur « Marquer terminé »">
+                    <span class="lge-team-txt">Terminé par <strong><?=$nb_done?>/<?=$nb_ens?></strong> enseignant<?=$nb_ens>1?'s':''?><?php if ($nb_started): ?><small class="lge-team-started"><?=$nb_started?> en cours de saisie</small><?php endif ?></span>
+                    <span class="lge-team-dots" aria-hidden="true"><?php for ($i = 0; $i < $nb_ens; $i++): ?><i class="<?=$i < $nb_done ? 'is-done' : ($i < $nb_done + $nb_started ? 'is-started' : '')?>"></i><?php endfor ?></span>
                 </div>
                 <?php endif ?>
                 <a href="<?=esc_url(self::page_link(['logieval_eval'=>(int)$ev['id']]))?>" class="logieval-btn logieval-btn-primary">Évaluer →</a>
@@ -1273,7 +1276,7 @@ class LOGIEVAL_Public {
                 <?php foreach ($stats as $s): $done = $s['statut']==='termine'; ?>
                 <div class="logieval-ens-chip <?=$done?'done':'pending'?>">
                     <span><?=$done ? '✓' : '○'?> <?=esc_html($s['prenom'].' '.$s['nom'])?></span>
-                    <small><?=$done ? 'terminé'.(!empty($s['date_fin']) ? ' le '.esc_html(date_i18n('d.m', strtotime($s['date_fin']))) : '') : 'en cours'?></small>
+                    <small><?=$done ? 'terminé'.(!empty($s['date_fin']) ? ' le '.esc_html(date_i18n('d.m', strtotime($s['date_fin']))) : '') : ((int)($s['eleves_saisis'] ?? 0) > 0 ? 'en cours · '.min((int)$s['eleves_saisis'], count($eleves)).'/'.count($eleves).' élèves' : 'pas commencé')?></small>
                     <?php if ($is_maitre && !$is_closed && !$is_test_mode && $s['statut']==='termine' && (int)$s['id'] !== (int)$ens_id): ?>
                     <button type="button"
                             class="logieval-chip-action logieval-master-mark-undone"
