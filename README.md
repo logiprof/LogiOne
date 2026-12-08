@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.35
+
+- **LogiEval : vue administrateur des notations.** Un administrateur LogiEval (ex. le compte admin-logiprof) qui est attribué à une évaluation voit en tout temps, même s'il n'est pas maître de classe : les réponses et commentaires des collègues sous chaque critère, la note de chaque élève, et qui a terminé. C'est en lecture seule ; les objectifs réservés au maître de classe (absences, retards…) et la gestion de l'évaluation restent réservés au maître. Rien ne change pour les évaluations où il n'est pas attribué.
+
 ## Nouveautés 1.56.34
 
 - **LogiEval : avancement des collègues dans « À faire ».** Chaque carte affiche « Terminé par 2/4 enseignants », avec une pastille verte par enseignant qui a terminé. Pratique pour savoir où en est l'équipe avant de répondre.

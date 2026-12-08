@@ -971,6 +971,15 @@ class LOGIEVAL_Public {
         <?php return ob_get_clean();
     }
 
+    /** 1.56.35 : administrateur LogiEval connecté comme enseignant ET attribué à cette évaluation. */
+    private static function admin_observer( int $ens_id, int $eval_id ): bool {
+        if ( ! $ens_id || ! $eval_id || ! current_user_can( 'lp_eval_admin' ) ) return false;
+        global $wpdb; $t = LOGIEVAL_Database::tables();
+        return (bool) $wpdb->get_var( $wpdb->prepare(
+            "SELECT 1 FROM {$t['eval_enseignant']} WHERE evaluation_id=%d AND enseignant_id=%d LIMIT 1", $eval_id, $ens_id
+        ) );
+    }
+
     private function render_evaluation( int $eval_id ): string {
         // A LogiEval teacher session takes priority over the WordPress admin role.
         // This lets an administrator who is also an assigned teacher submit votes.
@@ -993,7 +1002,11 @@ class LOGIEVAL_Public {
         $is_test_mode = !empty($_GET['logieval_test']);
         $is_maitre = !$is_site_admin && $ens_id && LOGIEVAL_Auth::is_maitre($ens_id,(int)$eval['classe_id']);
         $can_view_master_reserved = $is_maitre;
-        $can_view_peer_details = $can_view_master_reserved || $is_site_admin;
+        // 1.56.35 : un administrateur LogiEval attribué à l'évaluation voit en lecture les notations des collègues,
+        // même s'il n'est pas maître de classe. Les objectifs réservés au maître et les actions de gestion restent exclus.
+        $is_admin_observer = !$is_maitre && !$not_assigned && self::admin_observer($ens_id, $eval_id);
+        $can_view_scores = $can_view_master_reserved || $is_admin_observer;
+        $can_view_peer_details = $can_view_master_reserved || $is_site_admin || $is_admin_observer;
         $eleves    = LOGIEVAL_Database::eval_students($eval); // 1.53.1
         $grid      = LOGIEVAL_Calculator::grid($eval_id); // figée si l'évaluation est clôturée
         $objectifs = $grid['objectifs'];
@@ -1044,6 +1057,9 @@ class LOGIEVAL_Public {
         $class_teachers = [];
         $assigned_teacher_ids = [];
         $stats = [];
+        if ($is_admin_observer) {
+            $stats = LOGIEVAL_Calculator::completion_stats($eval_id);
+        }
         if ($can_view_master_reserved) {
             $class_teachers = $wpdb->get_results($wpdb->prepare(
                 "SELECT e.id, e.prenom, e.nom
@@ -1151,7 +1167,10 @@ class LOGIEVAL_Public {
                 <a class="logieval-btn logieval-btn-secondary" href="<?=esc_url(self::page_link(['logieval_eval'=>(int)$eval_id]))?>">Quitter l'entraînement</a>
             </div>
             <?php endif ?>
-            <?php if ($can_view_master_reserved): ?>
+            <?php if ($is_admin_observer): ?>
+            <div class="logieval-notice-info">Vue administrateur : vous voyez en lecture les réponses, les commentaires et l'avancement de vos collègues. Les objectifs réservés au maître de classe restent masqués.</div>
+            <?php endif ?>
+            <?php if ($can_view_scores): ?>
             <?php $nb_done = count(array_filter($stats, fn($x) => $x['statut']==='termine')); ?>
             <div class="logieval-ens-status-bar">
                 <span class="lge-status-title">Enseignants : <?=$nb_done?> sur <?=count($stats)?> ont terminé</span>
@@ -1261,7 +1280,7 @@ class LOGIEVAL_Public {
                     <span class="logieval-student-name"><?=esc_html($el['nom'].' '.$el['prenom'])?></span>
                     <span class="logieval-student-score">
                         <span class="lge-progress" id="prog-<?=$eid2?>" hidden></span>
-                        <?php if ($can_view_master_reserved): ?>
+                        <?php if ($can_view_scores): ?>
                         <?php if ($ref_note!==null): ?><span class="logieval-ref-note" title="Note de l’évaluation précédente">Semestre précédent : <?=number_format((float)$ref_note,1)?></span><?php endif ?>
                         <span class="logieval-my-score <?=$nc?>" id="score-<?=$eid2?>">
                             <?php if ($my_note === null): ?>
@@ -1336,7 +1355,7 @@ class LOGIEVAL_Public {
                                 <?=$is_ne ? '↩ Rétablir' : '⊘ Non évaluable'?>
                             </button>
                             <?php endif ?>
-                            <?php if ($can_view_master_reserved): ?>
+                            <?php if ($can_view_scores): ?>
                             <div class="logieval-obj-score <?=$is_ne?'logieval-obj-score-ne':''?>" id="obj-score-<?=$eid2?>-<?=$oid?>">
                                 <?php if ($is_ne): ?>
                                 <span class="logieval-ne-label">Non évaluable</span>
@@ -1493,7 +1512,7 @@ class LOGIEVAL_Public {
             <?php endforeach ?>
             </div>
 
-            <?php if ($can_view_master_reserved): ?>
+            <?php if ($can_view_scores): ?>
             <div class="logieval-legend">
                 <span class="logieval-note-green">■</span> ≥ 4.5 Très satisfaisant &nbsp;
                 <span class="logieval-note-orange">■</span> 3 – 4.5 Satisfaisant &nbsp;
@@ -2888,7 +2907,7 @@ class LOGIEVAL_Public {
         global $wpdb;
         $t = LOGIEVAL_Database::tables();
         $eval = LOGIEVAL_Database::get_row($t['evaluations'], ['id'=>$eval_id]);
-        if (!$eval || (!$is_site_admin && !LOGIEVAL_Auth::is_maitre($ens_id, (int)$eval['classe_id']))) {
+        if (!$eval || (!$is_site_admin && !LOGIEVAL_Auth::is_maitre($ens_id, (int)$eval['classe_id']) && !self::admin_observer($ens_id, $eval_id))) {
             wp_send_json_error(['message'=>"Accès réservé au maître de classe."]); return;
         }
 
