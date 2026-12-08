@@ -762,6 +762,19 @@ class LOGIEVAL_Public {
             }
         }
 
+        // 1.56.38 : « J'ai compris » sur une bulle de nouveauté (mémorisé par enseignant, sans toucher aux tables)
+        if (isset($_POST['logieval_news_seen'])) {
+            $news_id = sanitize_key(wp_unslash($_POST['logieval_news_seen']));
+            $ens_id_news = LOGIEVAL_Auth::current_enseignant_id();
+            if ($ens_id_news && isset(self::NEWS[$news_id])
+                && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'] ?? '')), 'logieval_news_' . $news_id)) {
+                $seen = get_option('logieval_news_seen', []);
+                if (!is_array($seen)) $seen = [];
+                $seen[$news_id] = array_values(array_unique(array_merge(array_map('intval', (array) ($seen[$news_id] ?? [])), [$ens_id_news])));
+                update_option('logieval_news_seen', $seen, false);
+            }
+        }
+
         // Handle evaluation deletion (POST form, no JS required)
         if (isset($_POST['logieval_delete_eval_id'])) {
             $del_eval_id = intval($_POST['logieval_delete_eval_id']);
@@ -862,6 +875,8 @@ class LOGIEVAL_Public {
             // L'historique ne répète pas ce qui figure déjà dans « Mes classes »
             $history = array_values(array_filter($history, fn($h) => !in_array((int)$h['classe_id'], $maitre_class_ids, true)));
             ?>
+
+            <?= self::news_bubbles($eid, !empty($classes_as_maitre)) ?>
 
             <h3>À faire</h3>
             <?php if (empty($evals)): ?>
@@ -978,6 +993,43 @@ class LOGIEVAL_Public {
         return (bool) $wpdb->get_var( $wpdb->prepare(
             "SELECT 1 FROM {$t['eval_enseignant']} WHERE evaluation_id=%d AND enseignant_id=%d LIMIT 1", $eval_id, $ens_id
         ) );
+    }
+
+    /**
+     * 1.56.38 : bulles « Nouveau » sur l'accueil enseignant. Pour en ajouter une : une entrée ici.
+     * audience : 'maitre' (maîtres de classe) ou 'all'. until : dernière date d'affichage. page : page du guide PDF.
+     */
+    const NEWS = [
+        'suppr-eval-2026-12' => [
+            'audience' => 'maitre',
+            'until'    => '2027-02-28',
+            'title'    => 'Supprimer une évaluation',
+            'text'     => 'Une erreur à la création (mauvaise classe, mauvais semestre…) ? Le bouton « Supprimer l’évaluation » se trouve maintenant en haut de chaque évaluation de vos classes, en cours ou clôturée.',
+            'page'     => 11,
+        ],
+    ];
+
+    private static function news_bubbles( int $ens_id, bool $is_maitre ): string {
+        if ( ! $ens_id ) return '';
+        $seen  = get_option( 'logieval_news_seen', [] );
+        $today = current_time( 'Y-m-d' );
+        $out   = '';
+        foreach ( self::NEWS as $id => $n ) {
+            if ( $n['audience'] === 'maitre' && ! $is_maitre ) continue;
+            if ( ! empty( $n['until'] ) && $today > $n['until'] ) continue;
+            if ( is_array( $seen ) && in_array( $ens_id, array_map( 'intval', (array) ( $seen[ $id ] ?? [] ) ), true ) ) continue;
+            $guide = LOGIEVAL_Mailer::guide_url() . ( ! empty( $n['page'] ) ? '#page=' . (int) $n['page'] : '' );
+            $out  .= '<div class="lge-news" role="status">'
+                . '<span class="lge-news-badge">Nouveau</span>'
+                . '<div class="lge-news-body"><strong>' . esc_html( $n['title'] ) . '</strong><p>' . esc_html( $n['text'] ) . '</p></div>'
+                . '<div class="lge-news-actions">'
+                . '<a class="lge-news-cta" href="' . esc_url( $guide ) . '" target="_blank" rel="noopener">📘 Voir dans le guide' . ( ! empty( $n['page'] ) ? ' (page ' . (int) $n['page'] . ')' : '' ) . '</a>'
+                . '<form method="post">' . wp_nonce_field( 'logieval_news_' . $id, '_wpnonce', true, false )
+                . '<input type="hidden" name="logieval_news_seen" value="' . esc_attr( $id ) . '">'
+                . '<button type="submit" class="lge-news-ok">J’ai compris</button></form>'
+                . '</div></div>';
+        }
+        return $out;
     }
 
     private function render_evaluation( int $eval_id ): string {
