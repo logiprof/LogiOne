@@ -149,11 +149,12 @@ final class LogiEval_Secure_Security {
 		$t = LogiEval_Secure_Database::tables();
 		return (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$t['security_logs']} WHERE attempt_id=%d AND event_type=%s AND id > (SELECT COALESCE(MAX(r.id), 0) FROM {$t['security_logs']} r WHERE r.attempt_id=%d AND r.event_type=%s)",
+				"SELECT COUNT(*) FROM {$t['security_logs']} WHERE attempt_id=%d AND event_type=%s AND id > (SELECT COALESCE(MAX(r.id), 0) FROM {$t['security_logs']} r WHERE r.attempt_id=%d AND r.event_type IN (%s,%s))",
 				$attempt_id,
 				'exam_blocked',
 				$attempt_id,
-				'teacher_reset_exits'
+				'teacher_reset_exits',
+				'formative_new_run'
 			)
 		);
 	}

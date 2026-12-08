@@ -182,9 +182,12 @@ trait LogiEval_Secure_Evaluations_Formative {
 												<?php if ( $item['runs'] ) : ?> · <?php echo esc_html( sprintf( _n( 'fait %d fois', 'fait %d fois', $item['runs'], 'logieval-secure' ), $item['runs'] ) ); ?><?php endif; ?>
 												<?php if ( $item['when'] ) : ?> · <?php echo esc_html( sprintf( __( 'dernier envoi le %s', 'logieval-secure' ), $item['when'] ) ); ?><?php endif; ?>
 											</small>
+											<?php if ( self::formative_is_secure( (int) $item['id'] ) ) : ?>
+												<small class="les-formative-secure-note">🔒 <?php esc_html_e( 'Mode sécurisé : plein écran obligatoire. Chaque sortie (autre onglet, autre fenêtre, sortie du plein écran) bloque le test jusqu’à ce que l’enseignant le débloque ; à la dernière sortie, le test est annulé.', 'logieval-secure' ); ?></small>
+											<?php endif; ?>
 										</span>
 										<span class="les-formative-actions">
-											<button type="button" class="button" data-les-formative-start="<?php echo (int) $item['id']; ?>"><?php echo esc_html( $item['started'] ? __( 'Reprendre', 'logieval-secure' ) : ( $item['done'] ? __( 'Recommencer', 'logieval-secure' ) : __( 'Commencer', 'logieval-secure' ) ) ); ?></button>
+											<button type="button" class="button" data-les-formative-start="<?php echo (int) $item['id']; ?>"<?php echo self::formative_is_secure( (int) $item['id'] ) ? ' data-les-formative-secure="1"' : ''; ?>><?php echo esc_html( $item['started'] ? __( 'Reprendre', 'logieval-secure' ) : ( $item['done'] ? __( 'Recommencer', 'logieval-secure' ) : __( 'Commencer', 'logieval-secure' ) ) ); ?></button>
 											<?php if ( $item['done'] ) : ?>
 												<a class="button les-button-secondary" href="<?php echo esc_url( $item['key_url'] ); ?>"><?php esc_html_e( 'Voir mon corrigé', 'logieval-secure' ); ?></a>
 												<a class="button les-button-secondary" href="<?php echo esc_url( $item['pdf_url'] ); ?>"><?php esc_html_e( 'Exporter en PDF', 'logieval-secure' ); ?></a>
@@ -246,6 +249,11 @@ trait LogiEval_Secure_Evaluations_Formative {
 		}
 
 		$attempt = self::formative_attempt_for( $evaluation_id, $user_id );
+		$secure  = self::formative_is_secure( $evaluation );
+		// 1.56.41 : un test sécurisé bloqué après une sortie ne peut pas être relancé : l'enseignant doit le débloquer.
+		if ( $secure && $attempt && in_array( (string) $attempt['status'], array( 'security_paused', 'locked_exit_attempt' ), true ) ) {
+			wp_send_json_error( array( 'message' => __( 'Ce test est bloqué après une sortie du mode sécurisé. Demandez à votre enseignant de le débloquer (page Surveillance), puis cliquez sur « Reprendre ».', 'logieval-secure' ) ), 403 );
+		}
 		$fresh   = ! $attempt || self::attempt_is_submitted( $attempt ) || 'in_progress' !== (string) $attempt['status'];
 		$base    = array(
 			'code_id'      => $code_id,
@@ -267,6 +275,10 @@ trait LogiEval_Secure_Evaluations_Formative {
 			}
 			$wpdb->update( $t['attempts'], $base, array( 'id' => $attempt_id ) );
 		}
+		if ( $fresh && $attempt ) {
+			// 1.56.41 : nouvel essai = compteur de sorties remis à zéro (les sorties d'un essai précédent ne comptent pas).
+			LogiEval_Secure_Security::log_event( $evaluation_id, $user_id, 'formative_new_run', __( 'Nouvel essai du test formatif : compteur de sorties remis à zéro.', 'logieval-secure' ), $attempt_id );
+		}
 		if ( $fresh ) {
 			$runs                   = self::formative_runs( $user_id );
 			$runs[ $evaluation_id ] = (int) ( $runs[ $evaluation_id ] ?? ( $attempt && self::attempt_is_submitted( $attempt ) ? 1 : 0 ) );
@@ -276,6 +288,7 @@ trait LogiEval_Secure_Evaluations_Formative {
 		wp_send_json_success(
 			array(
 				'formative'     => true,
+				'secure'        => $secure,
 				'attempt_id'    => $attempt_id,
 				'session_token' => $token,
 				'expires_at'    => null,

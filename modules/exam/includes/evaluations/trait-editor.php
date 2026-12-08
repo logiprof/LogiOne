@@ -193,7 +193,11 @@ trait LogiEval_Secure_Evaluations_Editor {		private static function render_creat
 				</div>
 				<label class="les-checkbox-line les-formative-choice">
 					<input type="checkbox" name="logiexam_formative" value="1" <?php checked( ! empty( $evaluation['id'] ) ? self::is_formative( (int) $evaluation['id'] ) : ! empty( $_GET['formatif'] ) ); // phpcs:ignore WordPress.Security.NonceVerification ?>>
-					<span><strong><?php esc_html_e( 'Test formatif (non évalué)', 'logieval-secure' ); ?></strong> — <?php esc_html_e( 'pour s’entraîner : rien à corriger, rien dans LogiNotes, pas de bonus / malus. Une fois publié, le test apparaît directement sur la page LogiExam des élèves de la classe, dans l’espace « Tests formatifs », rangé par module (M101, M102…) ou par cours d’après le cours choisi, ou dans la catégorie ci-dessous : sans code, sans minuteur ni mode sécurisé, autant de fois qu’ils veulent. Après l’envoi, l’élève voit le corrigé et peut exporter sa copie en PDF.', 'logieval-secure' ); ?></span>
+					<span><strong><?php esc_html_e( 'Test formatif (non évalué)', 'logieval-secure' ); ?></strong> — <?php esc_html_e( 'pour s’entraîner : rien à corriger, rien dans LogiNotes, pas de bonus / malus. Une fois publié, le test apparaît directement sur la page LogiExam des élèves de la classe, dans l’espace « Tests formatifs », rangé par module (M101, M102…) ou par cours d’après le cours choisi, ou dans la catégorie ci-dessous : sans code, sans minuteur, autant de fois qu’ils veulent. Après l’envoi, l’élève voit le corrigé et peut exporter sa copie en PDF.', 'logieval-secure' ); ?></span>
+				</label>
+				<label class="les-checkbox-line les-formative-secure-choice">
+					<input type="checkbox" name="logiexam_formative_secure" value="1" <?php checked( empty( $evaluation['id'] ) || self::formative_is_secure( (int) $evaluation['id'] ) || ! self::is_formative( (int) $evaluation['id'] ) ); ?>>
+					<span><strong><?php esc_html_e( 'Mode sécurisé pour ce test formatif', 'logieval-secure' ); ?></strong> — <?php esc_html_e( 'comme une évaluation sommative : plein écran obligatoire, chaque sortie bloque le test jusqu’à ce que vous le débloquiez (page Surveillance), et le test est annulé à la dernière sortie. Décochez pour un test à faire à la maison, sans enseignant pour débloquer.', 'logieval-secure' ); ?></span>
 				</label>
 				<?php $les_fo_cats = self::formative_categories_of( get_current_user_id() ); ?>
 				<label class="les-formative-category"><?php esc_html_e( 'Catégorie dans l’espace élève (test formatif)', 'logieval-secure' ); ?>
@@ -1865,6 +1869,9 @@ trait LogiEval_Secure_Evaluations_Editor {		private static function render_creat
 		}
 		if ( $id ) {
 			self::set_formative( $id, ! empty( $_POST['logiexam_formative'] ) ); // 1.52.0
+			if ( ! empty( $_POST['logiexam_formative'] ) ) {
+				self::set_formative_secure( $id, ! empty( $_POST['logiexam_formative_secure'] ) ); // 1.56.41
+			}
 			if ( isset( $_POST['logiexam_formative_category'] ) ) {
 				self::set_formative_category( $id, sanitize_text_field( wp_unslash( $_POST['logiexam_formative_category'] ) ) ); // LogiOne 1.56.16
 			}
@@ -2228,6 +2235,7 @@ trait LogiEval_Secure_Evaluations_Editor {		private static function render_creat
 		if ( $new_id ) {
 			self::set_formative( $new_id, $as_formative );
 			self::set_formative_category( $new_id, self::formative_category( $evaluation_id ) );
+			self::set_formative_secure( $new_id, ! self::is_formative( $evaluation_id ) || self::formative_is_secure( $evaluation_id ) ); // 1.56.41
 		}
 
 		if ( $new_id && self::exam_options( $evaluation_id )['shuffle_questions'] ) {

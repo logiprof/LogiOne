@@ -23,7 +23,7 @@ trait LogiEval_Secure_Evaluations_Teacher_Control {
 	public static function last_exit_reset_id( array $logs ): int {
 		$id = 0;
 		foreach ( $logs as $log ) {
-			if ( 'teacher_reset_exits' === (string) ( $log['event_type'] ?? '' ) ) {
+			if ( in_array( (string) ( $log['event_type'] ?? '' ), array( 'teacher_reset_exits', 'formative_new_run' ), true ) ) {
 				$id = max( $id, (int) ( $log['id'] ?? 0 ) );
 			}
 		}

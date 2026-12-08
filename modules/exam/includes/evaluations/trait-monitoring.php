@@ -560,6 +560,7 @@ trait LogiEval_Secure_Evaluations_Monitoring {
 			'devtools_shortcut'           => __( 'Tentative d’afficher le code de la page (bloquée)', 'logieval-secure' ),
 			'device_sleep'                => __( 'Ordinateur en veille (pas compté comme une sortie)', 'logieval-secure' ),
 			'teacher_reset_exits'         => __( 'Blocages effacés par l’enseignant (compteur à zéro)', 'logieval-secure' ),
+			'formative_new_run'           => __( 'Nouvel essai du test formatif (compteur à zéro)', 'logieval-secure' ),
 			'teacher_add_time'            => __( 'Temps ajouté par l’enseignant', 'logieval-secure' ),
 			'teacher_restore'             => __( 'Sanction annulée, copie rouverte par l’enseignant', 'logieval-secure' ),
 			'teacher_reopen'              => __( 'Copie rouverte par l’enseignant', 'logieval-secure' ),

@@ -757,7 +757,7 @@ trait LogiEval_Secure_Evaluations_Student_Session {
 				return null;
 			}
 		$valid = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['codes']} WHERE id=%d AND session_token=%s", $attempt['code_id'], $token ) );
-		if ( $valid && wp_doing_ajax() && ! self::is_formative( (int) $attempt['evaluation_id'] ) ) {
+		if ( $valid && wp_doing_ajax() && ! self::formative_is_relaxed( (int) $attempt['evaluation_id'] ) ) {
 			// Safe Exam Browser exigé : chaque demande (réponse, envoi…) doit venir de SEB, pas seulement le démarrage.
 			$seb_refusal = LogiEval_Secure_SEB::check( (int) $attempt['evaluation_id'] );
 			if ( $seb_refusal ) {
@@ -788,8 +788,8 @@ trait LogiEval_Secure_Evaluations_Student_Session {
 	}
 
 	public static function pause_attempt_for_security( array $attempt, string $reason ): void {
-		if ( self::is_formative( (int) $attempt['evaluation_id'] ) ) {
-			return; // Test formatif : entraînement libre, aucun blocage.
+		if ( self::formative_is_relaxed( (int) $attempt['evaluation_id'] ) ) {
+			return; // Test formatif sans mode sécurisé : entraînement libre, aucun blocage.
 		}
 		$attempt = self::ensure_attempt_started( $attempt );
 		global $wpdb;
@@ -809,7 +809,7 @@ trait LogiEval_Secure_Evaluations_Student_Session {
 	}
 
 	public static function terminate_attempt_for_security( array $attempt, string $reason ): void {
-		if ( self::is_formative( (int) $attempt['evaluation_id'] ) ) {
+		if ( self::formative_is_relaxed( (int) $attempt['evaluation_id'] ) ) {
 			return;
 		}
 		global $wpdb;

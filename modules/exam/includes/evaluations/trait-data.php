@@ -305,6 +305,36 @@ trait LogiEval_Secure_Evaluations_Data {
 		update_option( 'logiexam_formative', $all, true );
 	}
 
+	/**
+	 * LogiOne 1.56.41 : test formatif en mode sécurisé (plein écran obligatoire, sorties surveillées, blocage et
+	 * déblocage par l'enseignant, test annulé à la dernière sortie), comme une évaluation sommative.
+	 * Actif par défaut ; l'option « logiexam_formative_unsecured » liste les tests où l'enseignant l'a désactivé.
+	 */
+	public static function formative_is_secure( $evaluation ): bool {
+		$id = is_array( $evaluation ) ? (int) ( $evaluation['id'] ?? 0 ) : (int) $evaluation;
+		if ( ! self::is_formative( $id ) ) {
+			return false;
+		}
+		$off = get_option( 'logiexam_formative_unsecured', array() );
+		return ! ( is_array( $off ) && ! empty( $off[ $id ] ) );
+	}
+
+	/** Test formatif SANS mode sécurisé (entraînement libre, aucune surveillance). */
+	public static function formative_is_relaxed( $evaluation ): bool {
+		return self::is_formative( $evaluation ) && ! self::formative_is_secure( $evaluation );
+	}
+
+	public static function set_formative_secure( int $evaluation_id, bool $secure ): void {
+		$off = get_option( 'logiexam_formative_unsecured', array() );
+		$off = is_array( $off ) ? $off : array();
+		if ( $secure ) {
+			unset( $off[ $evaluation_id ] );
+		} else {
+			$off[ $evaluation_id ] = 1;
+		}
+		update_option( 'logiexam_formative_unsecured', $off, false );
+	}
+
 	/** LogiOne 1.56.16 : catégorie choisie par l'enseignant pour ranger un test formatif chez l'élève (« Mathématiques » ou « Mathématiques / Fractions »). */
 	public static function formative_category( int $evaluation_id ): string {
 		$all = get_option( 'logiexam_formative_categories', array() );

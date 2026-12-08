@@ -3905,3 +3905,5 @@ body.les-fabs-off .les-fab-draft { opacity: 0 !important; pointer-events: none; 
 	.logieval-secure .les-formative-area { padding: 18px 16px; }
 	.logieval-secure .les-formative-head { flex-direction: column; }
 }
+/* LogiOne 1.56.41 : test formatif en mode sécurisé */
+.logieval-secure .les-formative-copy-title .les-formative-secure-note { display: block; margin-top: 4px; color: #7a4b00; font-size: 12.5px; line-height: 1.4; }

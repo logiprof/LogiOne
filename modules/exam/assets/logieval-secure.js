@@ -2687,7 +2687,7 @@
 	}
 
 	function guardIsActive() {
-		if (state.formative) return false; // Test formatif : entraînement libre, aucune surveillance.
+		if (state.formative && !state.formativeSecure) return false; // Test formatif libre : aucune surveillance. 1.56.41 : sauf en mode sécurisé.
 		return !state.securityStopped && (state.secureActive || state.lockActive);
 	}
 
@@ -3489,7 +3489,7 @@
 		if (lockScreen) lockScreen.hidden = true;
 		if (companyBox) companyBox.hidden = true;
 		state.lockActive = false;
-		state.secureActive = !state.formative;
+		state.secureActive = !state.formative || !!state.formativeSecure;
 		updateProgress();
 		renderCalculator();
 		if (showIntro === false) {
@@ -3994,11 +3994,19 @@
 			}
 			const start = event.target.closest('[data-les-formative-start]');
 			if (!start) return;
+			// 1.56.41 : test formatif en mode sécurisé → plein écran demandé dans le clic (geste de l'élève), comme en sommatif.
+			const wantsSecure = start.hasAttribute('data-les-formative-secure');
+			if (wantsSecure && tabletSplit()) {
+				if (formativeMessage) { formativeMessage.textContent = 'Sur tablette, le test doit occuper tout l’écran : fermez l’écran partagé (ou l’autre app à côté) et la barre latérale de Safari, puis touchez à nouveau ce bouton.'; formativeMessage.className = 'les-message is-error'; }
+				return;
+			}
+			const fsPromise = wantsSecure ? requestExamFullscreen() : Promise.resolve(true);
 			start.disabled = true;
 			if (formativeMessage) { formativeMessage.textContent = ''; formativeMessage.className = 'les-message'; }
 			post('logieval_secure_start_formative', { evaluation_id: start.dataset.lesFormativeStart }).then((json) => {
 				start.disabled = false;
 				if (!json.success) {
+					if (wantsSecure) exitExamFullscreen();
 					if (formativeMessage) {
 						formativeMessage.textContent = (json.data && json.data.message) || LogiEvalSecure.i18n.error;
 						formativeMessage.className = 'les-message is-error';
@@ -4006,6 +4014,7 @@
 					return;
 				}
 				state.formative = true;
+				state.formativeSecure = !!(json.data && json.data.secure);
 				state.sebRequired = false;
 				state.watermark = '';
 				state.attemptId = json.data.attempt_id;
@@ -4020,7 +4029,8 @@
 				if (kicker) kicker.textContent = 'Test formatif · entraînement libre, non noté';
 				const timer = root.querySelector('[data-les-timer]');
 				if (timer) timer.hidden = true;
-				if (examHeader && !examHeader.querySelector('[data-les-formative-back]')) {
+				if (kicker && state.formativeSecure) kicker.textContent = 'Test formatif · non noté · mode sécurisé';
+				if (examHeader && !state.formativeSecure && !examHeader.querySelector('[data-les-formative-back]')) {
 					const back = document.createElement('button');
 					back.type = 'button';
 					back.className = 'les-button-secondary les-formative-back';
@@ -4038,9 +4048,19 @@
 				formativeArea.hidden = true;
 				post('logieval_secure_begin_questions', { attempt_id: state.attemptId, session_token: state.token }).catch(() => {});
 				showQuestionArea();
+				if (state.formativeSecure) {
+					activateSecureMode();
+					state.fullscreenRequired = fullscreenNeeded();
+					fsPromise.then(function (fullscreenOk) {
+						if (state.fullscreenRequired && (!fullscreenOk || !currentFullscreenElement())) {
+							showFullscreenGuard('Le plein écran est obligatoire pour continuer. Cliquez sur « Réactiver le plein écran ».');
+						}
+					});
+				}
 				if (exam && exam.scrollIntoView) exam.scrollIntoView({ block: 'start' });
 			}).catch(() => {
 				start.disabled = false;
+				if (wantsSecure) exitExamFullscreen();
 				if (formativeMessage) { formativeMessage.textContent = LogiEvalSecure.i18n.error; formativeMessage.className = 'les-message is-error'; }
 			});
 		});
