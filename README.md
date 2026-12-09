@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.42
+
+- **PDF dans les leçons (PDF Embedder) :** le lecteur PDF n'affiche plus LogiClass (ou la page d'accueil personnelle de l'élève) à la place du document. Le renvoi « Accueil selon groupe » de LogiAdmin est maintenant ignoré pour les pages chargées dans un cadre. Corrigé aussi dans LogiAdmin 1.0.10.
+
 ## Nouveautés 1.56.41
 
 - **LogiExam : tests formatifs en mode sécurisé.** Nouvelle case « Mode sécurisé pour ce test formatif » (cochée par défaut, y compris pour les tests formatifs existants) : plein écran obligatoire, chaque sortie bloque le test jusqu'à ce que l'enseignant le débloque depuis la page Surveillance, et le test est annulé à la dernière sortie — comme en sommatif. Décochez-la pour un test à faire à la maison. Chaque nouvel essai remet le compteur de sorties à zéro ; un test bloqué ne peut pas être relancé tant qu'il n'est pas débloqué.
