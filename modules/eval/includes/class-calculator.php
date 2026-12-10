@@ -74,6 +74,13 @@ class LOGIEVAL_Calculator {
         update_option( 'logieval_objective_weights', $all, false );
     }
 
+    /** Texte du coefficient d'un objectif (« Coef. 2 »), vide pour un objectif normal. 1.56.44 */
+    public static function coef_label( array $obj ): string {
+        $w = (float) ( $obj['poids'] ?? 1 );
+        if ( abs( $w - 1.0 ) < 0.001 ) return '';
+        return 'Coef. ' . rtrim( rtrim( number_format( $w, 1, ',', '' ), '0' ), ',' );
+    }
+
     public static function apply_weights( array &$objectifs, array &$sous_by_obj ): void {
         foreach ( $objectifs as &$o ) {
             $w = self::weight( (int) $o['id'] );

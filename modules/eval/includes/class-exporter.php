@@ -34,6 +34,7 @@ class LOGIEVAL_Exporter {
     public static function objective_rows( array $obj, array $scs, array $data, string $mode_calcul = 'majoritaire' ): array {
         $oid  = (int) $obj['id'];
         $rows = [];
+        $w    = max( 0.1, (float) ( $obj['poids'] ?? 1 ) ); // 1.56.44 : sous-critères affichés sans le coefficient (indiqué à côté de l'objectif)
         if ( $obj['type'] === 'radio' ) {
             $radio_details = $data['details']['radio_'.$oid] ?? ['tally'=>[]];
             $tally = $radio_details['tally'] ?? [];
@@ -65,13 +66,13 @@ class LOGIEVAL_Exporter {
                     $obtained = 0.0;
                     $row_result = 'non';
                 }
-                $rows[] = [ $sc['lettre'].' - '.$sc['libelle'].' ('.number_format((float)$sc['points'],1).' pt)', number_format($obtained,2).' / '.number_format((float)$sc['points'],2), $row_result, (int)$sc['id'], $obtained ];
+                $rows[] = [ $sc['lettre'].' - '.$sc['libelle'].' ('.number_format((float)$sc['points']/$w,1).' pt)', number_format($obtained/$w,2).' / '.number_format((float)$sc['points']/$w,2), $row_result, (int)$sc['id'], $obtained ];
             }
         } else {
             foreach ($scs as $sc) {
                 $vr = $data['details'][$sc['id']] ?? ['result'=>'abstention'];
                 $obtained = (float)($vr['awarded_points'] ?? 0.0);
-                $rows[] = [ $sc['lettre'].' - '.$sc['libelle'].' ('.number_format((float)$sc['points'],1).' pt)', number_format($obtained,2).' / '.number_format((float)$sc['points'],2), $vr['result'], (int)$sc['id'], $obtained ];
+                $rows[] = [ $sc['lettre'].' - '.$sc['libelle'].' ('.number_format((float)$sc['points']/$w,1).' pt)', number_format($obtained/$w,2).' / '.number_format((float)$sc['points']/$w,2), $vr['result'], (int)$sc['id'], $obtained ];
             }
         }
         return $rows;
@@ -232,7 +233,7 @@ class LOGIEVAL_Exporter {
                     continue;
                 }
                 $rows = self::objective_rows($obj, $sous_by_obj[(int)$obj['id']] ?? [], $data, (string)($eval['mode_calcul'] ?? 'majoritaire')); // 1.56.26 : partagé avec le PDF
-                $label = ($obj['maitre_seulement']?'[Maître] ':'') . $obj['libelle'];
+                $label = ($obj['maitre_seulement']?'[Maître] ':'') . $obj['libelle'] . (LOGIEVAL_Calculator::coef_label($obj) !== '' ? ' ('.LOGIEVAL_Calculator::coef_label($obj).')' : '');
                 $doc->addObjectiveResultTable($label, $rows);
             }
             if ($hide_master_only && $hidden_master_pts > 0) {

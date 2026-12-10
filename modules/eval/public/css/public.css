@@ -501,3 +501,6 @@
 .lge-trash > summary { cursor: pointer; font-weight: 700; color: inherit; opacity: .9; font-size: 15px; }
 .lge-trash > .lge-section-help { color: inherit; opacity: .85; margin: 8px 0 10px; }
 .lge-trash-row { opacity: .92; background: #fafaf8; }
+
+/* 1.56.44 : coefficient à côté de l'objectif */
+.lge-coef { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: #FFF1C2; color: #6b5100; font-size: 12.5px; font-weight: 800; white-space: nowrap; vertical-align: middle; }

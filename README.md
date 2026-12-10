@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.44
+
+- **LogiEval : coefficient à côté de l'objectif.** Un objectif pondéré affiche « Coef. 2 » à côté de son titre, dans l'évaluation, les impressions et les exports Word/PDF. Ses sous-critères gardent leurs points de base (1 pt) ; seul le total de l'objectif compte double.
+
 ## Nouveautés 1.56.43
 
 - **LogiEval : pondération par objectif.** Dans LogiEval › Objectifs, « Modifier » un objectif propose une pondération ×1, ×1,5, ×2 ou ×3. Un objectif à ×2 (par exemple le comportement) compte double dans la note : ses points et son maximum sont multipliés. La liste affiche la pondération de chaque objectif, et l'évaluation affiche un badge « Pondération ×2 » sur l'objectif concerné. S'applique aux évaluations en cours et futures ; les évaluations clôturées gardent leurs notes. Aucune table n'est modifiée.

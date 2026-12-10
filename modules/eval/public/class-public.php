@@ -1448,8 +1448,8 @@ class LOGIEVAL_Public {
                     <div class="logieval-obj-header <?=$ne_class?>">
                         <div class="logieval-obj-title">
                             <?php if ($maitre_only): ?><span class="logieval-maitre-badge">👑 Maître de classe</span><?php endif ?>
-                            <?php if (!empty($obj['poids']) && (float)$obj['poids'] != 1.0): // 1.56.43 ?><span class="logieval-maitre-badge" style="background:#FFF1C2;color:#6b5100" title="Cet objectif compte <?=esc_attr(rtrim(rtrim(number_format((float)$obj['poids'],1,',',''),'0'),','))?> fois dans la note">Pondération ×<?=esc_html(rtrim(rtrim(number_format((float)$obj['poids'],1,',',''),'0'),','))?></span><?php endif ?>
                             <?=esc_html($obj['libelle'])?>
+                            <?php $coef = LOGIEVAL_Calculator::coef_label($obj); if ($coef !== ''): // 1.56.44 : coefficient à côté de l'objectif ?><span class="lge-coef" title="Cet objectif compte <?=esc_attr(substr($coef, 6))?> fois dans la note"><?=esc_html($coef)?></span><?php endif ?>
                         </div>
                         <div class="logieval-obj-right">
                             <?php if ($can_ne && $obj['type']==='checkbox' && !$is_ne): ?>
@@ -1500,7 +1500,8 @@ class LOGIEVAL_Public {
                     <div class="logieval-sc-row">
                         <span class="logieval-sc-lettre"><?=esc_html($sc['lettre'])?></span>
                         <span class="logieval-sc-text"><?=esc_html($sc['libelle'])?></span>
-                        <span class="logieval-sc-pts"><?=number_format((float)$sc['points'],1)?> pt<?=$sc['points']>1?'s':''?></span>
+                        <?php $sc_base = (float)($sc['points_base'] ?? $sc['points']); // 1.56.44 : points du sous-critère sans le coefficient ?>
+                        <span class="logieval-sc-pts"><?=number_format($sc_base,1)?> pt<?=$sc_base>1?'s':''?></span>
                     </div>
                     <!-- Vote buttons for this SC -->
                     <div class="logieval-vote-row">
@@ -2459,7 +2460,7 @@ class LOGIEVAL_Public {
                     continue;
                 }
                 $rows = LOGIEVAL_Exporter::objective_rows($obj, $sous_by_obj[(int)$obj['id']] ?? [], $data, $mode_calcul);
-                $h .= '<div class="obj"><div class="obj-title' . (!empty($obj['maitre_seulement']) ? ' maitre' : '') . '">' . (!empty($obj['maitre_seulement']) ? '[Maître] ' : '') . esc_html($obj['libelle']) . '</div>';
+                $h .= '<div class="obj"><div class="obj-title' . (!empty($obj['maitre_seulement']) ? ' maitre' : '') . '">' . (!empty($obj['maitre_seulement']) ? '[Maître] ' : '') . esc_html($obj['libelle']) . (LOGIEVAL_Calculator::coef_label($obj) !== '' ? ' <span class="coef">' . esc_html(LOGIEVAL_Calculator::coef_label($obj)) . '</span>' : '') . '</div>';
                 $h .= '<table><thead><tr><th>Sous-critère</th><th class="c-pts">Point obtenu</th>' . ($is_class_print ? '<th class="c-det">Détail enseignants</th>' : '') . '</tr></thead><tbody>';
                 foreach ($rows as $r) {
                     $cls = $r[2] === 'oui' || ($r[4] ?? 0) > 0 ? 'ok' : ($r[2] === 'egalite' ? 'eq' : 'ko');
@@ -2522,6 +2523,7 @@ class LOGIEVAL_Public {
                 .obj { break-inside: avoid; page-break-inside: avoid; margin: 0 0 10px; }
                 .obj-title { font-weight: 700; font-size: 9pt; margin: 10px 0 4px; }
                 .obj-title.maitre { color: #92400E; }
+                .obj-title .coef { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: #FFF1C2; color: #6b5100; font-size: 8pt; }
                 table { width: 100%; border-collapse: collapse; }
                 th { background: #313A45; color: #fff; font-size: 7.5pt; font-weight: 700; text-align: left; padding: 4px 7px; border: 1px solid #313A45; }
                 td { font-size: 8pt; line-height: 1.35; padding: 5px 7px; border: 1px solid #C9D2DC; vertical-align: top; }
