@@ -590,12 +590,13 @@ class LOGIEVAL_Database {
         $total = 0.0;
         foreach ( $objs as $obj ) {
             $scs = self::get_rows( $t['sous_criteres'], ['objectif_id'=>$obj['id']] );
+            $w   = class_exists( 'LOGIEVAL_Calculator' ) ? LOGIEVAL_Calculator::weight( (int) $obj['id'] ) : 1.0; // 1.56.43
             if ( $obj['type'] === 'radio' ) {
                 $max = 0.0;
                 foreach ( $scs as $sc ) $max = max($max,(float)$sc['points']);
-                $total += $max;
+                $total += $max * $w;
             } else {
-                foreach ( $scs as $sc ) $total += (float)$sc['points'];
+                foreach ( $scs as $sc ) $total += (float)$sc['points'] * $w;
             }
         }
         return $total;

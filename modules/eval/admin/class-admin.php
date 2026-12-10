@@ -864,6 +864,7 @@ class LOGIEVAL_Admin {
         if ( trim( $data['libelle'] ) === '' ) { wp_send_json_error(['message' => 'Le libellé de l’objectif est obligatoire.']); return; }
         if ($id) LOGIEVAL_Database::update(LOGIEVAL_Database::t('objectifs'), $data, ['id'=>$id]);
         else $id = LOGIEVAL_Database::insert(LOGIEVAL_Database::t('objectifs'), $data);
+        if ( isset( $_POST['poids'] ) && $id ) LOGIEVAL_Calculator::set_weight( (int) $id, (float) $_POST['poids'] ); // 1.56.43
         wp_send_json_success(['id'=>$id]);
     }
 

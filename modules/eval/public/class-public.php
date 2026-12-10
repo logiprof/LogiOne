@@ -1448,6 +1448,7 @@ class LOGIEVAL_Public {
                     <div class="logieval-obj-header <?=$ne_class?>">
                         <div class="logieval-obj-title">
                             <?php if ($maitre_only): ?><span class="logieval-maitre-badge">👑 Maître de classe</span><?php endif ?>
+                            <?php if (!empty($obj['poids']) && (float)$obj['poids'] != 1.0): // 1.56.43 ?><span class="logieval-maitre-badge" style="background:#FFF1C2;color:#6b5100" title="Cet objectif compte <?=esc_attr(rtrim(rtrim(number_format((float)$obj['poids'],1,',',''),'0'),','))?> fois dans la note">Pondération ×<?=esc_html(rtrim(rtrim(number_format((float)$obj['poids'],1,',',''),'0'),','))?></span><?php endif ?>
                             <?=esc_html($obj['libelle'])?>
                         </div>
                         <div class="logieval-obj-right">

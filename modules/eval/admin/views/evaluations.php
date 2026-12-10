@@ -126,6 +126,7 @@ if ($detail_id) {
 $all_scs_raw = $wpdb->get_results("SELECT * FROM {$t['sous_criteres']} ORDER BY objectif_id, ordre", ARRAY_A) ?: [];
 $scs_by_obj = [];
 foreach ($all_scs_raw as $sc) $scs_by_obj[$sc['objectif_id']][] = $sc;
+if (isset($grid['sous_by_obj'])) $scs_by_obj = $grid['sous_by_obj'] + $scs_by_obj; // 1.56.43 : points pondérés de la grille
 ?>
 <!-- Results per student -->
 <h3 style="margin-top:28px">Résultats par élève</h3>

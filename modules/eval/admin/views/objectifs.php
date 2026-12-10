@@ -75,6 +75,7 @@ if ($detail_obj) {
             </td>
         </tr>
         <tr><th>Réservé au maître</th><td><input type="checkbox" id="obj-maitre"> <small>Seul le maître de classe peut évaluer cet objectif</small></td></tr>
+        <tr><th>Pondération</th><td><select id="obj-poids"><option value="1">×1 (normal)</option><option value="1.5">×1,5</option><option value="2">×2 (compte double)</option><option value="3">×3</option></select> <small>Les points de cet objectif sont multipliés dans la note (évaluations en cours et futures ; les évaluations clôturées gardent leurs notes).</small></td></tr>
         <tr><th>Ordre</th><td><input type="number" id="obj-ordre" value="0" min="0" style="width:80px"></td></tr>
         <tr><th>Actif</th><td><input type="checkbox" id="obj-actif" checked></td></tr>
     </table>
@@ -91,6 +92,7 @@ if ($detail_obj) {
         <th>Libellé</th>
         <th width="130">Type</th>
         <th width="80">Pts max</th>
+        <th width="90">Pondération</th>
         <th width="90">Réservé</th>
         <th width="70">Statut</th>
         <th width="160">Actions</th>
@@ -113,7 +115,9 @@ if ($detail_obj) {
         <br><small><?= count($scs) ?> sous-critère<?= count($scs)>1?'s':'' ?></small>
     </td>
     <td><?= $obj['type']==='radio' ? '<span class="logieval-badge logieval-badge-blue">🔘 Un seul choix</span>' : '<span class="logieval-badge logieval-badge-orange">☑ Plusieurs choix</span>' ?></td>
-    <td><strong><?= number_format($pts_max,1) ?></strong></td>
+    <?php $poids = LOGIEVAL_Calculator::weight((int)$obj['id']); ?>
+    <td><strong><?= number_format($pts_max * $poids,1) ?></strong><?php if ($poids != 1): ?><br><small><?= number_format($pts_max,1) ?> × <?= rtrim(rtrim(number_format($poids,1,',',''),'0'),',') ?></small><?php endif ?></td>
+    <td><?= $poids != 1 ? '<span class="logieval-badge logieval-badge-orange">×'.esc_html(rtrim(rtrim(number_format($poids,1,',',''),'0'),',')).'</span>' : '<span class="logieval-badge logieval-badge-grey">×1</span>' ?></td>
     <td><?= $obj['maitre_seulement'] ? '<span class="logieval-badge logieval-badge-blue">Maître</span>' : '<span class="logieval-badge logieval-badge-grey">Tous</span>' ?></td>
     <td><?= $obj['actif'] ? '<span class="logieval-badge logieval-badge-green">Actif</span>' : '<span class="logieval-badge logieval-badge-grey">Inactif</span>' ?></td>
     <td>
@@ -124,6 +128,7 @@ if ($detail_obj) {
             data-type="<?= $obj['type'] ?>"
             data-maitre="<?= $obj['maitre_seulement'] ?>"
             data-ordre="<?= $obj['ordre'] ?>"
+            data-poids="<?= esc_attr($poids) ?>"
             data-actif="<?= $obj['actif'] ?>">Modifier</button>
         <button class="button button-small logieval-delete-obj" data-id="<?= $obj['id'] ?>">Supprimer</button>
     </td>
@@ -141,7 +146,7 @@ jQuery(function($){
         $('#logieval-obj-form-title').text('Nouvel objectif');
         $('#obj-id').val(0);$('#obj-libelle').val('');$('#obj-ordre').val(0);
         $('input[name="obj-type"][value="checkbox"]').prop('checked',true);
-        $('#obj-maitre,#obj-actif').prop('checked',false);$('#obj-actif').prop('checked',true);
+        $('#obj-maitre,#obj-actif').prop('checked',false);$('#obj-actif').prop('checked',true);$('#obj-poids').val('1');
         $('#logieval-obj-form').removeClass('logieval-hidden');
     });
     $('#logieval-cancel-obj').on('click',function(){$('#logieval-obj-form').addClass('logieval-hidden');});
@@ -150,7 +155,7 @@ jQuery(function($){
         $('#logieval-obj-form-title').text('Modifier objectif');
         $('#obj-id').val(d.id);$('#obj-libelle').val(d.libelle);$('#obj-ordre').val(d.ordre);
         $('input[name="obj-type"][value="'+d.type+'"]').prop('checked',true);
-        $('#obj-maitre').prop('checked',d.maitre==1);$('#obj-actif').prop('checked',d.actif==1);
+        $('#obj-maitre').prop('checked',d.maitre==1);$('#obj-actif').prop('checked',d.actif==1);$('#obj-poids').val(String(d.poids||1));
         $('#logieval-obj-form').removeClass('logieval-hidden');
         $('html,body').animate({scrollTop:$('#logieval-obj-form').offset().top-60});
     });
@@ -160,7 +165,7 @@ jQuery(function($){
             id:$('#obj-id').val(),libelle:$('#obj-libelle').val(),
             type:$('input[name="obj-type"]:checked').val(),
             maitre_seulement:$('#obj-maitre').is(':checked')?1:0,
-            ordre:$('#obj-ordre').val(),actif:$('#obj-actif').is(':checked')?1:0
+            ordre:$('#obj-ordre').val(),actif:$('#obj-actif').is(':checked')?1:0,poids:$('#obj-poids').val()
         },logievalAfter);
     });
     $(document).on('click','.logieval-delete-obj',function(){

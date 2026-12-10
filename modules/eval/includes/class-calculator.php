@@ -45,7 +45,46 @@ class LOGIEVAL_Calculator {
         $all_sc    = $wpdb->get_results( "SELECT * FROM {$t['sous_criteres']} ORDER BY objectif_id,ordre", ARRAY_A ) ?: [];
         $sous_by_obj = [];
         foreach ( $all_sc as $sc ) $sous_by_obj[ $sc['objectif_id'] ][] = $sc;
-        return ['objectifs' => $objectifs, 'sous_by_obj' => $sous_by_obj, 'total_max' => LOGIEVAL_Database::get_total_max_points()];
+        self::apply_weights( $objectifs, $sous_by_obj );
+        $total = 0.0;
+        foreach ( $objectifs as $o ) $total += self::objective_max( $o, $sous_by_obj[ (int) $o['id'] ] ?? [] );
+        return ['objectifs' => $objectifs, 'sous_by_obj' => $sous_by_obj, 'total_max' => $total];
+    }
+
+    /**
+     * LogiOne 1.56.43 : pondération par objectif (option « logieval_objective_weights », 1 par défaut).
+     * Les points des sous-critères d'un objectif pondéré ×2 comptent double, dans les points obtenus comme dans le
+     * maximum : tous les calculs, écrans et exports utilisent ainsi la même grille. Une évaluation clôturée garde la
+     * grille figée à sa clôture (ses notes ne changent pas).
+     */
+    public static function weights(): array {
+        $w = get_option( 'logieval_objective_weights', [] );
+        return is_array( $w ) ? $w : [];
+    }
+
+    public static function weight( int $objectif_id ): float {
+        $w = (float) ( self::weights()[ $objectif_id ] ?? 1 );
+        return ( $w > 0 && $w <= 10 ) ? $w : 1.0;
+    }
+
+    public static function set_weight( int $objectif_id, float $weight ): void {
+        $all = self::weights();
+        if ( $weight <= 0 || abs( $weight - 1.0 ) < 0.001 ) unset( $all[ $objectif_id ] );
+        else $all[ $objectif_id ] = min( 10.0, round( $weight * 2 ) / 2 );
+        update_option( 'logieval_objective_weights', $all, false );
+    }
+
+    public static function apply_weights( array &$objectifs, array &$sous_by_obj ): void {
+        foreach ( $objectifs as &$o ) {
+            $w = self::weight( (int) $o['id'] );
+            $o['poids'] = $w;
+            if ( abs( $w - 1.0 ) < 0.001 ) continue;
+            foreach ( $sous_by_obj[ (int) $o['id'] ] ?? [] as $k => $sc ) {
+                $sous_by_obj[ (int) $o['id'] ][ $k ]['points_base'] = $sc['points'];
+                $sous_by_obj[ (int) $o['id'] ][ $k ]['points']      = (float) $sc['points'] * $w;
+            }
+        }
+        unset( $o );
     }
 
     /** Fige la grille d'une évaluation (appelé à chaque clôture). */
