@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.45
+
+- **LogiProjet : annuler la remise d'un travail.** Sur la page d'un dépôt, le bouton « ↩ Annuler la remise » (anciennement « Rendre à l'apprenti ») remet le travail en cours : l'apprenti (ou le groupe) peut déposer un autre fichier ou reprendre le fichier remis, puis le remettre à nouveau. Le bouton est maintenant disponible même après validation (la note est alors retirée, après confirmation).
+
 ## Nouveautés 1.56.44
 
 - **LogiEval : coefficient à côté de l'objectif.** Un objectif pondéré affiche « Coef. 2 » à côté de son titre, dans l'évaluation, les impressions et les exports Word/PDF. Ses sous-critères gardent leurs points de base (1 pt) ; seul le total de l'objectif compte double.

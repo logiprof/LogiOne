@@ -955,7 +955,8 @@
       (d.has_file ? '<a class="lpj-btn" href="' + esc(d.file_url) + '">Télécharger le fichier</a>' : '<span class="lpj-badge" title="Le fichier a été supprimé avec « Libérer de la place » ; la note, la grille et les commentaires sont gardés.">Fichier supprimé (place libérée)</span>') +
       '<a class="lpj-btn" href="' + esc(d.print_url) + '" target="_blank" rel="noopener">Imprimer la grille</a>' +
       (!val && d.ext === 'pptx' && d.has_file ? '<button class="lpj-btn lpj-btn-yellow" data-act="ai-one"' + (S.me.ai_ready && !S.busy ? '' : ' disabled') + '>' + (ai ? 'Relancer l’IA' : 'Corriger avec l’IA') + '</button>' : '') +
-      (!val ? '<button class="lpj-btn" data-act="give-back" title="Le fichier remis redevient le fichier de travail : les apprentis peuvent le rouvrir, le modifier et le remettre à nouveau">Rendre ' + (t.group_size > 1 ? 'au groupe' : 'à l’apprenti') + '</button><button class="lpj-btn lpj-btn-danger" data-act="del-depot">Supprimer le dépôt</button>' : '') + '</div>' +
+      '<button class="lpj-btn" data-act="give-back" title="L’apprenti peut à nouveau modifier son travail ou déposer un autre fichier, puis le remettre">↩ Annuler la remise</button>' +
+      (!val ? '<button class="lpj-btn lpj-btn-danger" data-act="del-depot">Supprimer le dépôt</button>' : '') + '</div>' +
       '<div class="lpj-meta" style="margin-bottom:14px"><span>' + esc(d.file_name) + ' · ' + size(d.file_size) + '</span><span>Déposé le ' + esc(fmtDate(d.submitted_at)) + ' par ' + esc(d.submitted_by) + '</span></div>' + head +
       '<div class="lpj-review"><section class="lpj-card"><h3>Contenu du PowerPoint</h3>' +
       (x.slides ? '<p class="lpj-muted">' + x.slide_count + ' slides · ' + x.words + ' mots · ' + x.visuals + ' visuels · notes sur ' + x.notes_count + ' slide' + (x.notes_count > 1 ? 's' : '') + '. Une bordure jaune signale plus de 60 mots ou plus de 6 lignes.</p><div class="lpj-slides">' + slides + '</div>' :
@@ -1299,7 +1300,7 @@
         (gsize > 1 ? '<p><b>' + (d.members.length > 1 ? 'Groupe :</b> ' + esc(d.members.map(function (m) { return m.name; }).join(' & ')) : 'Travail réalisé seul·e</b>') + '</p>' : '') +
         '<p><span class="lpj-file-locked" title="Le travail est remis : il ne peut plus être ouvert">🔒 ' + esc(d.file_name) + '</span> · ' + size(d.file_size) + (d.slide_count ? ' · ' + d.slide_count + ' slides' : '') +
         '<br><span class="lpj-muted">Remis le ' + esc(fmtDate(d.submitted_at)) + ' par ' + esc(d.submitted_by) + '</span>' + (d.retard_jours ? ' <span class="lpj-badge lpj-late">' + d.retard_jours + ' j de retard' + (t.graded === false ? '' : (d.retard_excuse ? ' · excusé' : ' · ' + penaltyLabel(d.retard_jours))) + '</span>' : '') + '</p>' +
-        (val ? '' : '<div class="lpj-alert is-g" style="margin:0">Votre travail est bien remis. Il ne peut plus être ouvert ni remplacé. Si vous devez le corriger, demandez à votre enseignant de vous le rendre.</div>') + '</section>';
+        (val ? '' : '<div class="lpj-alert is-g" style="margin:0">Votre travail est bien remis. Il ne peut plus être ouvert ni remplacé. Si vous devez le corriger ou déposer un autre fichier, demandez à votre enseignant d’annuler la remise.</div>') + '</section>';
     } else if (!t.can_submit) {
       depotCard = '<section class="lpj-card lpj-d-deposit"><h3>Remise</h3><div class="lpj-alert is-r" style="margin:0">Les remises sont fermées pour ce travail' + (d ? ' et votre travail n’a pas été remis' : '') + '. Contactez votre enseignant.</div>' +
         (d && d.draft ? '<p style="margin-top:10px">Votre fichier de travail : <a href="' + esc(d.draft.url) + '">' + esc(d.draft.name) + '</a></p>' : '') + '</section>';
@@ -1613,8 +1614,9 @@
           if (ok) { api('depots/' + S.depot.id, { method: 'DELETE' }).then(function () { S.dirty = false; toast(grp ? 'Groupe supprimé.' : 'Dépôt supprimé.'); go('#/travail/' + S.depot.travail_id); }).catch(function (er) { toast(er.message, true); }); }
         });
       } else if (a === 'give-back') {
-        ask('Rendre le travail ?', 'Le fichier remis redevient un fichier de travail : les apprentis pourront le rouvrir, le modifier et le remettre. La proposition de correction et vos notes sur ce dépôt seront effacées.', 'Rendre le travail').then(function (ok) {
-          if (ok) { api('depots/' + S.depot.id, { method: 'PUT', body: { action: 'rendre' } }).then(function () { S.dirty = false; toast('Travail rendu : les apprentis peuvent à nouveau le modifier.'); go('#/travail/' + S.depot.travail_id); }).catch(function (er) { toast(er.message, true); }); }
+        var wasVal = locked(S.depot);
+        ask('Annuler la remise ?', 'Le travail n’est plus remis : ' + (S.travail && S.travail.group_size > 1 ? 'le groupe peut' : 'l’apprenti peut') + ' déposer un autre fichier (ou reprendre celui-ci comme fichier de travail), puis le remettre à nouveau. La correction de ce dépôt est effacée' + (wasVal ? ', et la note déjà validée est retirée.' : '.'), 'Annuler la remise').then(function (ok) {
+          if (ok) { api('depots/' + S.depot.id, { method: 'PUT', body: { action: 'rendre' } }).then(function () { S.dirty = false; toast('Remise annulée : l’apprenti peut déposer un autre fichier.'); go('#/travail/' + S.depot.travail_id); }).catch(function (er) { toast(er.message, true); }); }
         });
       } else if (a === 'go-solo') { goSolo();
       } else if (a === 'save-draft') { saveDraft();

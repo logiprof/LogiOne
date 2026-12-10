@@ -899,10 +899,8 @@ class LogiProjet_Rest {
 			$p = array( 'retard_excuse' => ! empty( $p['retard_excuse'] ) );
 		}
 		if ( 'rendre' === $action ) {
-			// Rendre le travail au groupe : le fichier remis redevient le fichier de travail, la correction est effacée.
-			if ( 'valide' === $d['status'] || 'corrige' === $d['status'] ) {
-				return self::err( 'Retirez d’abord la validation de la correction.', 409 );
-			}
+			// Annuler la remise : le fichier remis redevient le fichier de travail, la correction est effacée.
+			// 1.56.45 : possible aussi après validation (la note publiée est retirée), l'enseignant confirme avant.
 			if ( $d['draft_path'] ) {
 				$old = LogiProjet_Store::file_abspath( $d['draft_path'] );
 				if ( $old && file_exists( $old ) ) {
@@ -929,6 +927,7 @@ class LogiProjet_Rest {
 					'points'      => null,
 					'note'        => null,
 					'note_finale' => null,
+					'validated_at' => null,
 				),
 				$d['id']
 			);
@@ -1033,7 +1032,7 @@ class LogiProjet_Rest {
 		}
 		// Les apprentis ne rouvrent que le fichier de travail, et seulement tant que le travail n'est pas remis.
 		if ( ! $teacher && ( ! $draft || 'groupe' !== $d['status'] ) ) {
-			return self::err( 'Ce travail est remis : il ne peut plus être ouvert. Demandez à votre enseignant de vous le rendre si besoin.', 403 );
+			return self::err( 'Ce travail est remis : il ne peut plus être ouvert. Si besoin, demandez à votre enseignant d’annuler la remise.', 403 );
 		}
 		$path = LogiProjet_Store::file_abspath( $draft ? $d['draft_path'] : $d['file_path'] );
 		if ( ! $path || ! file_exists( $path ) ) {
@@ -1587,7 +1586,7 @@ class LogiProjet_Rest {
 		}
 		$existing = LogiProjet_Store::depot_for_user( $t['id'], $uid );
 		if ( $existing && 'groupe' !== $existing['status'] ) {
-			return self::err( 'Ce travail est déjà remis : le fichier ne peut plus être remplacé. Demandez à votre enseignant de vous le rendre si besoin.', 403 );
+			return self::err( 'Ce travail est déjà remis : le fichier ne peut plus être remplacé. Si besoin, demandez à votre enseignant d’annuler la remise.', 403 );
 		}
 		$d = self::group_for_upload( $req, $t, $uid );
 		if ( is_wp_error( $d ) ) {
