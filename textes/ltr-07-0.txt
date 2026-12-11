@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Étape trois : la question. Le lecteur touche la charge, et la question s’affiche aussitôt.

@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Scannez le Q R code du plateau : l’appli s’ouvre directement sur votre partie.

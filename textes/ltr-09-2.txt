@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+L’appli fait avancer le pion et passe au duo suivant. Pensez à déplacer aussi votre pion sur le plateau.

@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Et si le temps de jeu est écoulé avant, c’est le duo le plus avancé qui gagne.

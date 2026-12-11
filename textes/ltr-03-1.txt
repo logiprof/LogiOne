@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Écrivez les prénoms de chaque duo. L’appli tire au sort le duo qui commence.

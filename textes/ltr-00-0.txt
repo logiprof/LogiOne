@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Voici LogiTour, le jeu de révision de logistique en duo.

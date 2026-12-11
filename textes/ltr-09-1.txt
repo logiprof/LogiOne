@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Juste : le pion avance d’autant de cases que la charge. Faux, c’est la surcharge : le pion reste sur place.

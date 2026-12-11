@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Case trente atteinte ou dépassée : ton pion arrive au quai d’expédition.

@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Le plateau représente un entrepôt de trente cases, du quai de réception jusqu’au quai d’expédition.

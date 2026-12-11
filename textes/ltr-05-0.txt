@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Étape un : la couleur. Le lecteur touche la couleur de la case du duo actif. L’appli l’entoure pour l’aider.
