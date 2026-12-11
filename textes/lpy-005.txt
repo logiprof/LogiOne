@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Entre ton prénom et choisis la couleur de ton pion. Six joueurs au maximum par plateau.

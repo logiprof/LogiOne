@@ -1,0 +1,3 @@
+fr-CH-ArianeNeural
++0%
+Lance les deux dés, avance ton pion, et fais ce que demande la case.
