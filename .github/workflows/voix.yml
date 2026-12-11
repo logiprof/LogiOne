@@ -15,11 +15,16 @@ jobs:
       - name: Générer les fichiers audio
         run: |
           mkdir -p audio
+          # Seulement les phrases sans audio (ou modifiées depuis), avec 4 essais en cas d'erreur passagère du service.
           for f in textes/*.txt; do
             n=$(basename "$f" .txt)
+            if [ -s "audio/$n.mp3" ] && [ "audio/$n.mp3" -nt "$f" ]; then continue; fi
             v=$(head -1 "$f"); r=$(sed -n 2p "$f")
             tail -n +3 "$f" > /tmp/t.txt
-            edge-tts --voice "$v" --rate="$r" -f /tmp/t.txt --write-media "audio/$n.mp3" --write-subtitles "audio/$n.srt"
+            for essai in 1 2 3 4; do
+              if edge-tts --voice "$v" --rate="$r" -f /tmp/t.txt --write-media "audio/$n.mp3" --write-subtitles "audio/$n.srt"; then break; fi
+              echo "Essai $essai échoué pour $n, nouvel essai dans 10 s"; sleep 10
+            done
           done
           edge-tts --list-voices | grep -i "^fr-" > audio/voix-fr.txt || true
       - name: Enregistrer
