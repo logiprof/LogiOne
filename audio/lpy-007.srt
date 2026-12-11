@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:06,237
+Le banquier donne mille cinq cents dollars à chaque joueur : dix billets de cent dollars, et dix billets de cinquante dollars.
+

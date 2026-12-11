@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:05,025
+Pour les services, les taxes et les autres cases, suis ce qui est écrit sur le plateau.
+

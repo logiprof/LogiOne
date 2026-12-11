@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:02,737
+Bonne réponse : tu ne paies rien.
+
+2
+00:00:02,687 --> 00:00:06,462
+Mauvaise réponse : tu paies les frais écrits sur son titre.
+

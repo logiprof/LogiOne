@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:05,862
+Et chacun télécharge le P D F de toutes les questions vues, avec les réponses, pour réviser.
+

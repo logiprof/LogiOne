@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:02,875
+Tu t'arrêtes sur une entreprise libre ?
+
+2
+00:00:02,825 --> 00:00:05,112
+Tu peux l'acheter au banquier.
+

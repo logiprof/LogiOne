@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:02,487
+Tu t'arrêtes chez un concurrent ?
+
+2
+00:00:02,437 --> 00:00:05,025
+Touche « Carte Question ».
+

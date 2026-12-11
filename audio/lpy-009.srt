@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:04,412
+Lance les deux dés, avance ton pion, et fais ce que demande la case.
+

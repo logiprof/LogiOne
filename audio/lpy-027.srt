@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:04,912
+À la fin, le banquier touche « Terminer la partie » et confirme deux fois.
+

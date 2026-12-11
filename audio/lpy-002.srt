@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:05,725
+Sur la table : le plateau, les dés, les pions, les billets et les titres de propriété.
+

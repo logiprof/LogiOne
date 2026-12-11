@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:04,712
+Si tu possèdes toutes les entreprises d'une même couleur, tes frais sont doublés.
+

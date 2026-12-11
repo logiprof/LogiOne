@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:05,437
+En résumé : lance les dés, réponds juste, achète malin, et termine ton tour.
+

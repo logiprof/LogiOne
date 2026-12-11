@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:04,125
+Attention : s'il se trompe, c'est lui qui te verse cent dollars.
+

@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:03,387
+Un joueur coche « Je suis le banquier ».
+
+2
+00:00:03,337 --> 00:00:05,950
+Il joue aussi, comme les autres.
+

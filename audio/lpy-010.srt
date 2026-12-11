@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:04,562
+Ensuite, touche « Fin de mon tour » : la main passe au joueur suivant.
+

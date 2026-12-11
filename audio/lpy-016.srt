@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:04,000
+Touche ta réponse : l'appli te dit tout de suite si c'est juste.
+

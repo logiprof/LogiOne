@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:04,887
+Pour entrer dans la partie, scanne le Q R code de la fiche posée sur ton plateau.
+

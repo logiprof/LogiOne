@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:04,075
+À ton prochain tour, réponds juste à une question pour sortir.
+
+2
+00:00:04,025 --> 00:00:06,387
+Trois tours au maximum.
+

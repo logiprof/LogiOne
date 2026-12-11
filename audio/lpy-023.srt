@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:02,900
+Certaines cartes agissent tout de suite.
+
+2
+00:00:02,850 --> 00:00:05,362
+Lis-les à voix haute à la table.
+

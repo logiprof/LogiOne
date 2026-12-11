@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:04,462
+Il la vend dans l'appli : elle apparaît dans tes titres, et il te donne la carte.
+

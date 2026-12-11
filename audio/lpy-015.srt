@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:04,675
+Le chrono démarre : soixante secondes, et deux minutes pour les calculs.
+

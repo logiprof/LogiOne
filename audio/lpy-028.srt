@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:05,162
+Chacun compte sa fortune : son argent, plus ses entreprises à leur prix d'achat.
+
+2
+00:00:05,112 --> 00:00:07,650
+La plus grande fortune gagne !
+
