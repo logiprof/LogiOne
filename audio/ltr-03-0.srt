@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:05,112
+Scannez le Q R code du plateau : l’appli s’ouvre directement sur votre partie.
+

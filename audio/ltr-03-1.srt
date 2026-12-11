@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:02,775
+Écrivez les prénoms de chaque duo.
+
+2
+00:00:02,725 --> 00:00:05,700
+L’appli tire au sort le duo qui commence.
+

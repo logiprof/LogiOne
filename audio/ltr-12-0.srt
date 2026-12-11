@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:03,912
+Fair-play : une seule réponse, pas de deuxième essai.
+
+2
+00:00:03,862 --> 00:00:07,125
+En cas de doute, ton enseignant a le dernier mot.
+

@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:03,175
+Le pion s’arrête sur une case jaune et noire ?
+
+2
+00:00:03,125 --> 00:00:05,162
+C’est un imprévu !
+

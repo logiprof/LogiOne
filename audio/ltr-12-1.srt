@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:01,687
+Perdu ?
+
+2
+00:00:01,637 --> 00:00:07,375
+Dans l’appli, touche le point d’interrogation pour l’aide de l’étape en cours, ou le livre pour toutes les règles.
+

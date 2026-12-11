@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:03,950
+Autour de chaque plateau, deux à quatre duos s’affrontent.
+
+2
+00:00:03,900 --> 00:00:06,912
+Chaque duo pose son pion sur le Départ.
+

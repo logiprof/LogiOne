@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:04,412
+Case trente atteinte ou dépassée : ton pion arrive au quai d’expédition.
+

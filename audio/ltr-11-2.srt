@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:04,725
+Et si le temps de jeu est écoulé avant, c’est le duo le plus avancé qui gagne.
+

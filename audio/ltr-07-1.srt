@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:03,162
+Il la lit à voix haute, sans montrer l’écran.
+

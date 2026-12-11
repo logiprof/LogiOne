@@ -1,0 +1,12 @@
+1
+00:00:00,100 --> 00:00:02,525
+Étape un : la couleur.
+
+2
+00:00:02,475 --> 00:00:06,150
+Le lecteur touche la couleur de la case du duo actif.
+
+3
+00:00:06,150 --> 00:00:08,500
+L’appli l’entoure pour l’aider.
+

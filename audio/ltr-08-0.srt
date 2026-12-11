@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:02,762
+Étape quatre : la réponse.
+
+2
+00:00:02,712 --> 00:00:09,000
+Le lecteur lance le minuteur : trente secondes, et une seule réponse, donnée par le porte-parole du duo.
+

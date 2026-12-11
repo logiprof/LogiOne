@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:06,087
+Le duo lecteur, assis à sa gauche, tient le téléphone, lit la question et garde la réponse cachée.
+

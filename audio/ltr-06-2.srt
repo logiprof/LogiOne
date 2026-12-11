@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:05,737
+Plus la charge est haute, plus la question est difficile… et plus on avance si on répond juste.
+

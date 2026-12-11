@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:04,487
+Au tour suivant, c’est le contrôle final : une question de charge trois.
+
+2
+00:00:04,437 --> 00:00:06,975
+Juste, ton duo a gagné !
+

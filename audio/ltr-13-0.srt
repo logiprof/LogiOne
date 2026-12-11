@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:05,462
+En résumé : annonce ta charge, réponds juste, et sois le premier au quai d’expédition.
+
+2
+00:00:05,412 --> 00:00:07,025
+Bon jeu !
+

@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:05,375
+Le lecteur touche Imprévu et lit la carte : un bonus, un malus ou un mini-défi.
+

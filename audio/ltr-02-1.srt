@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:03,887
+Attention : on utilise un seul téléphone par plateau.
+
+2
+00:00:03,837 --> 00:00:06,637
+Les autres téléphones restent rangés.
+

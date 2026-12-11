@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:02,562
+Étape trois : la question.
+
+2
+00:00:02,512 --> 00:00:06,387
+Le lecteur touche la charge, et la question s’affiche aussitôt.
+

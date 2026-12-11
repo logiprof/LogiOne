@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:03,825
+Juste : le pion avance d’autant de cases que la charge.
+
+2
+00:00:03,775 --> 00:00:07,550
+Faux, c’est la surcharge : le pion reste sur place.
+

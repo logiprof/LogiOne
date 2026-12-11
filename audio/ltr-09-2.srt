@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:03,550
+L’appli fait avancer le pion et passe au duo suivant.
+
+2
+00:00:03,500 --> 00:00:06,937
+Pensez à déplacer aussi votre pion sur le plateau.
+

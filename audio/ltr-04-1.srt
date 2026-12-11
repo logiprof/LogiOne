@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:03,175
+Le duo actif annonce sa charge et répond.
+

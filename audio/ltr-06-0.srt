@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:02,637
+Étape deux : la charge.
+
+2
+00:00:02,587 --> 00:00:07,787
+Le duo actif se concerte quinze secondes, puis annonce sa charge, de un à quatre.
+

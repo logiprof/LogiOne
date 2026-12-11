@@ -6,8 +6,5 @@ fr-CA-SylvieNeural                Female    General                Friendly, Pos
 fr-CA-ThierryNeural               Male      General                Friendly, Positive
 fr-CH-ArianeNeural                Female    General                Friendly, Positive
 fr-CH-FabriceNeural               Male      General                Friendly, Positive
-fr-FR-DeniseNeural                Female    General                Friendly, Positive
-fr-FR-EloiseNeural                Female    General                Friendly, Positive
-fr-FR-HenriNeural                 Male      General                Friendly, Positive
-fr-FR-RemyMultilingualNeural      Male      General                Friendly, Positive
-fr-FR-VivienneMultilingualNeural  Female    General                Friendly, Positive
+fr-FR-YvesNeural                  Male      General                Friendly, Positive
+fr-FR-YvetteNeural                Female    General                Friendly, Positive
