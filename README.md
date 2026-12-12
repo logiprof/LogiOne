@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.46
+
+- **LogiProjet : envoi des gros fichiers.** Corrige l'erreur « Le serveur a refusé un morceau du fichier (403) » sur certains gros fichiers (par exemple 28 Mo) : le pare-feu du site prenait parfois un morceau du fichier pour une attaque. Les morceaux sont maintenant envoyés sous forme de texte, que le pare-feu laisse passer. Rien à régler.
+
 ## Nouveautés 1.56.45
 
 - **LogiProjet : annuler la remise d'un travail.** Sur la page d'un dépôt, le bouton « ↩ Annuler la remise » (anciennement « Rendre à l'apprenti ») remet le travail en cours : l'apprenti (ou le groupe) peut déposer un autre fichier ou reprendre le fichier remis, puis le remettre à nouveau. Le bouton est maintenant disponible même après validation (la note est alors retirée, après confirmation).

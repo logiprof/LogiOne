@@ -1427,9 +1427,20 @@
     var upload = (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g, '').slice(0, 32);
     var total = Math.max(1, Math.ceil(file.size / CHUNK));
     var sep = CFG.root.indexOf('?') >= 0 ? '&' : '?';
+    /* 1.56.46 : chaque morceau part en base64 (texte), pour que le pare-feu du serveur ne le bloque pas (403). */
+    function b64(blob) {
+      return new Promise(function (ok, ko) {
+        var fr = new FileReader();
+        fr.onload = function () { var s = String(fr.result || ''); ok(s.slice(s.indexOf(',') + 1)); };
+        fr.onerror = function () { ko(new Error('Lecture du fichier impossible. Réessayez.')); };
+        fr.readAsDataURL(blob);
+      });
+    }
     function one(i, tries) {
-      var url = CFG.root + 'eleve/travaux/' + id + '/morceau' + sep + 'upload=' + upload + '&index=' + i + '&total=' + total + '&taille=' + file.size;
-      return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'X-WP-Nonce': CFG.nonce, 'Content-Type': 'application/octet-stream' }, body: file.slice(i * CHUNK, Math.min(file.size, (i + 1) * CHUNK)) })
+      var url = CFG.root + 'eleve/travaux/' + id + '/morceau' + sep + 'upload=' + upload + '&index=' + i + '&total=' + total + '&taille=' + file.size + '&enc=b64';
+      return b64(file.slice(i * CHUNK, Math.min(file.size, (i + 1) * CHUNK))).then(function (data) {
+        return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'X-WP-Nonce': CFG.nonce, 'Content-Type': 'text/plain' }, body: data });
+      })
         .then(function (r) {
           return r.text().then(function (txt) {
             var data = null; try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }

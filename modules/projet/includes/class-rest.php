@@ -1342,6 +1342,17 @@ class LogiProjet_Rest {
 			return self::err( 'Le fichier dépasse ' . LogiProjet_Settings::max_mb() . ' Mo. Compressez les images (Fichier → Compresser les images) puis réessayez.' );
 		}
 		$body = $req->get_body();
+		// 1.56.46 : morceaux envoyés en base64 (texte) : le pare-feu du serveur (Wordfence…) ne les confond plus
+		// avec une attaque, ce qui arrivait au hasard du contenu binaire d'un gros fichier (erreur 403).
+		if ( 'b64' === (string) $req['enc'] ) {
+			if ( strlen( $body ) > 3 * 1048576 ) {
+				return self::err( 'Morceau de fichier non valable. Réessayez.' );
+			}
+			$body = base64_decode( preg_replace( '/\s+/', '', $body ), true );
+			if ( false === $body ) {
+				return self::err( 'Morceau de fichier abîmé pendant l’envoi. Réessayez.' );
+			}
+		}
 		if ( '' === $body || strlen( $body ) > 2 * 1048576 ) {
 			return self::err( 'Morceau de fichier non valable. Réessayez.' );
 		}
