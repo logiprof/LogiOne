@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.47
+
+- **Logi3D 1.8.1 :** deux nouvelles animations, « Calcul de palettes par zone » ([logi3d_calcul_palettes]) et « Jouer à logiPOLY, pas à pas » ([logi3d_logipoly]). Une animation incluse plus récente passe maintenant avant une ancienne copie téléversée du même nom. Les animations que vous avez ajoutées sont conservées.
+
 ## Nouveautés 1.56.46
 
 - **LogiProjet : envoi des gros fichiers.** Corrige l'erreur « Le serveur a refusé un morceau du fichier (403) » sur certains gros fichiers (par exemple 28 Mo) : le pare-feu du site prenait parfois un morceau du fichier pour une attaque. Les morceaux sont maintenant envoyés sous forme de texte, que le pare-feu laisse passer. Rien à régler.

@@ -1,6 +1,6 @@
 <?php
 /**
- * Module Logi3D de LogiOne (code issu de l'extension Logi3D 1.5.0).
+ * Module Logi3D de LogiOne (code issu de l'extension Logi3D 1.8.1).
  * Animations pédagogiques 3D (fichiers HTML) intégrées par code court dans les pages et les leçons Sensei.
  *
  * Données indépendantes, reprises telles quelles : options « logi3d_animations », « logi3d_logo »,
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LOGI3D_VERSION', '1.5.0' );
+define( 'LOGI3D_VERSION', '1.8.1' );
 define( 'LOGI3D_FILE', __FILE__ );
 define( 'LOGI3D_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LOGI3D_URL', plugin_dir_url( __FILE__ ) );
@@ -73,7 +73,8 @@ function logi3d_get_animations() {
 	if ( is_array( $saved ) ) {
 		foreach ( $saved as $slug => $a ) {
 			$path = $base['dir'] . $slug . '.html';
-			if ( file_exists( $path ) ) {
+			/* Une animation incluse plus récente (mise à jour de l'extension) passe avant une ancienne copie téléversée du même nom. */
+			if ( file_exists( $path ) && ! ( isset( $list[ $slug ] ) && $list[ $slug ]['updated'] > filemtime( $path ) ) ) {
 				$list[ $slug ] = array(
 					'title'   => ! empty( $a['title'] ) ? $a['title'] : $slug,
 					'path'    => $path,

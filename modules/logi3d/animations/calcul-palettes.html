@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calcul de palettes par zone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* LogiProf : gris anthracite + vert. Plan du bâtiment animé à gauche, explication de l'étape à droite. */
+  --bg:#edf0f4; --surface:#ffffff; --ink:#2f3439; --muted:#566273; --line:#cfd6df;
+  --accent:#437a45; --accent-ink:#2f6b33; --brand:#444a50;
+  --zone:#e6eaef; --aisle:#d3e6d1; --wood:#c8924f; --wood-d:#7a5230;
+  --bad:#c62828; --clear:#d4502a;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --body:"Barlow","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+.wrap{padding:16px clamp(12px,2.2vw,24px) 18px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;background:var(--bg)}
+header{display:grid;gap:2px;padding-right:min(170px,24%)}
+header .tag{font-family:var(--display);letter-spacing:.08em;text-transform:uppercase;font-size:14px;color:var(--accent-ink);display:flex;align-items:center;gap:8px}
+header .tag::before{content:"";width:22px;height:6px;background:linear-gradient(90deg,var(--brand) 0 50%,var(--accent) 50% 100%);border-radius:2px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(21px,2.6vw,28px);line-height:1.05;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--muted);font-size:14px}
+button{font-family:var(--body);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.btn{font:600 14px var(--body);border-radius:8px;padding:7px 12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;min-height:36px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar .spacer{margin-left:auto}
+.seg{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--surface);gap:3px}
+.seg button{font:600 13px var(--body);border:0;border-radius:6px;padding:6px 11px;background:transparent;cursor:pointer;line-height:1.15;text-align:left}
+.seg button small{display:block;font-weight:400;font-size:12px;opacity:.8}
+.seg button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;width:max-content;max-width:100%}
+.tabs button{font:600 13px var(--body);border:0;background:transparent;padding:5px 8px;border-radius:7px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;color:var(--muted)}
+.tabs button i{font-style:normal;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:inline-grid;place-items:center;font-size:12px}
+.tabs button:hover{background:var(--bg)}
+.tabs button.done{color:var(--ink)}
+.tabs button.done i{border-color:var(--accent);color:var(--accent-ink)}
+.tabs button[aria-selected="true"]{background:var(--accent);color:#fff}
+.tabs button[aria-selected="true"] i{border-color:#fff;color:#fff}
+.main{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:760px){.main{grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr);align-items:stretch}}
+.stage{padding:8px 10px 6px;display:flex;flex-direction:column;gap:4px}
+.fig{position:relative;width:100%;height:300px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font-family:var(--display);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 6px 4px;font-size:12.5px;color:var(--muted);align-items:center}
+.legend i{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:1px solid rgba(0,0,0,.15)}
+.legend .hz{background:repeating-linear-gradient(45deg,var(--clear) 0 1.5px,#fff 1.5px 5px)}
+.panel{padding:16px 18px 14px;display:grid;gap:10px;align-content:start}
+.kicker{font-family:var(--display);text-transform:uppercase;letter-spacing:.08em;font-size:14px;color:var(--muted)}
+.panel h2{font-family:var(--display);font-size:24px;line-height:1.05;margin:0;text-wrap:balance}
+.panel p{margin:0}
+.panel.warn{box-shadow:inset 5px 0 0 var(--bad)}
+.panel.good{box-shadow:inset 5px 0 0 var(--accent)}
+.eq{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;padding:9px 12px;border-radius:10px;background:var(--bg);font-variant-numeric:tabular-nums;font-size:14px}
+.eq span{color:var(--muted)}
+.eq div{text-align:right;white-space:nowrap}
+.eq .sub{display:block;font-size:13px;color:var(--muted)}
+.eq b{white-space:nowrap}
+.eq .r{color:var(--accent-ink)}
+.eq .x{color:var(--bad)}
+.note{font-size:13.5px;color:var(--muted)}
+.alert{color:var(--bad);font-weight:600}
+.rule{border:2px solid var(--accent);border-radius:8px;padding:8px 11px;font-weight:600;color:var(--accent-ink)}
+.nw{white-space:nowrap}
+.wrap.fs{height:100%;overflow:hidden;grid-template-rows:auto auto auto minmax(0,1fr)}
+.wrap.fs .main{grid-template-columns:minmax(0,1fr) minmax(320px,400px);min-height:0}
+.wrap.fs .stage{min-height:0}
+.wrap.fs .fig{flex:1 1 auto;min-height:0;height:auto!important}
+.wrap.fs .panel{overflow:auto}
+.wrap.fs .panel h2{font-size:30px}
+.wrap.fs .eq,.wrap.fs .panel p{font-size:17px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <header>
+    <div class="tag">Logistique · Surfaces de stockage</div>
+    <h1>Combien de palettes dans l'entrepôt&nbsp;?</h1>
+    <p>Plan à l'échelle 1:250, palette EUR de 1,20 m × 0,80 m. Avance étape par étape pour voir pourquoi on calcule chaque zone séparément.</p>
+  </header>
+
+  <div class="bar">
+    <button class="btn" type="button" id="prev">◀ Précédent</button>
+    <button class="btn primary" type="button" id="next">Suivant ▶</button>
+    <div class="seg" role="group" aria-label="Sens de la palette">
+      <button type="button" id="vA" aria-pressed="true">Longitudinale<small>1,20 m dans la largeur</small></button>
+      <button type="button" id="vB" aria-pressed="false">Transversale<small>0,80 m dans la largeur</small></button>
+    </div>
+    <button class="btn spacer" type="button" id="play" aria-pressed="false">Lecture auto</button>
+    <button class="btn" type="button" id="replay">↻ Rejouer</button>
+    <button class="btn" type="button" id="vfs" title="Plein écran" aria-label="Plein écran">⛶</button>
+  </div>
+
+  <nav class="tabs" id="steps" role="tablist" aria-label="Étapes"></nav>
+
+  <div class="main">
+    <section class="card stage" aria-label="Plan animé">
+      <div class="fig" id="fig"><svg id="plan" role="img" aria-label="Plan du bâtiment avec zones de stockage, allée centrale et palettes"></svg></div>
+      <div class="legend">
+        <span><i style="background:var(--zone)"></i>Zone de stockage</span>
+        <span><i style="background:var(--aisle)"></i>Allée centrale</span>
+        <span><i class="hz"></i>Dégagement de 0,5 m</span>
+        <span><i style="background:var(--wood)"></i>Palette</span>
+        <span><i style="background:var(--bad)"></i>Palette impossible</span>
+      </div>
+    </section>
+    <aside class="card panel" id="panel" aria-live="polite"></aside>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var wrap=$('wrap'),fig=$('fig'),svg=$('plan');
+var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var S=[
+{n:'Le plan',t:{c:0,g:1,p:0,good:0,cut:0},cls:'',
+h:function(){return '<h2>Le plan à l\'échelle 1:250</h2><p>Les mesures du plan sont en millimètres et en centimètres. Telles quelles, elles ne servent à rien&nbsp;: il faut d\'abord les convertir en mètres réels.</p><div class=eq><span>Échelle</span><div><b>1:250</b></div></div><p class=note>1 mm sur le plan = 250 mm dans la réalité.</p>';}},
+{n:'Conversion',t:{c:0,g:1,p:0,good:0,cut:0},cls:'',
+h:function(){return '<h2>Convertir en mesures réelles</h2><p>On multiplie chaque mesure du plan par 250, puis on passe en mètres.</p><div class=eq><span>Longueur</span><div>64 mm × 250 = 16 000 mm = <b class=r>16 m</b></div><span>Largeur</span><div>40 mm × 250 = 10 000 mm = <b class=r>10 m</b></div><span>Zones 1 et 2</span><div>14,8 mm × 250 = 3 700 mm = <b class=r>3,7 m</b></div><span>Allée</span><div>10,4 mm × 250 = 2 600 mm = <b class=r>2,6 m</b></div><span>Contrôle</span><div>3,7 + 2,6 + 3,7 = <b>10 m</b></div></div><p class=note>6,4 cm = 64 mm&nbsp;: on met tout en millimètres avant de multiplier.</p>';}},
+{n:'Dégagement',t:{c:1,g:1,p:0,good:0,cut:0},cls:'',
+h:function(){return '<h2>Laisser 0,5 m le long des murs</h2><p>On garde 0,5 m libre contre chaque mur (zone hachurée). Le bâtiment perd donc 1 m en longueur et 1 m en largeur.</p><div class=eq><span>Longueur utile</span><div>16 − 0,5 − 0,5 = <b class=r>15 m</b></div><span>Largeur utile</span><div>10 − 0,5 − 0,5 = <b class=r>9 m</b></div><span>Zone 1</span><div>3,7 − 0,5 = <b class=r>3,2 m</b></div><span>Zone 2</span><div>3,7 − 0,5 = <b class=r>3,2 m</b></div></div><p class=note>Chaque zone ne touche qu\'un seul mur&nbsp;: on n\'enlève 0,5 m que de ce côté. Contrôle&nbsp;: 3,2 + 2,6 + 3,2 = 9 m.</p>';}},
+{n:'Sans l\'allée',t:{c:1,g:0,p:0,good:0,cut:0},cls:'warn',
+h:function(){return '<h2>Le raisonnement piège&nbsp;: on retire l\'allée</h2><p>On enlève l\'allée de la largeur utile et on calcule avec ce qui reste. Les deux zones deviennent un seul bloc.</p><div class=eq><span>Largeur restante</span><div>9 − 2,6 = <b class=x>6,4 m</b></div></div><p class=note>Le calcul est juste, mais cette zone de 6,4 m n\'existe pas dans le bâtiment. Regarde la suite.</p>';}},
+{n:'Palettes',t:{c:1,g:0,p:1,good:0,cut:0},cls:'warn',
+h:function(v){return v==='A'
+?'<h2>Palettes dans le bloc de 6,4 m</h2><p>En longitudinale, le côté de 1,20 m est placé dans la largeur du bâtiment.</p><div class=eq><span>Palettes</span><div>6,4 ÷ 1,2 = 5,33 → <b class=x>5 palettes</b></div></div><p class=note>On arrondit toujours vers le bas&nbsp;: on ne stocke pas un tiers de palette.</p>'
+:'<h2>Palettes dans le bloc de 6,4 m</h2><p>En transversale, le côté de 0,80 m est placé dans la largeur du bâtiment.</p><div class=eq><span>Palettes</span><div>6,4 ÷ 0,8 = <b class=x>8 palettes</b></div></div><p class=note>Le résultat tombe juste. Est-ce pour autant la bonne méthode&nbsp;?</p>';}},
+{n:'Allée remise',t:{c:1,g:1,p:1,good:0,cut:1},cls:'warn',
+h:function(v){return v==='A'
+?'<h2>On remet l\'allée à sa place</h2><p>Les zones se séparent à nouveau. La 3<sup>e</sup> palette est coupée en deux, l\'allée passe au milieu.</p><div class=eq><span>Zone 1</span><div>2 palettes <b class=x>+ ½ palette</b></div><span>Zone 2</span><div><b class=x>½ palette +</b> 2 palettes</div></div><p class=alert>Une demi-palette de chaque côté de l\'allée, c\'est impossible&nbsp;: les 5 palettes calculées n\'existent pas.</p>'
+:'<h2>On remet l\'allée à sa place</h2><p>Ici, la coupure tombe pile entre deux palettes&nbsp;: 4 dans la zone 1, 4 dans la zone 2.</p><div class=eq><span>Zone 1</span><div><b>4 palettes</b></div><span>Zone 2</span><div><b>4 palettes</b></div></div><p class=note>Ça tombe juste uniquement parce que 3,2 m est un multiple de 0,8 m. C\'est un hasard&nbsp;: en longitudinale, la même méthode donne un faux résultat.</p>';}},
+{n:'Zone par zone',t:{c:1,g:1,p:1,good:1,cut:0},cls:'good',
+h:function(v){return '<h2>La bonne méthode&nbsp;: zone par zone</h2><p class=rule>On sépare d\'abord les zones, puis on calcule chaque zone seule.</p>'+(v==='A'
+?'<div class=eq><span>Zone 1</span><div>3,2 ÷ 1,2 = 2,67 → <b class=r>2</b></div><span>Zone 2</span><div>3,2 ÷ 1,2 = 2,67 → <b class=r>2</b></div><span>Dans la largeur</span><div>2 + 2 = <b class=r>4 palettes</b> <span class=sub>et non 5</span></div><span>Dans la longueur</span><div>15 ÷ 0,8 = 18,75 → <b>18</b></div><span>Total</span><div>4 × 18 = <b class=r>72 palettes</b></div></div><p class=note>Le calcul fusionné annonçait 5 × 18 = 90 palettes, soit 18 de trop. Il reste 0,8 m libre dans chaque zone.</p>'
+:'<div class=eq><span>Zone 1</span><div>3,2 ÷ 0,8 = <b class=r>4</b></div><span>Zone 2</span><div>3,2 ÷ 0,8 = <b class=r>4</b></div><span>Dans la largeur</span><div>4 + 4 = <b class=r>8 palettes</b></div><span>Dans la longueur</span><div>15 ÷ 1,2 = 12,5 → <b>12</b></div><span>Total</span><div>8 × 12 = <b class=r>96 palettes</b></div></div><p class=note>Même résultat que le calcul fusionné, mais seulement par chance. Compare avec la version longitudinale.</p>');}}
+];
+var N=S.length,E=1e-6,SPLIT=3.7;
+var step=0,ver='A',cur=copy(S[0].t),from=copy(cur),to=copy(cur),t0=0,dur=0,raf=0,auto=0;
+function copy(o){var r={};for(var k in o)r[k]=o[k];return r;}
+function clamp(x){return x<0?0:x>1?1:x;}
+function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
+function rng(fn,n){var a=[];for(var i=0;i<n;i++)a.push(fn(i));return a;}
+function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+function rows(v,good){
+  if(v==='A')return good?[[.5,1.7],[1.7,2.9],[4.5,5.7],[5.7,6.9]]:rng(function(i){return[.7+1.2*i,1.9+1.2*i];},5);
+  return good?rng(function(i){return[.5+.8*i,1.3+.8*i];},4).concat(rng(function(i){return[3.7+.8*i,4.5+.8*i];},4)):rng(function(i){return[.5+.8*i,1.3+.8*i];},8);
+}
+function rlab(st,v,gh,nar){
+  var z2=3.7+gh,A=v==='A';
+  if(st<2)return[[0,3.7,'Zone 1',st?'3,7 m':'14,8 mm'],[3.7,z2,'Allée',st?'2,6 m':'10,4 mm'],[z2,z2+3.7,'Zone 2',st?'3,7 m':'14,8 mm']];
+  if(st===2)return[[.5,3.7,'Zone 1','3,2 m utiles'],[3.7,z2,'Allée','2,6 m'],[z2,z2+3.2,'Zone 2','3,2 m utiles']];
+  if(st===3)return[[.5,z2+3.2,'Zones 1 + 2','6,4 m','x']];
+  if(st===4)return[[.5,z2+3.2,'6,4 m',A?'5 palettes':'8 palettes','x']];
+  if(st===5)return A?[[.5,3.7,'Zone 1',nar?'2 + ½':'2 + ½ palette','x'],[3.7,z2,'Allée','2,6 m'],[z2,z2+3.2,'Zone 2',nar?'½ + 2':'½ + 2 palettes','x']]
+    :[[.5,3.7,'Zone 1','4 palettes'],[3.7,z2,'Allée','2,6 m'],[z2,z2+3.2,'Zone 2','4 palettes']];
+  return[[.5,3.7,'Zone 1',A?'2 palettes':'4 palettes','r'],[3.7,z2,'Allée','2,6 m'],[z2,z2+3.2,'Zone 2',A?'2 palettes':'4 palettes','r']];
+}
+function draw(){
+  var W=fig.clientWidth;if(!W)return;
+  var fs=wrap.classList.contains('fs');
+  var nar=W<560,ML=nar?30:46,MR=nar?92:128,MT=40,MB=42;
+  var s=(W-ML-MR)/16;
+  if(fs){
+    var FH=fig.clientHeight;
+    s=Math.min(s,(FH-MT-MB)/10);
+    ML+=Math.max(0,(W-ML-MR-16*s)/2);
+  }else{
+    var H=Math.round(MT+10*s+MB);
+    if(fig.style.height!==H+'px')fig.style.height=H+'px';
+  }
+  var P=cur,gh=2.6*P.g,Hb=7.4+gh;
+  function X(m){return ML+m*s;} function Y(m){return MT+m*s;} function f(n){return n.toFixed(1);}
+  function tk(x1,y1,x2,y2){return 'M'+f(x1)+' '+f(y1)+'L'+f(x2)+' '+f(y2);}
+  var A=ver==='A',pw=A?.8:1.2,cols=A?18:12,fsz=nar?13:15;
+  var o='<defs><pattern id="hh" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="var(--clear)" stroke-width="1.6"/></pattern></defs>';
+  o+='<rect x="'+f(X(0))+'" y="'+f(Y(0))+'" width="'+f(16*s)+'" height="'+f(3.7*s)+'" fill="var(--zone)"/>';
+  o+='<rect x="'+f(X(0))+'" y="'+f(Y(3.7))+'" width="'+f(16*s)+'" height="'+f(gh*s)+'" fill="var(--aisle)"/>';
+  o+='<rect x="'+f(X(0))+'" y="'+f(Y(3.7+gh))+'" width="'+f(16*s)+'" height="'+f(3.7*s)+'" fill="var(--zone)"/>';
+  if(P.c>.01){
+    o+='<path fill-rule="evenodd" fill="url(#hh)" opacity="'+P.c.toFixed(2)+'" d="M'+f(X(0))+' '+f(Y(0))+'h'+f(16*s)+'v'+f(Hb*s)+'h'+f(-16*s)+'zM'+f(X(.5))+' '+f(Y(.5))+'v'+f((Hb-1)*s)+'h'+f(15*s)+'v'+f(-(Hb-1)*s)+'z"/>';
+    o+='<rect x="'+f(X(.5))+'" y="'+f(Y(.5))+'" width="'+f(15*s)+'" height="'+f((Hb-1)*s)+'" fill="none" stroke="var(--clear)" stroke-dasharray="5 4" stroke-width="1.2" opacity="'+P.c.toFixed(2)+'"/>';
+  }
+  if(gh*s>1)o+='<path d="M'+f(X(0))+' '+f(Y(3.7))+'h'+f(16*s)+'M'+f(X(0))+' '+f(Y(3.7+gh))+'h'+f(16*s)+'" stroke="var(--ink)" stroke-width="1" opacity=".5"/>';
+  var inner=1-P.p;
+  if(inner>.02)o+='<g opacity="'+inner.toFixed(2)+'" font-size="'+(nar?16:22)+'" font-weight="700" text-anchor="middle" fill="var(--ink)"><text x="'+f(X(8))+'" y="'+f(Y(1.85)+7)+'" style="stroke:var(--zone)">Zone 1</text><text x="'+f(X(8))+'" y="'+f(Y(3.7+gh+1.85)+7)+'" style="stroke:var(--zone)">Zone 2</text></g>';
+  if(gh*s>22)o+='<text x="'+f(X(8))+'" y="'+f(Y(3.7+gh/2)+5)+'" text-anchor="middle" font-size="'+(nar?14:17)+'" font-weight="700" fill="var(--accent-ink)" opacity="'+clamp(P.g*1.5).toFixed(2)+'" style="stroke:var(--aisle)">Allée centrale</text>';
+  function pal(rs,opf,cutk){
+    rs.forEach(function(r,i){
+      var op=opf(i,rs.length);if(op<.01)return;
+      var split=r[0]<SPLIT-E&&r[1]>SPLIT+E&&(gh>.001||cutk>.01);
+      var pieces=split?[[r[0],SPLIT,1],[SPLIT,r[1],1]]:[[r[0],r[1],0]];
+      var dw='',dl='',dc='';
+      pieces.forEach(function(pc){
+        var a=pc[0],b=pc[1],cut=pc[2],off=a>=SPLIT-E?gh:0,y0=Y(a+off),h=(b-a)*s;
+        for(var c=0;c<cols;c++){
+          var x0=X(.8+c*pw)+.7,w=pw*s-1.4;
+          var rr='M'+f(x0)+' '+f(y0+.7)+'h'+f(w)+'v'+f(h-1.4)+'h'+f(-w)+'z';
+          dw+=rr;if(cut)dc+=rr;
+          if(A)dl+='M'+f(x0+w/3)+' '+f(y0+1)+'v'+f(h-2)+'M'+f(x0+2*w/3)+' '+f(y0+1)+'v'+f(h-2);
+          else dl+='M'+f(x0+1)+' '+f(y0+h/3)+'h'+f(w-2)+'M'+f(x0+1)+' '+f(y0+2*h/3)+'h'+f(w-2);
+        }
+      });
+      o+='<g opacity="'+op.toFixed(2)+'"><path d="'+dw+'" fill="var(--wood)" stroke="var(--wood-d)" stroke-width=".8"/><path d="'+dl+'" stroke="var(--wood-d)" stroke-width=".7" fill="none" opacity=".6"/>';
+      if(dc&&cutk>.01)o+='<path d="'+dc+'" fill="var(--bad)" opacity="'+(cutk*.85).toFixed(2)+'"/>';
+      o+='</g>';
+    });
+  }
+  if(P.p>.01){
+    pal(rows(ver,0),function(i,n){return clamp(P.p*n-i)*(1-P.good);},P.cut*(1-P.good));
+    if(P.good>.01)pal(rows(ver,1),function(i,n){return clamp(P.good*n-i)*P.p;},0);
+  }
+  o+='<rect x="'+f(X(0))+'" y="'+f(Y(0))+'" width="'+f(16*s)+'" height="'+f(Hb*s)+'" fill="none" stroke="var(--ink)" stroke-width="3"/>';
+  var hl=step===1?'var(--accent-ink)':'var(--ink)';
+  o+='<path d="'+tk(X(0),Y(0)-16,X(16),Y(0)-16)+tk(X(0),Y(0)-22,X(0),Y(0)-10)+tk(X(16),Y(0)-22,X(16),Y(0)-10)+'" stroke="var(--muted)" stroke-width="1.2"/><text x="'+f(X(8))+'" y="'+f(Y(0)-22)+'" text-anchor="middle" font-size="'+fsz+'" font-weight="700" fill="'+hl+'">'+(step===0?'6,4 cm sur le plan':'16 m')+'</text>';
+  if(step<3||step>4){
+    var lx=X(0)-15;
+    o+='<path d="'+tk(lx,Y(0),lx,Y(Hb))+tk(lx-6,Y(0),lx+6,Y(0))+tk(lx-6,Y(Hb),lx+6,Y(Hb))+'" stroke="var(--muted)" stroke-width="1.2"/><text transform="translate('+f(lx-6)+' '+f(Y(Hb/2))+') rotate(-90)" text-anchor="middle" font-size="'+fsz+'" font-weight="700" fill="'+hl+'">'+(step===0?'40 mm sur le plan':'10 m')+'</text>';
+  }
+  if(P.c>.5){
+    var by=Y(Hb)+18;
+    o+='<path d="'+tk(X(.5),by,X(15.5),by)+tk(X(.5),by-6,X(.5),by+6)+tk(X(15.5),by-6,X(15.5),by+6)+'" stroke="var(--clear)" stroke-width="1.2"/><text x="'+f(X(8))+'" y="'+f(by+16)+'" text-anchor="middle" font-size="'+fsz+'" font-weight="700" fill="var(--ink)">15 m utiles (0,5 m de chaque côté)</text>';
+  }
+  var bx=X(16)+12;
+  rlab(step,ver,gh,nar).forEach(function(l){
+    var ya=Y(l[0]),yb=Y(l[1]);if(yb-ya<16)return;
+    var col=l[4]==='x'?'var(--bad)':l[4]==='r'?'var(--accent-ink)':'var(--ink)',m=(ya+yb)/2;
+    o+='<path d="'+tk(bx,ya+2,bx,yb-2)+tk(bx-4,ya+2,bx+4,ya+2)+tk(bx-4,yb-2,bx+4,yb-2)+'" stroke="var(--muted)" stroke-width="1.2"/>';
+    o+='<text x="'+f(bx+9)+'" y="'+f(m-3)+'" font-size="'+fsz+'" font-weight="600" fill="var(--ink)">'+l[2]+'</text><text x="'+f(bx+9)+'" y="'+f(m+14)+'" font-size="'+fsz+'" font-weight="700" fill="'+col+'">'+l[3]+'</text>';
+  });
+  if(step===5&&gh*s>4&&ver==='A')o+='<path d="M'+f(X(0)-4)+' '+f(Y(3.7))+'h'+f(16*s+8)+'M'+f(X(0)-4)+' '+f(Y(3.7+gh))+'h'+f(16*s+8)+'" stroke="var(--bad)" stroke-width="2" stroke-dasharray="6 4" opacity="'+P.cut.toFixed(2)+'"/>';
+  svg.innerHTML=o;
+}
+function tick(now){
+  var k=dur?clamp((now-t0)/dur):1,e=ease(k);
+  for(var key in to)cur[key]=from[key]+(to[key]-from[key])*e;
+  draw();
+  raf=k<1?requestAnimationFrame(tick):0;
+}
+function animate(ms){
+  cancelAnimationFrame(raf);from=copy(cur);to=copy(S[step].t);
+  dur=reduce?0:ms;t0=performance.now();raf=requestAnimationFrame(tick);
+}
+function ui(){
+  var st=S[step],p=$('panel');
+  p.className='card panel '+st.cls;
+  p.innerHTML='<div class=kicker>Étape '+(step+1)+' sur '+N+'</div>'+st.h(ver);
+  $('prev').disabled=step===0;$('next').disabled=step===N-1;
+  $('steps').innerHTML=S.map(function(x,i){return '<button type="button" role="tab" data-i="'+i+'" class="'+(i<step?'done':'')+'" aria-selected="'+(i===step)+'"><i>'+(i+1)+'</i>'+x.n+'</button>';}).join('');
+  $('vA').setAttribute('aria-pressed',ver==='A');$('vB').setAttribute('aria-pressed',ver==='B');
+}
+function go(i,ms){step=Math.max(0,Math.min(N-1,i));ui();animate(ms||1400);}
+function replay(){
+  cur=copy(S[Math.max(0,step-1)].t);
+  if(step>=4){cur.p=0;cur.good=0;}
+  if(step===5){cur.p=1;cur.g=0;cur.cut=0;}
+  if(step===6){cur.p=1;cur.cut=1;}
+  draw();animate(1600);
+}
+function setVer(v){
+  if(v===ver)return;ver=v;ui();
+  if(step>=4){cur.p=0;cur.good=0;cur.cut=0;if(step>=5)cur.g=1;}
+  animate(1400);
+}
+function stopAuto(){clearTimeout(auto);auto=0;$('play').setAttribute('aria-pressed','false');$('play').textContent='Lecture auto';}
+function runAuto(){if(step>=N-1){stopAuto();return;}go(step+1);auto=setTimeout(runAuto,4200);}
+$('next').addEventListener('click',function(){stopAuto();go(step+1);});
+$('prev').addEventListener('click',function(){stopAuto();go(step-1);});
+$('replay').addEventListener('click',function(){stopAuto();replay();});
+$('play').addEventListener('click',function(){
+  if(auto){stopAuto();return;}
+  $('play').setAttribute('aria-pressed','true');$('play').textContent='Pause';
+  if(step>=N-1){step=0;cur=copy(S[0].t);ui();draw();}
+  auto=setTimeout(runAuto,600);
+});
+$('vA').addEventListener('click',function(){setVer('A');});
+$('vB').addEventListener('click',function(){setVer('B');});
+$('steps').addEventListener('click',function(e){var b=e.target.closest('button');if(b){stopAuto();go(+b.getAttribute('data-i'));}});
+document.addEventListener('keydown',function(e){
+  if(e.key==='ArrowRight'){stopAuto();go(step+1);}
+  if(e.key==='ArrowLeft'){stopAuto();go(step-1);}
+});
+/* plein écran : plan + explication */
+var canFs=!!(wrap.requestFullscreen||wrap.webkitRequestFullscreen);
+if(!canFs)$('vfs').style.display='none';
+function exitFs(){if(document.exitFullscreen)document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen();}
+$('vfs').addEventListener('click',function(){
+  if(isFs()){exitFs();return;}
+  try{var r=wrap.requestFullscreen?wrap.requestFullscreen():wrap.webkitRequestFullscreen();if(r&&r.catch)r.catch(function(){$('vfs').style.display='none';});}
+  catch(err){$('vfs').style.display='none';}
+});
+function onFs(){
+  var on=isFs();
+  wrap.classList.toggle('fs',on);
+  $('vfs').title=on?'Quitter le plein écran':'Plein écran';
+  setTimeout(draw,60);
+}
+document.addEventListener('fullscreenchange',onFs);
+document.addEventListener('webkitfullscreenchange',onFs);
+var ro=window.ResizeObserver?new ResizeObserver(function(){if(!raf)draw();}):null;
+if(ro)ro.observe(fig);else window.addEventListener('resize',draw);
+ui();draw();
+})();
+</script>
+</body>
+</html>
