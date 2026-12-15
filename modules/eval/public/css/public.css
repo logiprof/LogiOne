@@ -504,3 +504,15 @@
 
 /* 1.56.44 : coefficient à côté de l'objectif */
 .lge-coef { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: #FFF1C2; color: #6b5100; font-size: 12.5px; font-weight: 800; white-space: nowrap; vertical-align: middle; }
+
+/* 1.56.48 : suivi des évaluations clôturées */
+.lge-suivi { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.lge-suivi-form { margin: 0; display: inline; }
+.lge-suivi-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; border: 1px solid #d5dbd2; background: #f3f4f1; color: #5b6470; font: inherit; font-size: 12.5px; font-weight: 600; line-height: 1.3; cursor: pointer; }
+.lge-suivi-chip.is-done { background: #dcefe3; border-color: #9fd0b0; color: #0b4d22; }
+.lge-suivi-chip small { font-weight: 500; opacity: .8; }
+.lge-suivi-chip:hover { filter: brightness(.97); }
+.lge-suivi-summary { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.5; }
+.lge-suivi-summary.is-todo { background: #FFF6D6; color: #5c4800; }
+.lge-suivi-summary.is-done { background: #dcefe3; color: #0b4d22; }
+.lge-suivi-summary small { display: block; opacity: .85; font-size: 12.5px; margin-top: 2px; }

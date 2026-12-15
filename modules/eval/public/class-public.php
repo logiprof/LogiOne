@@ -345,6 +345,9 @@ class LOGIEVAL_Public {
         if (!$allowed) {
             wp_die('Accès refusé : l’impression des résultats est réservée au maître de classe.');
         }
+        if (!$has_report_key && $eleve_id === 0 && $this->current_teacher_can_see_results($eval_id)) {
+            self::suivi_mark($eval_id, $print_mode === 'students' ? 'students' : 'class'); // 1.56.48 : suivi des impressions
+        }
         $this->render_print_document($eval_id, $eleve_id, $print_mode);
     }
 
@@ -361,6 +364,7 @@ class LOGIEVAL_Public {
         if (!$eval_id || !$this->current_teacher_can_see_results($eval_id)) {
             wp_die('Accès refusé : l’export des résultats est réservé au maître de classe.');
         }
+        if ($eleve_id === 0) self::suivi_mark($eval_id, 'students', 'Word'); // 1.56.48
         LOGIEVAL_Exporter::export_word($eval_id, $eleve_id);
     }
 
@@ -368,6 +372,64 @@ class LOGIEVAL_Public {
      * Notes, absences et export de toute la classe : réservés au maître de classe (et à l'administrateur).
      * Les autres enseignants de l'évaluation ne voient que leurs propres réponses.
      */
+    /* ------------------------------------------------------------------
+     * 1.56.48 : suivi des évaluations clôturées (maître de classe) —
+     * détail de classe imprimé, fiches élèves imprimées / exportées, rapport envoyé aux enseignants.
+     * Option « logieval_suivi » : [eval_id => [clé => ['at' => horodatage, 'by' => nom, 'info' => texte, 'manual' => bool]]].
+     * ------------------------------------------------------------------ */
+    const SUIVI = [
+        'class'    => ['🖨', 'Détail classe'],
+        'students' => ['📄', 'Fiches élèves'],
+        'mail'     => ['✉', 'Envoyé aux enseignants'],
+    ];
+
+    public static function suivi_all(): array {
+        $s = get_option('logieval_suivi', []);
+        return is_array($s) ? $s : [];
+    }
+
+    public static function suivi_mark( int $eval_id, string $key, string $info = '', bool $manual = false ): void {
+        if (!$eval_id || !isset(self::SUIVI[$key])) return;
+        $all = self::suivi_all();
+        $ens = LOGIEVAL_Database::get_row(LOGIEVAL_Database::t('enseignants'), ['id' => (int) LOGIEVAL_Auth::current_enseignant_id()]);
+        $all[$eval_id][$key] = [
+            'at'     => current_time('timestamp'),
+            'by'     => $ens ? trim($ens['prenom'] . ' ' . $ens['nom']) : '',
+            'info'   => $info,
+            'manual' => $manual,
+        ];
+        update_option('logieval_suivi', $all, false);
+    }
+
+    public static function suivi_unmark( int $eval_id, string $key ): void {
+        $all = self::suivi_all();
+        unset($all[$eval_id][$key]);
+        if (empty($all[$eval_id])) unset($all[$eval_id]);
+        update_option('logieval_suivi', $all, false);
+    }
+
+    private static function suivi_chips( int $eval_id ): string {
+        $s = self::suivi_all()[$eval_id] ?? [];
+        $h = '<div class="lge-suivi">';
+        foreach (self::SUIVI as $k => $def) {
+            $done = isset($s[$k]);
+            $tip  = $done
+                ? ($s[$k]['manual'] ? 'Marqué comme fait' : ($k === 'mail' ? 'Envoyé' : 'Ouvert pour impression')) . ' le ' . date_i18n('d.m.Y à H:i', (int) $s[$k]['at']) . ($s[$k]['info'] ? ' · ' . $s[$k]['info'] : '') . ($s[$k]['by'] ? ' · ' . $s[$k]['by'] : '') . '. Cliquer pour annuler.'
+                : 'Pas encore fait. Cliquer pour le marquer comme fait (par exemple si vous l’avez fait autrement).';
+            $h .= '<form method="post" class="lge-suivi-form">' . wp_nonce_field('logieval_suivi_' . $eval_id, '_wpnonce', true, false)
+                . '<input type="hidden" name="logieval_suivi_eval" value="' . (int) $eval_id . '"><input type="hidden" name="logieval_suivi_key" value="' . esc_attr($k) . '">'
+                . '<button type="submit" class="lge-suivi-chip ' . ($done ? 'is-done' : 'is-todo') . '" title="' . esc_attr($tip) . '">'
+                . ($done ? '✓ ' : $def[0] . ' ') . esc_html($def[1]) . ($done ? ' <small>' . esc_html(date_i18n('d.m', (int) $s[$k]['at'])) . '</small>' : '')
+                . '</button></form>';
+        }
+        return $h . '</div>';
+    }
+
+    private static function suivi_complete( int $eval_id ): bool {
+        $s = self::suivi_all()[$eval_id] ?? [];
+        return count(array_intersect_key($s, self::SUIVI)) === count(self::SUIVI);
+    }
+
     private function current_teacher_can_see_results( int $eval_id, int $ens_id = 0 ): bool {
         if ( current_user_can( 'lp_eval_admin' ) && ! LOGIEVAL_Auth::current_enseignant_id() ) return true;
         if ( ! $ens_id ) $ens_id = LOGIEVAL_Auth::current_enseignant_id();
@@ -776,6 +838,17 @@ class LOGIEVAL_Public {
         }
 
         // 1.56.39 : corbeille (restaurer / supprimer définitivement), réservée au maître de la classe
+        // 1.56.48 : suivi (marquer / annuler à la main) — maître de la classe seulement
+        if (isset($_POST['logieval_suivi_eval'], $_POST['logieval_suivi_key'])) {
+            $sv_eval = intval($_POST['logieval_suivi_eval']);
+            $sv_key  = sanitize_key(wp_unslash($_POST['logieval_suivi_key']));
+            if (wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'] ?? '')), 'logieval_suivi_' . $sv_eval)
+                && isset(self::SUIVI[$sv_key]) && $this->current_teacher_can_see_results($sv_eval)) {
+                if (isset(self::suivi_all()[$sv_eval][$sv_key])) self::suivi_unmark($sv_eval, $sv_key);
+                else self::suivi_mark($sv_eval, $sv_key, '', true);
+            }
+        }
+
         if (isset($_POST['logieval_trash_action'], $_POST['logieval_trash_id']) && class_exists('LOGIEVAL_Trash')) {
             $trash_id = intval($_POST['logieval_trash_id']);
             $trash_act = sanitize_key(wp_unslash($_POST['logieval_trash_action']));
@@ -932,6 +1005,19 @@ class LOGIEVAL_Public {
                 <?php if (empty($all_maitre_evals)): ?>
                 <p class="logieval-empty">Aucune évaluation pour vos classes. Commencez par « Nouvelle évaluation ».</p>
                 <?php else: ?>
+                <?php
+                $closed_ids = array_map('intval', array_column(array_filter($all_maitre_evals, fn($m) => $m['statut'] !== 'active'), 'id'));
+                $todo_ids   = array_values(array_filter($closed_ids, fn($i) => !self::suivi_complete($i)));
+                if ($closed_ids): ?>
+                <div class="lge-suivi-summary <?= $todo_ids ? 'is-todo' : 'is-done' ?>">
+                    <?php if ($todo_ids): ?>
+                    <strong><?=count($todo_ids)?> évaluation<?=count($todo_ids)>1?'s':''?> clôturée<?=count($todo_ids)>1?'s':''?> à finaliser</strong> — il manque l’impression du détail de classe, des fiches élèves ou l’envoi aux enseignants (pastilles grises ci-dessous).
+                    <?php else: ?>
+                    <strong>✓ Tout est fait</strong> : toutes vos évaluations clôturées sont imprimées et envoyées.
+                    <?php endif ?>
+                    <small>Les pastilles se cochent toutes seules quand vous imprimez ou envoyez depuis l’évaluation ; cliquez sur une pastille pour la cocher ou la décocher à la main.</small>
+                </div>
+                <?php endif ?>
                 <div class="logieval-maitre-evals">
                     <?php foreach ($all_maitre_evals as $mev):
                         $is_active = $mev['statut'] === 'active';
@@ -950,6 +1036,7 @@ class LOGIEVAL_Public {
                             <?php elseif (!empty($mev['date_cloture'])): ?>
                             <span class="logieval-meval-date">Clôturée le <?=esc_html(date_i18n('d.m.Y', strtotime($mev['date_cloture'])))?></span>
                             <?php endif ?>
+                            <?php if (!$is_active): ?><?= self::suivi_chips((int)$mev['id']) ?><?php endif ?>
                         </div>
                         <div class="logieval-meval-status">
                             <?php if ($is_active): ?>
@@ -2202,6 +2289,7 @@ class LOGIEVAL_Public {
             if ($sent <= 0) {
                 wp_send_json_error(['message'=>"Aucun enseignant attribué avec une adresse e-mail valide."]); return;
             }
+            self::suivi_mark($eval_id, 'mail', $sent . ' enseignant' . ($sent > 1 ? 's' : '')); // 1.56.48
             wp_send_json_success(['sent'=>$sent]);
         } catch (Exception $e) {
             error_log('LogiEval send class report exception: ' . $e->getMessage());
