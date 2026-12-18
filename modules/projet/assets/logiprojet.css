@@ -432,3 +432,18 @@
 .lpj-modal-wide { max-width: 560px; width: calc(100vw - 32px); }
 .lpj-modal .lpj-field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; }
 .lpj-modal .lpj-field select, .lpj-modal .lpj-field input { font: inherit; padding: 7px 9px; border: 1px solid #cfd5cc; border-radius: 8px; }
+
+/* LogiOne 1.56.50 : envoi dans LogiNotes */
+.lpj-notes-modal { max-width: 760px; max-height: calc(100vh - 40px); overflow: auto; }
+.lpj-nblock { border: 1px solid #e3e7e1; border-radius: 10px; padding: 12px; margin: 0 0 12px; }
+.lpj-nblock-head { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 0 0 8px; }
+.lpj-nblock-head h4 { margin: 0; }
+.lpj-nblock small { font-weight: 400; }
+.lpj-ntable { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+.lpj-ntable th, .lpj-ntable td { text-align: left; padding: 6px; border-bottom: 1px solid #eef1ec; vertical-align: middle; }
+.lpj-ntable select { font: inherit; padding: 5px 7px; border: 1px solid #cfd5cc; border-radius: 8px; max-width: 100%; }
+.lpj-ntable tr.is-missing td { background: #fff7ed; }
+.lpj-inline-check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 4px 0 0; }
+.lpj-err { color: #b91c1c; }
+.lpj-nreport { padding-left: 18px; }
+.lpj-nreport li { margin: 0 0 6px; }

@@ -63,6 +63,11 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.50
+
+- **LogiProjet : envoyer les notes dans LogiNotes.** Sur la page d'un travail, « → Envoyer dans LogiNotes » crée une évaluation LogiNotes par classe (dans ton propre carnet de notes). La classe LogiNotes est proposée d'après la correspondance des classes ou le nom de la classe, et chaque apprenti est reconnu dans la liste des élèves (modifiable avant l'envoi). Dans un groupe, chaque apprenti reçoit la note du groupe. Seuls les travaux corrigés sont envoyés ; la remarque de chaque note détaille les points, le bonus oral, le retard et la pénalité.
+- Un nouvel envoi met à jour la même évaluation. Une note changée à la main dans LogiNotes n'est pas remplacée, sauf si tu coches « Remplacer aussi les notes changées à la main ».
+
 ## Nouveautés 1.56.49
 
 - **LogiProjet : déposer un fichier pour un apprenti.** Sur la page d'un travail, « ＋ Déposer pour un apprenti » : choisir l'apprenti (ou le groupe déjà formé), le fichier reçu par un autre canal (e-mail, clé USB…) et la date à laquelle il l'a envoyé (pour le calcul du retard). Le travail est remis comme si l'apprenti l'avait déposé ; la liste indique « dépôt enseignant ».

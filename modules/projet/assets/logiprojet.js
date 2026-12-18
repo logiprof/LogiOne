@@ -466,6 +466,89 @@
 
   /* ---------- Bibliothèque de modèles (1.54.0) ---------- */
   /* LogiOne 1.56.11 : confirmation forte (taper SUPPRIMER). */
+  /* LogiOne 1.56.50 : export des notes vers LogiNotes (une évaluation par classe, même note pour tout le groupe). */
+  function toNotes() {
+    var t = S.travail, map = {}, bg = document.createElement('div');
+    bg.className = 'lpj-modal-bg';
+    bg.innerHTML = '<div class="lpj-modal lpj-modal-wide lpj-notes-modal" role="dialog" aria-modal="true"><h3>Envoyer les notes dans LogiNotes</h3><div data-n-body><p><span class="lpj-spinner"></span> Préparation…</p></div></div>';
+    document.body.appendChild(bg);
+    var close = function () { if (bg.parentNode) { document.body.removeChild(bg); } };
+    var P = null;
+    function load() {
+      var q = Object.keys(map).map(function (g) { return 'map[' + g + ']=' + encodeURIComponent(map[g]); }).join('&');
+      bg.querySelector('[data-n-body]').innerHTML = '<p><span class="lpj-spinner"></span> Préparation…</p>';
+      api('travaux/' + t.id + '/loginotes' + (q ? '?' + q : '')).then(function (p) { P = p; draw(); })
+        .catch(function (er) { bg.querySelector('[data-n-body]').innerHTML = '<p class="lpj-err">' + esc(er.message) + '</p><div class="lpj-modal-actions"><button class="lpj-btn" data-r="0">Fermer</button></div>'; });
+    }
+    function draw() {
+      var body = bg.querySelector('[data-n-body]');
+      if (!P.blocks.length) {
+        body.innerHTML = '<p>Aucune note à envoyer : corrigez d’abord au moins un travail.</p><div class="lpj-modal-actions"><button class="lpj-btn" data-r="0">Fermer</button></div>';
+        return;
+      }
+      var classOpts = function (sel) {
+        return '<option value="0">— Choisir la classe LogiNotes —</option>' + P.classes.map(function (c) { return '<option value="' + c.id + '"' + (c.id === sel ? ' selected' : '') + '>' + esc(c.name) + (c.active ? '' : ' (archivée)') + '</option>'; }).join('');
+      };
+      var semOpts = function (sel) {
+        return '<option value="0">— Semestre —</option>' + P.semesters.map(function (x) { return '<option value="' + x.id + '"' + (x.id === sel ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
+      };
+      body.innerHTML = '<p>Une évaluation est créée dans LogiNotes pour chaque classe (maximum ' + fmtN(P.total) + ' points). Dans un groupe, <b>chaque apprenti reçoit la note du groupe</b>. Seuls les travaux corrigés sont envoyés' + (P.non_corriges ? ' (' + P.non_corriges + ' pas encore corrigé' + (P.non_corriges > 1 ? 's' : '') + ')' : '') + '.</p>' +
+        '<label class="lpj-field"><span>Nom de l’évaluation dans LogiNotes</span><input type="text" data-n-title maxlength="190" value="' + esc(P.titre) + '"></label>' +
+        P.blocks.map(function (b, i) {
+          var ok = b.rows.filter(function (r) { return r.student_id; }).length;
+          return '<section class="lpj-nblock" data-n-block="' + i + '"><div class="lpj-nblock-head"><h4>' + esc(b.classe) + '</h4>' +
+            (b.deja ? '<span class="lpj-badge">déjà envoyé le ' + esc(b.deja.date) + ' : mise à jour</span>' : '') + '</div>' +
+            '<div class="lpj-penrow"><label class="lpj-penmotif">Classe LogiNotes <select data-n-class>' + classOpts(b.class_id) + '</select>' + (b.class_id && b.class_id === b.suggested && !b.deja ? '<small class="lpj-muted">proposée d’après le nom de la classe</small>' : '') + '</label>' +
+            '<label>Semestre <select data-n-sem>' + semOpts(b.semester_id) + '</select></label>' +
+            '<label>Date <input type="date" data-n-date value="' + esc(b.date) + '"></label></div>' +
+            (b.class_id ? '<table class="lpj-ntable"><thead><tr><th>Apprenti·e (LogiProjet)</th><th>Note</th><th>Élève dans LogiNotes</th></tr></thead><tbody>' + b.rows.map(function (r) {
+              return '<tr class="' + (r.student_id ? '' : 'is-missing') + '"><td><b>' + esc(r.name) + '</b>' + (r.groupe !== r.name ? '<br><small class="lpj-muted">' + esc(r.groupe) + '</small>' : '') + '</td><td><span class="lpj-note' + (r.note < 4 ? ' is-low' : '') + '">' + fmtN(r.note) + '</span>' + (r.status !== 'valide' ? ' <small class="lpj-muted">non publiée</small>' : '') + '</td>' +
+                '<td><select data-n-stu="' + r.uid + '"><option value="0">— ne pas envoyer —</option>' + b.students.map(function (st) { return '<option value="' + st.id + '"' + (st.id === r.student_id ? ' selected' : '') + '>' + esc(st.name) + '</option>'; }).join('') + '</select></td></tr>';
+            }).join('') + '</tbody></table><p class="lpj-muted" style="margin:4px 0 0">' + ok + ' / ' + b.rows.length + ' apprenti' + (b.rows.length > 1 ? 's' : '') + ' reconnu' + (ok > 1 ? 's' : '') + ' dans la classe LogiNotes. Les élèves de la classe sans travail corrigé ne sont pas touchés.</p>' : '<p class="lpj-err">Choisissez la classe LogiNotes à remplir.</p>') +
+            '</section>';
+        }).join('') +
+        '<label class="lpj-inline-check"><input type="checkbox" data-n-force> Remplacer aussi les notes changées à la main dans LogiNotes</label>' +
+        '<div class="lpj-modal-actions"><button class="lpj-btn" data-r="0">Annuler</button><button class="lpj-btn lpj-btn-yellow" data-r="1">Envoyer dans LogiNotes</button></div>';
+    }
+    bg.addEventListener('change', function (e) {
+      var c = e.target.closest('[data-n-class]');
+      if (!c) { return; }
+      var i = +c.closest('[data-n-block]').getAttribute('data-n-block');
+      map[P.blocks[i].gid] = c.value;
+      load();
+    });
+    bg.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-r]');
+      if (!b && e.target !== bg) { return; }
+      if (!b || b.getAttribute('data-r') === '0') { close(); return; }
+      var title = bg.querySelector('[data-n-title]').value.trim();
+      var blocks = [], miss = '';
+      Array.prototype.forEach.call(bg.querySelectorAll('[data-n-block]'), function (el) {
+        var blk = P.blocks[+el.getAttribute('data-n-block')];
+        var cid = +el.querySelector('[data-n-class]').value, sem = +el.querySelector('[data-n-sem]').value;
+        if (!cid) { miss = miss || 'Choisissez la classe LogiNotes pour ' + blk.classe + '.'; return; }
+        if (!sem) { miss = miss || 'Choisissez le semestre pour ' + blk.classe + '.'; return; }
+        var rows = [], seen = {};
+        Array.prototype.forEach.call(el.querySelectorAll('[data-n-stu]'), function (s) {
+          if (+s.value) {
+            if (seen[s.value]) { miss = miss || 'Un même élève LogiNotes est choisi deux fois (' + blk.classe + ').'; }
+            seen[s.value] = 1;
+            rows.push({ uid: +s.getAttribute('data-n-stu'), student_id: +s.value });
+          }
+        });
+        blocks.push({ gid: blk.gid, class_id: cid, semester_id: sem, date: el.querySelector('[data-n-date]').value, title: title, rows: rows });
+      });
+      if (miss) { toast(miss, true); return; }
+      b.disabled = true; b.innerHTML = '<span class="lpj-spinner"></span> Envoi…';
+      api('travaux/' + t.id + '/loginotes', { method: 'POST', body: { blocks: blocks, force: bg.querySelector('[data-n-force]').checked } }).then(function (r) {
+        bg.querySelector('[data-n-body]').innerHTML = '<p><b>C’est fait.</b></p><ul class="lpj-nreport">' + r.classes.map(function (c) {
+          return '<li><b>' + esc(c.classe) + '</b> : ' + c.notes + ' note' + (c.notes > 1 ? 's' : '') + ' enregistrée' + (c.notes > 1 ? 's' : '') + ' · <a href="' + esc(c.url) + '" target="_blank" rel="noopener">ouvrir dans LogiNotes</a>' +
+            (c.gardees.length ? '<br><span class="lpj-err">Non remplacées (changées à la main dans LogiNotes) : ' + esc(c.gardees.join(', ')) + '</span>' : '') + '</li>';
+        }).join('') + '</ul><div class="lpj-modal-actions"><button class="lpj-btn lpj-btn-yellow" data-r="0">Fermer</button></div>';
+      }).catch(function (er) { b.disabled = false; b.textContent = 'Envoyer dans LogiNotes'; toast(er.message, true); });
+    });
+    load();
+  }
   /* LogiOne 1.56.49 : l'enseignant dépose le fichier d'un apprenti (reçu par un autre canal). */
   function manualDepot() {
     var t = S.travail;
@@ -771,6 +854,7 @@
       '<a class="lpj-btn" href="' + esc(t.print_url) + '" target="_blank" rel="noopener">' + (t.depots.length ? 'Imprimer les grilles' : 'Grille vierge') + '</a>' +
       (t.depots.length ? '<a class="lpj-btn" href="' + esc(t.print_url + '&vierge=1') + '" target="_blank" rel="noopener">Grille vierge</a>' : '') +
       '<a class="lpj-btn" href="' + esc(t.csv_url) + '">Exporter les notes (CSV)</a>' +
+      (S.me && S.me.loginotes && t.graded !== false ? '<button class="lpj-btn lpj-btn-yellow" data-act="to-notes" title="Créer ou mettre à jour l’évaluation dans LogiNotes">→ Envoyer dans LogiNotes</button>' : '') +
       '<button class="lpj-btn" data-act="manual-depot" title="Fichier reçu autrement (e-mail, clé USB…) : le déposer pour un apprenti">＋ Déposer pour un apprenti</button>' +
       '<button class="lpj-btn" data-act="save-modele" title="Garder ce travail dans votre bibliothèque pour le réutiliser avec d’autres classes">📚 Enregistrer comme modèle</button>' +
       '<button class="lpj-btn" data-act="export-travail" title="Fichier .json pour un collègue d’un autre site">Exporter le travail</button>' +
@@ -1687,6 +1771,7 @@
         }).catch(function (er) { toast(er.message, true); });
       }
       else if (a === 'manual-depot') { manualDepot(); }
+      else if (a === 'to-notes') { toNotes(); }
       else if (a === 'late-excuse') {
         var on = act.getAttribute('data-on') === '1';
         if (locked(S.depot)) {

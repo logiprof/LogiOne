@@ -30,6 +30,7 @@ require_once LOGIPROJET_DIR . 'includes/class-ai.php';
 require_once LOGIPROJET_DIR . 'includes/class-grading.php';
 require_once LOGIPROJET_DIR . 'includes/class-consigne.php';
 require_once LOGIPROJET_DIR . 'includes/class-transfer.php';
+require_once LOGIPROJET_DIR . 'includes/class-loginotes.php';
 require_once LOGIPROJET_DIR . 'includes/class-rest.php';
 require_once LOGIPROJET_DIR . 'includes/class-settings.php';
 require_once LOGIPROJET_DIR . 'includes/class-app.php';

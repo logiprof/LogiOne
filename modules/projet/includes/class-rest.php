@@ -83,6 +83,14 @@ class LogiProjet_Rest {
 		);
 		register_rest_route( self::NS, '/travaux/(?P<id>\d+)/morceau', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'enseignant_morceau' ), 'permission_callback' => $teacher, 'args' => $id ) );
 		register_rest_route( self::NS, '/travaux/(?P<id>\d+)/depot-manuel', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'depot_manuel' ), 'permission_callback' => $teacher, 'args' => $id ) );
+		register_rest_route(
+			self::NS,
+			'/travaux/(?P<id>\d+)/loginotes',
+			array(
+				array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'loginotes_apercu' ), 'permission_callback' => $teacher, 'args' => $id ),
+				array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'loginotes_export' ), 'permission_callback' => $teacher, 'args' => $id ),
+			)
+		);
 		register_rest_route( self::NS, '/travaux/(?P<id>\d+)/publier', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'publier_corrections' ), 'permission_callback' => $teacher, 'args' => $id ) );
 		register_rest_route( self::NS, '/depots/(?P<id>\d+)/corriger', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'corriger' ), 'permission_callback' => $teacher, 'args' => $id ) );
 		register_rest_route( self::NS, '/depots/(?P<id>\d+)/fichier', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'fichier' ), 'permission_callback' => $logged, 'args' => $id ) );
@@ -320,6 +328,7 @@ class LogiProjet_Rest {
 			'first_name'  => $u->first_name ? $u->first_name : $u->display_name,
 			'is_teacher'  => LogiProjet_Access::is_teacher(),
 			'is_admin'    => false, // 1.56.3 : plus de vue « tous les enseignants »
+			'loginotes'   => LogiProjet_Access::is_teacher() && self::loginotes_allowed() && LogiProjet_LogiNotes::available(),
 			'ai_ready'    => LogiProjet_AI::is_ready(),
 			'ai_label'    => LogiProjet_AI::PROVIDERS[ LogiProjet_AI::provider() ] . ' · ' . LogiProjet_AI::model( LogiProjet_AI::provider() ),
 			'max_mb'      => LogiProjet_Settings::max_mb(),
@@ -609,6 +618,40 @@ class LogiProjet_Rest {
 			}
 		}
 		return array( 'publies' => $n );
+	}
+
+	/* LogiOne 1.56.50 : export des notes vers LogiNotes (espace LogiNotes de l'enseignant connecté). */
+	private static function loginotes_allowed() {
+		return current_user_can( 'lp_notes_view' ) && current_user_can( 'lp_notes_grade' ) && current_user_can( 'lp_notes_edit' );
+	}
+
+	public static function loginotes_apercu( $req ) {
+		$t = self::managed_travail( (int) $req['id'] );
+		if ( is_wp_error( $t ) ) {
+			return $t;
+		}
+		if ( ! self::loginotes_allowed() ) {
+			return self::err( 'Votre compte ne peut pas créer d’évaluation dans LogiNotes.', 403 );
+		}
+		list( $titles, $of ) = self::class_map( $t );
+		$map = array();
+		foreach ( (array) $req->get_param( 'map' ) as $gid => $cid ) {
+			$map[ (int) $gid ] = (int) $cid;
+		}
+		return LogiProjet_LogiNotes::preview( $t, $titles, $of, $map );
+	}
+
+	public static function loginotes_export( $req ) {
+		$t = self::managed_travail( (int) $req['id'] );
+		if ( is_wp_error( $t ) ) {
+			return $t;
+		}
+		if ( ! self::loginotes_allowed() ) {
+			return self::err( 'Votre compte ne peut pas créer d’évaluation dans LogiNotes.', 403 );
+		}
+		list( $titles, $of ) = self::class_map( $t );
+		$p = (array) $req->get_json_params();
+		return LogiProjet_LogiNotes::export( $t, $titles, $of, (array) ( $p['blocks'] ?? array() ), ! empty( $p['force'] ) );
 	}
 
 	public static function export_travail( $req ) {
