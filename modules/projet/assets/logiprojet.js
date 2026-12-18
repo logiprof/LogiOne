@@ -466,6 +466,56 @@
 
   /* ---------- Bibliothèque de modèles (1.54.0) ---------- */
   /* LogiOne 1.56.11 : confirmation forte (taper SUPPRIMER). */
+  /* LogiOne 1.56.49 : l'enseignant dépose le fichier d'un apprenti (reçu par un autre canal). */
+  function manualDepot() {
+    var t = S.travail;
+    var groups = t.depots.filter(function (d) { return d.status === 'groupe'; });
+    var free = [];
+    (t.sans_groupe || []).forEach(function (c) { (c.sans_ids || []).forEach(function (e) { free.push({ id: e.id, name: e.name, classe: c.classe }); }); });
+    var multi = (t.group_size || 1) > 1;
+    var today = new Date(); var iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+    var opts = groups.map(function (g) { return '<option value="g' + g.id + '">' + esc(g.members.map(function (m) { return m.name; }).join(' & ')) + ' (groupe sans remise)</option>'; }).join('') +
+      free.map(function (e) { return '<option value="u' + e.id + '">' + esc(e.name) + (e.classe ? ' · ' + esc(e.classe) : '') + '</option>'; }).join('');
+    if (!opts) { toast('Tous les apprentis ont déjà remis : pour remplacer un fichier, ouvrez le dépôt et annulez la remise.', true); return; }
+    var bg = document.createElement('div');
+    bg.className = 'lpj-modal-bg';
+    bg.innerHTML = '<div class="lpj-modal lpj-modal-wide" role="dialog" aria-modal="true"><h3>Déposer un fichier pour un apprenti</h3>' +
+      '<p>Pour un travail reçu par un autre canal (e-mail, clé USB…). Il sera remis comme si l’apprenti l’avait déposé, à la date choisie.</p>' +
+      '<label class="lpj-field"><span>Apprenti' + (multi ? ' (ou groupe)' : '') + '</span><select data-md-who>' + opts + '</select></label>' +
+      (multi ? '<label class="lpj-field"><span>Camarade(s) du groupe (facultatif, Ctrl/⌘ pour plusieurs)</span><select data-md-more multiple size="4">' + free.map(function (e) { return '<option value="' + e.id + '">' + esc(e.name) + (e.classe ? ' · ' + esc(e.classe) : '') + '</option>'; }).join('') + '</select></label>' : '') +
+      '<label class="lpj-field"><span>Fichier (' + esc(t.formats_label || 'PowerPoint') + ')</span><input type="file" data-md-file accept="' + esc(t.accept || '.pptx') + '"></label>' +
+      '<label class="lpj-field"><span>Date de l’envoi par l’apprenti (pour le retard)</span><input type="date" data-md-date value="' + iso + '" max="' + iso + '"></label>' +
+      '<div class="lpj-penrow"><label>Pénalité <select data-md-pen>' + PEN_OPTS.map(function (v) { return '<option value="' + v + '"' + (v === 1 ? ' selected' : '') + '>' + (v ? '−' + fmtN(v) + ' point' + (v > 1 ? 's' : '') : 'aucune') + '</option>'; }).join('') + '</select></label>' +
+      '<label class="lpj-penmotif">Motif <input type="text" data-md-motif maxlength="160" value="Travail remis hors LogiProjet (autre canal)"></label></div>' +
+      '<div class="lpj-modal-actions"><button class="lpj-btn" data-r="0">Annuler</button><button class="lpj-btn lpj-btn-yellow" data-r="1">Déposer</button></div></div>';
+    document.body.appendChild(bg);
+    var close = function () { if (bg.parentNode) { document.body.removeChild(bg); } };
+    bg.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-r]');
+      if (!b && e.target !== bg) { return; }
+      if (!b || b.getAttribute('data-r') === '0') { close(); return; }
+      var file = bg.querySelector('[data-md-file]').files[0];
+      if (!file) { toast('Choisissez le fichier.', true); return; }
+      if (file.size > S.me.max_mb * 1048576) { toast('Le fichier dépasse ' + S.me.max_mb + ' Mo.', true); return; }
+      var who = bg.querySelector('[data-md-who]').value;
+      var fd = new FormData();
+      if (who.charAt(0) === 'g') { fd.append('depot_id', who.slice(1)); }
+      else {
+        var ids = [who.slice(1)];
+        var more = bg.querySelector('[data-md-more]');
+        if (more) { Array.prototype.forEach.call(more.selectedOptions, function (o) { if (ids.indexOf(o.value) < 0) { ids.push(o.value); } }); }
+        ids.forEach(function (id) { fd.append('member_ids[]', id); });
+      }
+      fd.append('date', bg.querySelector('[data-md-date]').value || '');
+      fd.append('penalite', bg.querySelector('[data-md-pen]').value);
+      fd.append('motif', bg.querySelector('[data-md-motif]').value);
+      b.disabled = true;
+      sendChunks(t.id, file, function (pct) { b.innerHTML = '<span class="lpj-spinner"></span> Envoi ' + pct + ' %'; }, 'travaux/')
+        .then(function (upload) { fd.append('upload', upload); fd.append('upload_name', file.name); b.innerHTML = '<span class="lpj-spinner"></span> Dépôt…'; return api('travaux/' + t.id + '/depot-manuel', { method: 'POST', form: fd }); })
+        .then(function (nd) { close(); toast('Fichier déposé pour ' + nd.members.map(function (m) { return m.name; }).join(' & ') + '.'); go('#/depot/' + nd.id); })
+        .catch(function (er) { b.disabled = false; b.textContent = 'Déposer'; toast(er.message, true); });
+    });
+  }
   function askTyped(title, text, okLabel) {
     return new Promise(function (resolve) {
       var bg = document.createElement('div');
@@ -697,7 +747,7 @@
       return '<tr class="is-click" data-go="#/depot/' + d.id + '" data-row="' + d.id + '"><td><b>' + esc(d.members.map(function (m) { return m.name; }).join(' & ')) + '</b>' + (t.group_size > 1 && d.members.length === 1 ? ' <span class="lpj-badge">seul·e</span>' : '') + '</td>' +
         '<td>' + (d.status === 'groupe' ? '<span class="lpj-muted">pas encore remis' + (d.draft ? ' · fichier de travail du ' + esc(fmtDate(d.draft.at)) : '') + '</span>' + (lateNow ? ' <span class="lpj-badge lpj-late">' + t.retard_actuel + ' j de retard</span>' : '') :
           esc(fmtDate(d.submitted_at)) + (late ? ' <span class="lpj-badge lpj-late' + (d.retard_excuse ? ' is-excused' : '') + '">' + d.retard_jours + ' j de retard' + (d.retard_excuse ? ' · excusé' : (t.graded === false ? '' : ' · ' + penaltyLabel(d.retard_jours))) + '</span>' : '')) + '</td>' +
-        '<td>' + (d.slide_count || '–') + '</td><td>' + statusBadge(d.status) + '</td>' +
+        '<td>' + (d.slide_count || '–') + '</td><td>' + statusBadge(d.status) + (d.penalite_manuelle ? ' <span class="lpj-badge lpj-late" title="' + esc(d.penalite_motif || '') + '">−' + fmtN(d.penalite_manuelle) + '</span>' : '') + (d.depot_manuel ? ' <span class="lpj-badge" title="Déposé par l’enseignant">dépôt enseignant</span>' : '') + '</td>' +
         '<td>' + (d.points !== null ? fmtN(d.points) + ' / ' + t.total : '–') + '</td><td><span class="lpj-note' + (low ? ' is-low' : '') + '">' + fmtN(d.note_finale) + '</span></td>' +
         '<td class="lpj-right"><span class="lpj-btn lpj-btn-sm">Ouvrir</span></td></tr>';
     };
@@ -721,6 +771,7 @@
       '<a class="lpj-btn" href="' + esc(t.print_url) + '" target="_blank" rel="noopener">' + (t.depots.length ? 'Imprimer les grilles' : 'Grille vierge') + '</a>' +
       (t.depots.length ? '<a class="lpj-btn" href="' + esc(t.print_url + '&vierge=1') + '" target="_blank" rel="noopener">Grille vierge</a>' : '') +
       '<a class="lpj-btn" href="' + esc(t.csv_url) + '">Exporter les notes (CSV)</a>' +
+      '<button class="lpj-btn" data-act="manual-depot" title="Fichier reçu autrement (e-mail, clé USB…) : le déposer pour un apprenti">＋ Déposer pour un apprenti</button>' +
       '<button class="lpj-btn" data-act="save-modele" title="Garder ce travail dans votre bibliothèque pour le réutiliser avec d’autres classes">📚 Enregistrer comme modèle</button>' +
       '<button class="lpj-btn" data-act="export-travail" title="Fichier .json pour un collègue d’un autre site">Exporter le travail</button>' +
       '<button class="lpj-btn lpj-btn-yellow" data-act="ai-all"' + (todo.length && !S.busy ? '' : ' disabled') + '>Corriger avec l’IA (' + todo.length + ')</button></div>' +
@@ -739,6 +790,18 @@
         '<div class="lpj-empty"><b>Aucun groupe ni dépôt pour l’instant</b>Les apprentis forment leur groupe et déposent leur fichier depuis la page qui contient le code court [logiprojet].</div>');
     var nf = t.depots.filter(function (d) { return d.status !== 'groupe'; }).length, ng = t.depots.length - nf;
     draw(page('LogiProjet · Espace enseignant', t.title, (t.module ? 'Module ' + t.module + ' · ' : '') + nf + ' dépôt' + (nf > 1 ? 's' : '') + (ng ? ' · ' + ng + ' en cours, pas remis' : ''), body));
+  }
+  /* LogiOne 1.56.49 : pénalité fixée à la main (ex. travail envoyé par un autre canal). */
+  var PEN_OPTS = [0, 0.5, 1, 1.5, 2];
+  function penaltyCard(t, d) {
+    if (t.graded === false) { return ''; }
+    var cur = parseFloat(d.penalite_manuelle) || 0;
+    return '<section class="lpj-card lpj-pencard' + (cur ? ' is-on' : '') + '"><h3>Pénalité' + (cur ? ' : −' + fmtN(cur) + ' point' + (cur > 1 ? 's' : '') : '') + '</h3>' +
+      (d.depot_manuel ? '<p class="lpj-muted" style="margin:0 0 8px">Fichier déposé par l’enseignant (' + esc(d.submitted_by) + ').</p>' : '') +
+      '<div class="lpj-penrow"><label>Points retirés <select data-pen-pts>' + PEN_OPTS.map(function (v) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + (v ? '−' + fmtN(v) : 'aucune') + '</option>'; }).join('') + '</select></label>' +
+      '<label class="lpj-penmotif">Motif <input type="text" data-pen-motif maxlength="160" value="' + esc(d.penalite_motif || '') + '" placeholder="Ex. remis par e-mail au lieu de LogiProjet"></label>' +
+      '<button class="lpj-btn" data-act="pen-save">Appliquer</button></div>' +
+      '<p class="lpj-muted" style="margin:6px 0 0">Retirée de la note finale (minimum 1), même après publication. Les apprentis voient la pénalité et son motif avec leur note.</p></section>';
   }
   function lateCard(t, d, val) {
     if (!d.retard_jours) { return ''; }
@@ -893,7 +956,9 @@
     var days = d.status !== 'groupe' ? (d.retard_jours || 0) : 0;
     var pen = (t.graded !== false && days > 0 && !d.retard_excuse) ? (days > 14 ? 'note1' : (days > 7 ? 1 : 0.5)) : null;
     if (finale !== null && pen === 'note1') { finale = 1; } else if (finale !== null && pen) { finale = Math.max(1, finale - pen); }
-    return { points: filled ? pts : null, note: note, oral: oralPts, bonus: bonus, retard: days, penalite: pen, finale: finale, complete: filled === t.grille.length };
+    var man = t.graded !== false ? (parseFloat(d.penalite_manuelle) || 0) : 0;
+    if (finale !== null && man > 0 && pen !== 'note1') { finale = Math.max(1, finale - man); }
+    return { points: filled ? pts : null, note: note, oral: oralPts, bonus: bonus, retard: days, penalite: pen, manuelle: man, finale: finale, complete: filled === t.grille.length };
   }
   function seg(name, value, ai) {
     var h = '<span class="lpj-seg" role="radiogroup">';
@@ -961,7 +1026,7 @@
       '<div class="lpj-review"><section class="lpj-card"><h3>Contenu du PowerPoint</h3>' +
       (x.slides ? '<p class="lpj-muted">' + x.slide_count + ' slides · ' + x.words + ' mots · ' + x.visuals + ' visuels · notes sur ' + x.notes_count + ' slide' + (x.notes_count > 1 ? 's' : '') + '. Une bordure jaune signale plus de 60 mots ou plus de 6 lignes.</p><div class="lpj-slides">' + slides + '</div>' :
         '<p class="lpj-muted">Le contenu n’a pas pu être lu. Téléchargez le fichier pour le consulter.</p>') + '</section>' +
-      '<div>' + lateCard(t, d, val) + '<section class="lpj-card"><h3>Grille d’évaluation</h3>' + gr + '</section>' + oral +
+      '<div>' + lateCard(t, d, val) + penaltyCard(t, d) + '<section class="lpj-card"><h3>Grille d’évaluation</h3>' + gr + '</section>' + oral +
       '<section class="lpj-card"><h3>Retour aux apprentis</h3><label class="lpj-field"><span>Points forts</span><textarea data-fb="points_forts" rows="3"' + (val ? ' disabled' : '') + '>' + esc(fb.points_forts || '') + '</textarea></label>' +
       '<label class="lpj-field"><span>Piste d’amélioration</span><textarea data-fb="piste" rows="3"' + (val ? ' disabled' : '') + '>' + esc(fb.piste || '') + '</textarea></label></section></div></div>' +
       '<div class="lpj-sum" data-sum>' + sumHtml(k, val) + '</div>';
@@ -976,6 +1041,7 @@
     return '<span>Points <b>' + fmtN(k.points) + '</b> / ' + t.total + '</span><span>Note du support <b>' + fmtN(k.note) + '</b></span>' +
       (t.oral_bonus ? '<span>Bonus <b>' + (k.bonus ? '+0.5' : '0') + '</b></span>' : '') +
       (k.retard ? '<span class="lpj-sum-late">Retard ' + k.retard + ' j <b>' + (S.depot.retard_excuse ? 'excusé' : (k.penalite === 'note1' ? 'note 1' : '−' + fmtN(k.penalite))) + '</b></span>' : '') +
+      (k.manuelle ? '<span class="lpj-sum-late">Pénalité <b>−' + fmtN(k.manuelle) + '</b></span>' : '') +
       '<span>Note finale <b>' + fmtN(k.finale) + '</b></span>' +
       '<span class="lpj-muted" style="color:#c9d1d9" data-dirty>' + (S.dirty ? 'Non enregistré' : '') + '</span>' +
       (val ? lockedBtns() :
@@ -1258,7 +1324,7 @@
         return '<div class="lpj-d-orow"><span>' + o[1] + '</span><span>' + [0, 1, 2].map(function (x) { return box(v === x) + ' ' + x; }).join('&nbsp; ') + '</span></div>';
       }).join('') + '<p class="lpj-d-small">4 / 6 ou plus : <b>+0.5</b> sur la note (maximum 6).</p></div>' : '<div></div>') + '</div>' +
       '<div class="lpj-d-result"><div><label>Points</label><b>' + (val ? fmtN(d.points) : '') + ' / ' + t.total + '</b></div><div><label>Note du support</label><b>' + (val ? fmtN(d.note) : '') + '</b></div>' +
-      '<div><label>Bonus oral</label><b>+ ' + (bonus ? fmtN(bonus) : '') + '</b></div>' + (val && d.retard_jours && graded ? '<div class="is-late"><label>Retard ' + d.retard_jours + ' j</label><b>' + (d.retard_excuse ? 'excusé' : (d.retard_jours > 14 ? 'note 1' : penaltyLabel(d.retard_jours))) + '</b></div>' : '') + '<div class="is-final"><label>Note finale</label><b>' + (val ? fmtN(d.note_finale) : '') + '</b></div></div>' +
+      '<div><label>Bonus oral</label><b>+ ' + (bonus ? fmtN(bonus) : '') + '</b></div>' + (val && d.retard_jours && graded ? '<div class="is-late"><label>Retard ' + d.retard_jours + ' j</label><b>' + (d.retard_excuse ? 'excusé' : (d.retard_jours > 14 ? 'note 1' : penaltyLabel(d.retard_jours))) + '</b></div>' : '') + (val && graded && d.penalite_manuelle ? '<div class="is-late"><label>Pénalité' + (d.penalite_motif ? ' · ' + esc(d.penalite_motif) : '') + '</label><b>−' + fmtN(d.penalite_manuelle) + '</b></div>' : '') + '<div class="is-final"><label>Note finale</label><b>' + (val ? fmtN(d.note_finale) : '') + '</b></div></div>' +
       '<div class="lpj-d-comment"><label>Points forts et piste d’amélioration</label>' + (fb.points_forts ? '<p><b>Points forts :</b> ' + esc(fb.points_forts) + '</p>' : '') + (fb.piste ? '<p><b>Piste d’amélioration :</b> ' + esc(fb.piste) + '</p>' : '') + '</div>';
   }
 
@@ -1423,7 +1489,7 @@
   }
   /* LogiOne 1.56.10 : le fichier part en morceaux de 1 Mo (un pare-feu du serveur refusait les gros envois : erreur 403). */
   var CHUNK = 1048576;
-  function sendChunks(id, file, progress) {
+  function sendChunks(id, file, progress, base) {
     var upload = (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g, '').slice(0, 32);
     var total = Math.max(1, Math.ceil(file.size / CHUNK));
     var sep = CFG.root.indexOf('?') >= 0 ? '&' : '?';
@@ -1437,7 +1503,7 @@
       });
     }
     function one(i, tries) {
-      var url = CFG.root + 'eleve/travaux/' + id + '/morceau' + sep + 'upload=' + upload + '&index=' + i + '&total=' + total + '&taille=' + file.size + '&enc=b64';
+      var url = CFG.root + (base || 'eleve/travaux/') + id + '/morceau' + sep + 'upload=' + upload + '&index=' + i + '&total=' + total + '&taille=' + file.size + '&enc=b64';
       return b64(file.slice(i * CHUNK, Math.min(file.size, (i + 1) * CHUNK))).then(function (data) {
         return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'X-WP-Nonce': CFG.nonce, 'Content-Type': 'text/plain' }, body: data });
       })
@@ -1610,6 +1676,17 @@
           api('travaux/' + S.travail.id + '/publier', { method: 'POST' }).then(function (r) { toast(r.publies + ' correction' + (r.publies > 1 ? 's' : '') + ' publiée' + (r.publies > 1 ? 's' : '') + '.'); showTravail(S.travail.id); }).catch(function (er) { toast(er.message, true); });
         });
       }
+      else if (a === 'pen-save') {
+        var pv = parseFloat((root.querySelector('[data-pen-pts]') || {}).value) || 0;
+        var pm = ((root.querySelector('[data-pen-motif]') || {}).value || '').trim();
+        api('depots/' + S.depot.id, { method: 'PUT', body: { action: 'penalite', points: pv, motif: pm } }).then(function (nd) {
+          var keep = S.depot.scores, dirty = S.dirty;
+          S.depot.penalite_manuelle = nd.penalite_manuelle; S.depot.penalite_motif = nd.penalite_motif; S.depot.note_finale = nd.note_finale;
+          if (!dirty) { S.depot = nd; } else { S.depot.scores = keep; }
+          toast(pv ? 'Pénalité de ' + fmtN(pv) + ' point' + (pv > 1 ? 's' : '') + ' appliquée.' : 'Pénalité retirée.'); drawDepot();
+        }).catch(function (er) { toast(er.message, true); });
+      }
+      else if (a === 'manual-depot') { manualDepot(); }
       else if (a === 'late-excuse') {
         var on = act.getAttribute('data-on') === '1';
         if (locked(S.depot)) {

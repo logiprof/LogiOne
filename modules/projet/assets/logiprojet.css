@@ -422,3 +422,13 @@
 .lpj-tile-cls b{font-weight:700;color:var(--ink)}
 .lpj-tile-cls span{color:var(--muted)}
 .lpj-tile-cls>div.is-late{border-left-color:var(--red)}.lpj-tile-cls>div.is-late span{color:var(--red)}
+
+/* LogiOne 1.56.49 : pénalité manuelle et dépôt par l'enseignant */
+.lpj-pencard.is-on { border-left: 4px solid #d97706; }
+.lpj-penrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.lpj-penrow label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+.lpj-penrow select, .lpj-penrow input { font: inherit; font-weight: 400; padding: 6px 8px; border: 1px solid #cfd5cc; border-radius: 8px; }
+.lpj-penmotif { flex: 1 1 240px; }
+.lpj-modal-wide { max-width: 560px; width: calc(100vw - 32px); }
+.lpj-modal .lpj-field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; }
+.lpj-modal .lpj-field select, .lpj-modal .lpj-field input { font: inherit; padding: 7px 9px; border: 1px solid #cfd5cc; border-radius: 8px; }

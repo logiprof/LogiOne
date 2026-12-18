@@ -99,6 +99,30 @@ class LogiProjet_Grading {
 		return 'note1';
 	}
 
+	/**
+	 * LogiOne 1.56.49 : pénalité fixée à la main par l'enseignant (ex. travail remis par un autre canal).
+	 * Option « logiprojet_penalites » : [ id du dépôt => [ 'points' => 1, 'motif' => '…' ] ]. Aucune table modifiée.
+	 */
+	public static function manual_penalty( $depot ) {
+		$id = is_array( $depot ) ? (int) ( $depot['id'] ?? 0 ) : (int) $depot;
+		$all = get_option( 'logiprojet_penalites', array() );
+		$p   = ( $id && is_array( $all ) && isset( $all[ $id ] ) ) ? (array) $all[ $id ] : array();
+		$pts = isset( $p['points'] ) ? max( 0, min( 5, round( (float) $p['points'] * 2 ) / 2 ) ) : 0;
+		return array( 'points' => $pts, 'motif' => (string) ( $p['motif'] ?? '' ) );
+	}
+
+	public static function set_manual_penalty( $depot_id, $points, $motif ) {
+		$all = get_option( 'logiprojet_penalites', array() );
+		$all = is_array( $all ) ? $all : array();
+		$pts = max( 0, min( 5, round( (float) $points * 2 ) / 2 ) );
+		if ( $pts <= 0 ) {
+			unset( $all[ (int) $depot_id ] );
+		} else {
+			$all[ (int) $depot_id ] = array( 'points' => $pts, 'motif' => mb_substr( sanitize_text_field( (string) $motif ), 0, 160 ) );
+		}
+		update_option( 'logiprojet_penalites', $all, false );
+	}
+
 	public static function compute( $travail, $scores, $oral, $depot = null ) {
 		$grille = (array) $travail['grille'];
 		$total  = self::total( $grille );
@@ -132,6 +156,10 @@ class LogiProjet_Grading {
 		} elseif ( $penalty ) {
 			$finale = max( 1.0, $finale - $penalty );
 		}
+		$manual = ( ! isset( $travail['graded'] ) || $travail['graded'] ) && $depot ? self::manual_penalty( $depot ) : array( 'points' => 0, 'motif' => '' );
+		if ( $manual['points'] > 0 && 'note1' !== $penalty ) {
+			$finale = max( 1.0, $finale - $manual['points'] );
+		}
 		return array(
 			'points'      => $points,
 			'note'        => $note,
@@ -139,6 +167,8 @@ class LogiProjet_Grading {
 			'bonus'       => $bonus,
 			'retard'      => $days,
 			'penalite'    => $penalty,
+			'penalite_manuelle' => $manual['points'],
+			'penalite_motif'    => $manual['motif'],
 			'complete'    => count( $grille ) === $filled,
 		);
 	}

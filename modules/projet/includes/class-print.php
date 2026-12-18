@@ -158,6 +158,9 @@ class LogiProjet_Print {
 			<?php if ( $late ) : ?>
 			<div class="late"><label>Retard : <?php echo (int) $late; ?> j<?php echo ! empty( $d['late_excused'] ) ? ' (excusé)' : ''; ?></label><div class="val"><?php echo esc_html( ! empty( $d['late_excused'] ) ? '0' : ( 'note1' === $parts['penalite'] ? 'note 1' : '− ' . self::fmt( $parts['penalite'] ) ) ); ?></div></div>
 			<?php endif; ?>
+			<?php if ( $parts && ! empty( $parts['penalite_manuelle'] ) ) : ?>
+			<div class="late"><label>Pénalité<?php echo $parts['penalite_motif'] ? ' : ' . esc_html( $parts['penalite_motif'] ) : ''; ?></label><div class="val">− <?php echo esc_html( self::fmt( $parts['penalite_manuelle'] ) ); ?></div></div>
+			<?php endif; ?>
 			<div class="final"><label>Note finale</label><div class="val"><?php echo esc_html( $d ? self::fmt( $d['note_finale'] ) : '' ); ?></div></div>
 		</div>
 		<?php endif; ?>

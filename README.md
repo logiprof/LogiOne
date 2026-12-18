@@ -63,6 +63,11 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.49
+
+- **LogiProjet : déposer un fichier pour un apprenti.** Sur la page d'un travail, « ＋ Déposer pour un apprenti » : choisir l'apprenti (ou le groupe déjà formé), le fichier reçu par un autre canal (e-mail, clé USB…) et la date à laquelle il l'a envoyé (pour le calcul du retard). Le travail est remis comme si l'apprenti l'avait déposé ; la liste indique « dépôt enseignant ».
+- **LogiProjet : pénalité manuelle.** Sur la page d'un dépôt, un encadré « Pénalité » permet de retirer 0,5 à 2 points de la note finale avec un motif (par défaut −1 point « Travail remis hors LogiProjet » lors d'un dépôt par l'enseignant). Possible même après publication ; les apprentis voient la pénalité et son motif avec leur note, et elle figure sur la grille imprimée.
+
 ## Nouveautés 1.56.48
 
 - **LogiEval : suivi des évaluations clôturées.** Dans « Mes classes », chaque évaluation clôturée affiche trois pastilles : « Détail classe » (impression de la classe avec le détail des enseignants), « Fiches élèves » (fiches PDF ou export Word) et « Envoyé aux enseignants » (rapport par e-mail). Elles se cochent toutes seules, avec la date, quand le maître de classe imprime ou envoie depuis l'évaluation ; un clic permet de les cocher ou décocher à la main. Un encadré indique combien d'évaluations clôturées restent à finaliser.

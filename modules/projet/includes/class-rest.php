@@ -81,6 +81,8 @@ class LogiProjet_Rest {
 				array( 'methods' => 'DELETE', 'callback' => array( __CLASS__, 'delete_depot' ), 'permission_callback' => $teacher, 'args' => $id ),
 			)
 		);
+		register_rest_route( self::NS, '/travaux/(?P<id>\d+)/morceau', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'enseignant_morceau' ), 'permission_callback' => $teacher, 'args' => $id ) );
+		register_rest_route( self::NS, '/travaux/(?P<id>\d+)/depot-manuel', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'depot_manuel' ), 'permission_callback' => $teacher, 'args' => $id ) );
 		register_rest_route( self::NS, '/travaux/(?P<id>\d+)/publier', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'publier_corrections' ), 'permission_callback' => $teacher, 'args' => $id ) );
 		register_rest_route( self::NS, '/depots/(?P<id>\d+)/corriger', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'corriger' ), 'permission_callback' => $teacher, 'args' => $id ) );
 		register_rest_route( self::NS, '/depots/(?P<id>\d+)/fichier', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'fichier' ), 'permission_callback' => $logged, 'args' => $id ) );
@@ -253,6 +255,9 @@ class LogiProjet_Rest {
 			'ext'          => strtolower( pathinfo( (string) $d['file_name'], PATHINFO_EXTENSION ) ),
 			'retard_jours' => LogiProjet_Grading::late_days( $t, $d ),
 			'retard_excuse'=> ! empty( $d['late_excused'] ),
+			'penalite_manuelle' => LogiProjet_Grading::manual_penalty( $d )['points'],
+			'penalite_motif'    => LogiProjet_Grading::manual_penalty( $d )['motif'],
+			'depot_manuel'      => (int) $d['submitted_by'] && ! in_array( (int) $d['submitted_by'], array_map( 'intval', (array) ( $d['members'] ?? array() ) ), true ),
 			'echeance'     => self::local_date( LogiProjet_Access::due_for_users( $t, $d['members'] ?? array() ) ),
 		);
 		if ( $teacher ) {
@@ -516,6 +521,80 @@ class LogiProjet_Rest {
 		return LogiProjet_Claude::import( $t, $req->get_json_params() );
 	}
 
+	/**
+	 * LogiOne 1.56.49 : l'enseignant dépose un fichier pour un apprenti (ou un groupe), par exemple reçu par e-mail.
+	 * Paramètres : depot_id (groupe déjà formé, pas encore remis) ou member_ids (apprentis sans dépôt), upload + upload_name
+	 * (fichier envoyé en morceaux), date (AAAA-MM-JJ, jour où l'apprenti l'a envoyé), penalite (points), motif.
+	 */
+	public static function depot_manuel( $req ) {
+		$t = self::managed_travail( (int) $req['id'] );
+		if ( is_wp_error( $t ) ) {
+			return $t;
+		}
+		$p   = (array) $req->get_params();
+		$uid = get_current_user_id();
+		$d   = null;
+		if ( ! empty( $p['depot_id'] ) ) {
+			$d = LogiProjet_Store::depot( (int) $p['depot_id'] );
+			if ( ! $d || (int) $d['travail_id'] !== (int) $t['id'] ) {
+				return self::err( 'Groupe introuvable.', 404 );
+			}
+			if ( 'groupe' !== $d['status'] ) {
+				return self::err( 'Ce travail est déjà remis. Annulez d’abord la remise pour le remplacer.', 409 );
+			}
+		} else {
+			$ids = array_values( array_unique( array_filter( array_map( 'intval', (array) ( $p['member_ids'] ?? array() ) ) ) ) );
+			if ( ! $ids ) {
+				return self::err( 'Choisissez l’apprenti (ou les apprentis du groupe).' );
+			}
+			if ( count( $ids ) > max( 1, (int) $t['group_size'] ) ) {
+				return self::err( 'Ce travail se fait à ' . (int) $t['group_size'] . ' au plus.' );
+			}
+			list( $titles ) = self::class_map( $t );
+			$allowed = array_map( 'intval', LogiProjet_Sensei::group_students( array_keys( $titles ) ) );
+			$placed  = array();
+			foreach ( LogiProjet_Store::depots( $t['id'] ) as $o ) {
+				$placed = array_merge( $placed, array_map( 'intval', (array) $o['members'] ) );
+			}
+			foreach ( $ids as $sid ) {
+				if ( $titles && ! in_array( $sid, $allowed, true ) ) {
+					return self::err( 'Un des apprentis choisis n’est pas dans les classes de ce travail.' );
+				}
+				if ( in_array( $sid, $placed, true ) ) {
+					return self::err( LogiProjet_Sensei::user_label( $sid ) . ' a déjà un dépôt ou un groupe pour ce travail : ouvrez-le depuis la liste.' );
+				}
+			}
+			$new = LogiProjet_Store::save_depot(
+				array(
+					'travail_id'   => $t['id'],
+					'user1'        => $ids[0],
+					'user2'        => $ids[1] ?? 0,
+					'members'      => $ids,
+					'status'       => 'groupe',
+					'submitted_by' => $uid,
+					'submitted_at' => LogiProjet_Store::now(),
+				)
+			);
+			$d = LogiProjet_Store::depot( $new );
+		}
+		$r = self::receive_file( $req, $t );
+		if ( is_wp_error( $r ) ) {
+			if ( empty( $p['depot_id'] ) ) {
+				LogiProjet_Store::delete_depot( $d['id'] );
+			}
+			return $r;
+		}
+		list( $name, $orig, $size, $ext ) = $r;
+		self::hand_in( $d, $t, $uid, $name, $orig, $size, $ext );
+		// Date réelle de l'envoi par l'apprenti (pour le calcul du retard), à midi heure locale.
+		$date = preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) ( $p['date'] ?? '' ) ) ? (string) $p['date'] : '';
+		if ( $date && strtotime( $date ) <= time() + DAY_IN_SECONDS ) {
+			LogiProjet_Store::save_depot( array( 'submitted_at' => get_gmt_from_date( $date . ' 12:00:00' ) ), $d['id'] );
+		}
+		LogiProjet_Grading::set_manual_penalty( $d['id'], (float) ( $p['penalite'] ?? 0 ), (string) ( $p['motif'] ?? '' ) );
+		return self::depot_out( LogiProjet_Store::depot( $d['id'] ), $t );
+	}
+
 	/** LogiOne 1.56.29 : publier d'un coup toutes les corrections validées mais pas encore publiées d'un travail. */
 	public static function publier_corrections( $req ) {
 		$t = self::managed_travail( (int) $req['id'] );
@@ -614,19 +693,23 @@ class LogiProjet_Rest {
 			if ( ! $ids ) {
 				continue;
 			}
-			$sans = array();
+			$sans     = array();
+			$sans_ids = array();
 			foreach ( $ids as $id ) {
 				if ( ! in_array( (int) $id, $placed, true ) ) {
-					$sans[] = LogiProjet_Sensei::user_label( $id );
+					$sans[]     = LogiProjet_Sensei::user_label( $id );
+					$sans_ids[] = array( 'id' => (int) $id, 'name' => LogiProjet_Sensei::user_label( $id ) );
 				}
 			}
 			natcasesort( $sans );
+			usort( $sans_ids, function ( $a, $b ) { return strnatcasecmp( $a['name'], $b['name'] ); } );
 			$out[] = array(
 				'id'     => (int) $gid,
 				'classe' => $title,
 				'total'  => count( $ids ),
 				'seuls'  => count( array_intersect( array_map( 'intval', $ids ), $solo ) ),
 				'sans'   => array_values( $sans ),
+				'sans_ids' => $sans_ids,
 			);
 		}
 		return $out;
@@ -893,6 +976,11 @@ class LogiProjet_Rest {
 		}
 		$p             = (array) $req->get_json_params();
 		$action        = sanitize_key( (string) ( $p['action'] ?? 'save' ) );
+		if ( 'penalite' === $action ) {
+			// LogiOne 1.56.49 : pénalité fixée à la main (0 = aucune), même après publication ; la note finale est recalculée.
+			LogiProjet_Grading::set_manual_penalty( $d['id'], (float) ( $p['points'] ?? 0 ), (string) ( $p['motif'] ?? '' ) );
+			$p = array();
+		}
 		if ( 'excuse' === $action ) {
 			// LogiOne 1.56.14 : supprimer (ou rétablir) la pénalité de retard, même après publication.
 			// Seule la pénalité change : grille, bonus et retour restent tels quels ; la note finale est recalculée.
@@ -988,7 +1076,7 @@ class LogiProjet_Rest {
 			LogiProjet_Store::save_depot( array( 'status' => 'valide' ), $d['id'] );
 			return self::depot_out( LogiProjet_Store::depot( $d['id'] ), $t );
 		}
-		if ( 'corrige' === $d['status'] && ! in_array( $action, array( 'unvalidate', 'validate', 'excuse' ), true ) ) {
+		if ( 'corrige' === $d['status'] && ! in_array( $action, array( 'unvalidate', 'validate', 'excuse', 'penalite' ), true ) ) {
 			return self::err( 'Cette correction est validée. Retirez la validation pour la modifier.', 409 );
 		}
 		if ( 'validate' === $action || 'validate_hidden' === $action ) {
@@ -1330,6 +1418,19 @@ class LogiProjet_Rest {
 		if ( is_wp_error( $t ) ) {
 			return $t;
 		}
+		return self::store_chunk( $req, $uid );
+	}
+
+	/** LogiOne 1.56.49 : morceau envoyé par l'enseignant (fichier déposé pour un apprenti). */
+	public static function enseignant_morceau( $req ) {
+		$t = self::managed_travail( (int) $req['id'] );
+		if ( is_wp_error( $t ) ) {
+			return $t;
+		}
+		return self::store_chunk( $req, get_current_user_id() );
+	}
+
+	private static function store_chunk( $req, $uid ) {
 		$upload = preg_replace( '/[^a-z0-9]/', '', strtolower( (string) $req['upload'] ) );
 		$index  = (int) $req['index'];
 		$total  = (int) $req['total'];
