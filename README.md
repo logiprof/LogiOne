@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.51
+
+- **LogiEval : critères non décomptés dans les rapports.** Dans le PDF (impression) et le Word, un sous-critère qu'aucun enseignant n'a évalué n'affiche plus « 0.00 / 1.00 » mais « Non évalué · non décompté », en gris. Sous les résultats de l'élève, une ligne indique combien de points ont été retirés du maximum et rappelle que ces critères ne comptent ni dans les points ni dans le maximum, donc pas dans la note.
+
 ## Nouveautés 1.56.50
 
 - **LogiProjet : envoyer les notes dans LogiNotes.** Sur la page d'un travail, « → Envoyer dans LogiNotes » crée une évaluation LogiNotes par classe (dans ton propre carnet de notes). La classe LogiNotes est proposée d'après la correspondance des classes ou le nom de la classe, et chaque apprenti est reconnu dans la liste des élèves (modifiable avant l'envoi). Dans un groupe, chaque apprenti reçoit la note du groupe. Seuls les travaux corrigés sont envoyés ; la remarque de chaque note détaille les points, le bonus oral, le retard et la pénalité.

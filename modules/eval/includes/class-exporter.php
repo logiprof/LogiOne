@@ -31,6 +31,14 @@ class LOGIEVAL_Exporter {
      * LogiOne 1.56.26 : lignes d'un objectif pour un élève : [ libellé, « obtenu / max », résultat oui|non|egalite|abstention ].
      * Utilisé par l'export Word et par le document PDF (impression), qui affichent ainsi les mêmes valeurs.
      */
+    /* 1.56.51 : critère évalué par aucun enseignant, retiré des points et du maximum. */
+    const NOT_COUNTED = 'Non évalué · non décompté';
+    const NOT_COUNTED_NOTE = 'Les critères marqués « Non évalué · non décompté » n’ont été évalués par aucun enseignant (non évaluable ou sans réponse). Ils ne comptent ni dans les points obtenus ni dans le maximum : ils n’ont aucun effet sur la note.';
+
+    public static function not_counted_pts( array $data, float $total_max ): float {
+        return empty($data['old_rule']) && isset($data['max']) && $data['pts'] !== null ? max(0.0, $total_max - (float)$data['max']) : 0.0;
+    }
+
     public static function objective_rows( array $obj, array $scs, array $data, string $mode_calcul = 'majoritaire' ): array {
         $oid  = (int) $obj['id'];
         $rows = [];
@@ -41,6 +49,7 @@ class LOGIEVAL_Exporter {
             $top = $tally ? reset($tally) : 0;
             $top_ids = $top > 0 ? array_keys(array_filter($tally, fn($count) => $count === $top)) : [];
             $radio_voters = array_sum($tally);
+            $radio_out = $radio_voters === 0 && empty($data['old_rule']); // 1.56.51 : évalué par personne, non décompté
             $has_radio_tie = $top > 0 && count($top_ids) > 1;
             $highest_tied_pts = 0.0;
             $half_awarded_id = 0;
@@ -53,6 +62,10 @@ class LOGIEVAL_Exporter {
                 }
             }
             foreach ($scs as $sc) {
+                if ($radio_out) {
+                    $rows[] = [ $sc['lettre'].' - '.$sc['libelle'].' ('.number_format((float)$sc['points']/$w,1).' pt)', self::NOT_COUNTED, 'ne', (int)$sc['id'], 0.0 ];
+                    continue;
+                }
                 if (empty($obj['maitre_seulement']) && $mode_calcul === 'proportionnel') {
                     $obtained = $radio_voters > 0 ? ((float)$sc['points']) * ((int)($tally[$sc['id']] ?? 0) / $radio_voters) : 0.0;
                     $row_result = $obtained > 0 ? 'oui' : 'non';
@@ -72,6 +85,10 @@ class LOGIEVAL_Exporter {
             foreach ($scs as $sc) {
                 $vr = $data['details'][$sc['id']] ?? ['result'=>'abstention'];
                 $obtained = (float)($vr['awarded_points'] ?? 0.0);
+                if ((int)($vr['total_votants'] ?? 0) === 0 && empty($data['old_rule'])) {
+                    $rows[] = [ $sc['lettre'].' - '.$sc['libelle'].' ('.number_format((float)$sc['points']/$w,1).' pt)', self::NOT_COUNTED, 'ne', (int)$sc['id'], 0.0 ];
+                    continue;
+                }
                 $rows[] = [ $sc['lettre'].' - '.$sc['libelle'].' ('.number_format((float)$sc['points']/$w,1).' pt)', number_format($obtained/$w,2).' / '.number_format((float)$sc['points']/$w,2), $vr['result'], (int)$sc['id'], $obtained ];
             }
         }
@@ -238,6 +255,10 @@ class LOGIEVAL_Exporter {
             }
             if ($hide_master_only && $hidden_master_pts > 0) {
                 $doc->addInfo('Objectifs du maître de classe', number_format($hidden_master_pts, 2).' pts (détail visible par le maître de classe)');
+            }
+            $nc_pts = self::not_counted_pts($data, $total_max);
+            if ($nc_pts > 0.001) {
+                $doc->addInfo('Critères non décomptés', number_format($nc_pts, 2).' pts retirés du maximum ('.number_format((float)$data['max'], 2).' pts au lieu de '.number_format($total_max, 2).'). '.self::NOT_COUNTED_NOTE);
             }
             $doc->addSpace();
         }

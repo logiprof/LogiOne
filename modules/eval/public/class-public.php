@@ -2539,7 +2539,7 @@ class LOGIEVAL_Public {
             $h .= '</div><div class="cell wide"><div class="k">Enseignants de la classe</div><div class="v">' . esc_html($teachers ? implode(', ', $teachers) : '—') . '</div></div></div>';
             return $h;
         };
-        $objective_tables = function (int $eid, array $data) use ($objectifs, $sous_by_obj, $hide_master_only, $mode_calcul, $is_class_print, $teacher_details) {
+        $objective_tables = function (int $eid, array $data) use ($objectifs, $sous_by_obj, $hide_master_only, $mode_calcul, $is_class_print, $teacher_details, $total_max) {
             $h = '';
             $hidden_master_pts = 0.0;
             foreach ($objectifs as $obj) {
@@ -2551,7 +2551,7 @@ class LOGIEVAL_Public {
                 $h .= '<div class="obj"><div class="obj-title' . (!empty($obj['maitre_seulement']) ? ' maitre' : '') . '">' . (!empty($obj['maitre_seulement']) ? '[Maître] ' : '') . esc_html($obj['libelle']) . (LOGIEVAL_Calculator::coef_label($obj) !== '' ? ' <span class="coef">' . esc_html(LOGIEVAL_Calculator::coef_label($obj)) . '</span>' : '') . '</div>';
                 $h .= '<table><thead><tr><th>Sous-critère</th><th class="c-pts">Point obtenu</th>' . ($is_class_print ? '<th class="c-det">Détail enseignants</th>' : '') . '</tr></thead><tbody>';
                 foreach ($rows as $r) {
-                    $cls = $r[2] === 'oui' || ($r[4] ?? 0) > 0 ? 'ok' : ($r[2] === 'egalite' ? 'eq' : 'ko');
+                    $cls = $r[2] === 'ne' ? 'ne' : ($r[2] === 'oui' || ($r[4] ?? 0) > 0 ? 'ok' : ($r[2] === 'egalite' ? 'eq' : 'ko'));
                     $h .= '<tr><td>' . esc_html($r[0]) . '</td><td class="c-pts ' . $cls . '">' . esc_html($r[1]) . '</td>';
                     if ($is_class_print) {
                         $h .= '<td class="c-det">';
@@ -2567,6 +2567,10 @@ class LOGIEVAL_Public {
             }
             if ($hide_master_only && $hidden_master_pts > 0) {
                 $h .= '<p class="info-line"><b>Objectifs du maître de classe :</b> ' . esc_html(number_format($hidden_master_pts, 2)) . ' pts (détail visible par le maître de classe)</p>';
+            }
+            $nc_pts = LOGIEVAL_Exporter::not_counted_pts($data, $total_max);
+            if ($nc_pts > 0.001) {
+                $h .= '<p class="info-line nc-note"><b>Critères non décomptés :</b> ' . esc_html(number_format($nc_pts, 2)) . ' pts retirés du maximum (' . esc_html(number_format((float)$data['max'], 2)) . ' pts au lieu de ' . esc_html(number_format($total_max, 2)) . '). ' . esc_html(LOGIEVAL_Exporter::NOT_COUNTED_NOTE) . '</p>';
             }
             return $h;
         };
@@ -2620,6 +2624,8 @@ class LOGIEVAL_Public {
                 th.c-pts { text-align: center; }
                 .c-det { width: 30%; font-weight: 400; text-align: left; }
                 .ok { color: #067030; } .ko { color: #B00000; } .eq { color: #B45309; }
+                td.ne { color: #6B7280; font-weight: 400; font-style: italic; font-size: 8pt; }
+                .nc-note { background: #F3F4F6; border-left: 3px solid #9CA3AF; padding: 5px 8px; }
                 .td { font-size: 7pt; line-height: 1.25; margin: 0 0 2px; } .td i { color: #5B6673; }
                 .info-line { font-size: 8pt; margin: 6px 0 0; }
                 .closing { margin-top: 22px; padding-top: 8px; border-top: 1px solid #C9D2DC; font-size: 7.5pt; font-style: italic; color: #5B6673; }

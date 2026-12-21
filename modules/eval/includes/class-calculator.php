@@ -376,6 +376,7 @@ class LOGIEVAL_Calculator {
             }
             $note = $computed['pts'] !== null ? self::points_to_note($computed['pts'], $computed['max']) : null;
             $results[$eid2] = [
+                'old_rule' => (int) $grid['rule'] < 2, // 1.56.51 : ancienne règle, tout compte dans le maximum
                 'eleve'   => $el,
                 'max'     => $computed['max'],
                 'pts'     => $computed['pts'],
