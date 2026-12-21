@@ -1,5 +1,5 @@
 <?php
-/** LogiInfo – cours Sensei Word, Excel et PowerPoint : création, mise à jour, fichiers, image de mise en avant et progression des étapes. */
+/** LogiInfo – cours Sensei Word, Excel, PowerPoint, présentations et intelligence artificielle : création, mise à jour, fichiers, image de mise en avant et progression des étapes. */
 defined( 'ABSPATH' ) || exit;
 
 define( 'LIF_VERSION', LI_VERSION );
@@ -8,7 +8,7 @@ define( 'LIF_DIR', LI_DIR );
 
 final class LI_Formations {
 
-	const COURSES = array( 'word', 'excel', 'powerpoint', 'presentation' );
+	const COURSES = array( 'word', 'excel', 'powerpoint', 'presentation', 'ia' );
 	const EXT     = array( 'png', 'jpg', 'jpeg', 'gif', 'svg', 'pdf', 'zip', 'docx', 'xlsx', 'pptx', 'mp4', 'woff2', 'txt' );
 
 	public static function init() {
@@ -91,7 +91,7 @@ final class LI_Formations {
 
 	public static function rest_save( WP_REST_Request $r ) {
 		$key = (string) $r['key'];
-		if ( ! preg_match( '/^(word|excel|powerpoint|presentation)-([1-9]|1[0-5])$/', $key ) ) { return new WP_Error( 'lpex_key', 'Exercice inconnu.', array( 'status' => 400 ) ); }
+		if ( ! preg_match( '/^(word|excel|powerpoint|presentation|ia)-([1-9]|1[0-5])$/', $key ) ) { return new WP_Error( 'lpex_key', 'Exercice inconnu.', array( 'status' => 400 ) ); }
 		$steps = array_values( array_unique( array_filter( array_map( 'intval', (array) $r['steps'] ), function ( $n ) { return $n >= 1 && $n <= 40; } ) ) );
 		sort( $steps );
 		LIR_Core::save_progress( get_current_user_id(), $key, $steps );
@@ -108,7 +108,7 @@ final class LI_Formations {
 		ksort( $nums );
 		echo '<div class="wrap"><h1>Progression des exercices</h1><nav class="nav-tab-wrapper">';
 		foreach ( self::COURSES as $c ) {
-			echo '<a class="nav-tab' . ( $c === $k ? ' nav-tab-active' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=lpfi-progress&course=' . $c ) ) . '">' . esc_html( array( 'word' => 'Word 365', 'excel' => 'Excel 365', 'powerpoint' => 'PowerPoint 365', 'presentation' => 'Présentations' )[ $c ] ) . '</a>';
+			echo '<a class="nav-tab' . ( $c === $k ? ' nav-tab-active' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=lpfi-progress&course=' . $c ) ) . '">' . esc_html( array( 'word' => 'Word 365', 'excel' => 'Excel 365', 'powerpoint' => 'PowerPoint 365', 'presentation' => 'Présentations', 'ia' => 'IA' )[ $c ] ) . '</a>';
 		}
 		echo '</nav><p class="description">Étapes cochées « terminée » par chaque apprenti, exercice par exercice. Vert : exercice terminé ; jaune : en cours.</p>';
 		echo '<style>.lpex-t td,.lpex-t th{text-align:center;padding:6px 4px}.lpex-t td:first-child,.lpex-t th:first-child{text-align:left;white-space:nowrap}.lpex-t .ok{background:#dcefe3;color:#0b4d22;font-weight:600}.lpex-t .go{background:#fff4c2;color:#5c4800}.lpex-t .no{color:#b0b6bc}</style>';
@@ -270,7 +270,7 @@ final class LI_Formations {
 	/* ------------------------------------------------------------------ page d'administration */
 	public static function page() {
 		if ( ! current_user_can( LI_ADMIN_CAP ) ) { return; }
-		echo '<div class="wrap lpfi"><h1>LogiInfo – Cours Word, Excel, PowerPoint et guide des présentations</h1>';
+		echo '<div class="wrap lpfi"><h1>LogiInfo – Cours Word, Excel, PowerPoint, guide des présentations et IA</h1>';
 		self::notice();
 		$up = get_option( 'lpfi_update_report' );
 		if ( $up ) {

@@ -80,3 +80,26 @@
 		render();
 	});
 })();
+
+/* Cours IA : boutons « Copier » sur les prompts (.lia-prompt) */
+(function () {
+	'use strict';
+	function copy(text, done) {
+		if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); }); }
+		else { fallback(text, done); }
+	}
+	function fallback(text, done) {
+		var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+		document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} document.body.removeChild(ta);
+	}
+	document.querySelectorAll('.lia-prompt').forEach(function (box) {
+		var head = box.querySelector('.lia-ph'), pre = box.querySelector('pre');
+		if (!head || !pre || head.querySelector('.lia-copy')) { return; }
+		var b = document.createElement('button');
+		b.type = 'button'; b.className = 'lia-copy'; b.textContent = '📋 Copier';
+		b.addEventListener('click', function () {
+			copy(pre.textContent, function () { b.textContent = '✓ Copié'; b.classList.add('ok'); setTimeout(function () { b.textContent = '📋 Copier'; b.classList.remove('ok'); }, 1800); });
+		});
+		head.appendChild(b);
+	});
+})();

@@ -1,7 +1,7 @@
 <?php
 /**
  * Module LogiInfo de LogiOne (code issu de l'extension LogiInfo 2.8.1).
- * Formations Word, Excel, PowerPoint et « Réussir ses présentations » dans Sensei : remises, contrôle automatique,
+ * Formations Word, Excel, PowerPoint, « Réussir ses présentations » et « Intelligence artificielle – Créer mon outil IA » dans Sensei : remises, contrôle automatique,
  * progression, correction et retours.
  *
  * Base de données indépendante, reprise telle quelle : tables {préfixe}logiinfo_remises, logiinfo_progression,
@@ -13,7 +13,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'LI_VERSION', '2.11.1' );
+define( 'LI_VERSION', '2.12.0' );
 define( 'LI_DIR', __DIR__ );
 define( 'LI_FILE', __FILE__ );
 define( 'LIR_VERSION', LI_VERSION );
@@ -95,11 +95,11 @@ final class LogiOne_LogiInfo {
 			$cards[] = array( 'Progression des élèves', 'Étapes terminées, leçon par leçon', admin_url( 'admin.php?page=lpfi-progress' ), false );
 		}
 		if ( current_user_can( LI_ADMIN_CAP ) ) {
-			$cards[] = array( 'Cours et fichiers', 'Cours Sensei Word, Excel, PowerPoint, Présentations', admin_url( 'admin.php?page=lpfi' ), false );
+			$cards[] = array( 'Cours et fichiers', 'Cours Sensei Word, Excel, PowerPoint, Présentations, IA', admin_url( 'admin.php?page=lpfi' ), false );
 			$cards[] = array( 'Formateurs et classes', 'Qui reçoit les exercices de quelle classe', admin_url( 'admin.php?page=logiinfo-formateurs' ), false );
 			$cards[] = array( 'Données et sauvegarde', 'État des tables, sauvegarde ZIP', admin_url( 'admin.php?page=logiinfo-donnees' ), false );
 		}
-		$out = '<div class="logiinfo-portail"><p style="margin:0 0 16px;color:#5b6672">Les formations informatiques (Word, Excel, PowerPoint, Présentations) : exercices rendus, contrôle automatique et progression des élèves.</p>'
+		$out = '<div class="logiinfo-portail"><p style="margin:0 0 16px;color:#5b6672">Les formations informatiques (Word, Excel, PowerPoint, Présentations, IA) : exercices rendus, contrôle automatique et progression des élèves.</p>'
 			. '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px">';
 		foreach ( $cards as $c ) {
 			$out .= '<a href="' . esc_url( $c[2] ) . '" style="display:flex;flex-direction:column;gap:6px;border:1px solid ' . ( $c[3] && $n ? '#f5c400' : '#d9ddd6' ) . ';border-radius:12px;padding:16px;background:' . ( $c[3] && $n ? '#fff8d6' : '#fff' ) . ';text-decoration:none;color:#313a45">'
@@ -108,7 +108,7 @@ final class LogiOne_LogiInfo {
 		}
 		$out .= '</div>';
 		$links = array();
-		foreach ( array( 'word' => 'Word', 'excel' => 'Excel', 'powerpoint' => 'PowerPoint', 'presentation' => 'Réussir ses présentations' ) as $k => $label ) {
+		foreach ( array( 'word' => 'Word', 'excel' => 'Excel', 'powerpoint' => 'PowerPoint', 'presentation' => 'Réussir ses présentations', 'ia' => 'Intelligence artificielle' ) as $k => $label ) {
 			$id = LI_Formations::sensei_ready() ? (int) LI_Formations::course_id( $k ) : 0;
 			if ( $id ) { $links[] = '<a href="' . esc_url( get_permalink( $id ) ) . '">' . esc_html( $label ) . '</a>'; }
 		}

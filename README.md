@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.53
+
+- **LogiInfo : nouveau cours « Intelligence artificielle – Créer mon outil IA ».** 10 leçons de 45 minutes orientées pratique : chaque élève part d'un problème réel, choisit celui où l'IA peut l'aider, puis conçoit, teste et présente son propre outil, uniquement avec des outils gratuits. Dans **LogiInfo › Cours et fichiers**, nouvelle carte : installez `IA2026.zip`, puis « Créer le cours, ses modules et ses leçons » (en brouillon). Les dossiers des élèves (leçons 4, 8 et 10) arrivent dans les remises habituelles ; les étapes cochées sont dans **Progression des élèves**, onglet « IA ». Les prompts des leçons ont un bouton « Copier ».
+
 ## Nouveautés 1.56.52
 
 - **LogiEval : « Ce qui n'a pas été observé » en première page.** Dans le PDF (impression) et le Word, la première page liste les critères qu'aucun enseignant n'a évalués (objectif entier ou sous-critères), avec les points retirés du maximum et le rappel qu'ils n'ont aucun effet sur la note. Rapport de classe : une ligne par élève concerné.
