@@ -39,6 +39,39 @@ class LOGIEVAL_Exporter {
         return empty($data['old_rule']) && isset($data['max']) && $data['pts'] !== null ? max(0.0, $total_max - (float)$data['max']) : 0.0;
     }
 
+    /**
+     * 1.56.52 : résumé de ce qui n'a pas été observé (évalué par aucun enseignant), pour la première page.
+     * Renvoie une liste de lignes « Objectif : a – critère, b – critère » ou « Objectif (en entier) ».
+     */
+    public static function not_observed( array $objectifs, array $sous_by_obj, array $data, string $mode_calcul, bool $hide_master_only ): array {
+        if ( ! empty( $data['old_rule'] ) || ( $data['pts'] ?? null ) === null ) {
+            return [];
+        }
+        $out = [];
+        foreach ( $objectifs as $obj ) {
+            if ( $hide_master_only && ! empty( $obj['maitre_seulement'] ) ) {
+                continue;
+            }
+            $scs  = $sous_by_obj[ (int) $obj['id'] ] ?? [];
+            $byid = [];
+            foreach ( $scs as $sc ) {
+                $byid[ (int) $sc['id'] ] = $sc;
+            }
+            $miss = [];
+            foreach ( self::objective_rows( $obj, $scs, $data, $mode_calcul ) as $r ) {
+                if ( $r[2] === 'ne' && isset( $byid[ (int) $r[3] ] ) ) {
+                    $miss[] = $byid[ (int) $r[3] ]['lettre'] . ' – ' . $byid[ (int) $r[3] ]['libelle'];
+                }
+            }
+            if ( ! $miss ) {
+                continue;
+            }
+            $label = ( ! empty( $obj['maitre_seulement'] ) ? '[Maître] ' : '' ) . $obj['libelle'];
+            $out[] = ( count( $miss ) === count( $scs ) || $obj['type'] === 'radio' ) ? $label . ' (objectif entier)' : $label . ' : ' . implode( ' ; ', $miss );
+        }
+        return $out;
+    }
+
     public static function objective_rows( array $obj, array $scs, array $data, string $mode_calcul = 'majoritaire' ): array {
         $oid  = (int) $obj['id'];
         $rows = [];
@@ -195,6 +228,12 @@ class LOGIEVAL_Exporter {
                     $avg_pts !== null ? number_format((float)$avg_pts,2).' / '.number_format((float)($data['max'] ?? $total_max),2).' pts' : 'pas encore évalué',
                     isset($refs[$only_eleve_id]) ? 'Semestre précédent : '.number_format((float)$refs[$only_eleve_id],1).' / 6' : ''
                 );
+                $missing = self::not_observed($objectifs, $sous_by_obj, $data, (string)($eval['mode_calcul'] ?? 'majoritaire'), $hide_master_only);
+                if ($missing) {
+                    $doc->addSectionTitle('Ce qui n\'a pas été observé');
+                    foreach ($missing as $m) $doc->addBullet($m);
+                    $doc->addNoteBox('Non décompté', number_format(self::not_counted_pts($data, $total_max), 2).' pts retirés du maximum. Aucun enseignant n\'a pu observer ces critères : ils ne comptent ni dans les points obtenus ni dans le maximum, et n\'ont donc aucun effet sur la note.');
+                }
             }
         } else {
             $doc->addSectionTitle('Résultats par élève');
@@ -218,6 +257,16 @@ class LOGIEVAL_Exporter {
             if ($notes_valid) {
                 $moy = LOGIEVAL_Calculator::round_half(array_sum($notes_valid) / count($notes_valid));
                 $doc->addBold('Moyenne de classe : ' . number_format($moy, 1) . ' / 6');
+            }
+            $any_missing = false;
+            foreach ($results as $data) {
+                $missing = self::not_observed($objectifs, $sous_by_obj, $data, (string)($eval['mode_calcul'] ?? 'majoritaire'), $hide_master_only);
+                if (!$missing) continue;
+                if (!$any_missing) { $doc->addSectionTitle('Ce qui n\'a pas été observé'); $any_missing = true; }
+                $doc->addBullet($data['eleve']['nom'].' '.$data['eleve']['prenom'].' (−'.number_format(self::not_counted_pts($data, $total_max), 2).' pts au maximum) : '.implode(' · ', $missing));
+            }
+            if ($any_missing) {
+                $doc->addNoteBox('Non décompté', 'Aucun enseignant n\'a pu observer ces critères : ils ne comptent ni dans les points obtenus ni dans le maximum de l\'élève, et n\'ont donc aucun effet sur sa note.');
             }
 
             $doc->addSectionTitle('Enseignants de la classe');

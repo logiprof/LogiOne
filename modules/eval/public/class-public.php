@@ -2539,6 +2539,13 @@ class LOGIEVAL_Public {
             $h .= '</div><div class="cell wide"><div class="k">Enseignants de la classe</div><div class="v">' . esc_html($teachers ? implode(', ', $teachers) : '—') . '</div></div></div>';
             return $h;
         };
+        // 1.56.52 : résumé de ce qui n'a pas été observé, en première page.
+        $not_observed_html = function (array $data, bool $with_name = false) use ($objectifs, $sous_by_obj, $hide_master_only, $mode_calcul, $total_max) {
+            $missing = LOGIEVAL_Exporter::not_observed($objectifs, $sous_by_obj, $data, $mode_calcul, $hide_master_only);
+            if (!$missing) return '';
+            $h = '<li>' . ($with_name ? '<b>' . esc_html(trim(($data['eleve']['nom'] ?? '') . ' ' . ($data['eleve']['prenom'] ?? ''))) . '</b> <span class="nc-pts">(−' . esc_html(number_format(LOGIEVAL_Exporter::not_counted_pts($data, $total_max), 2)) . ' pts au maximum)</span><br>' : '');
+            return $h . implode($with_name ? ' · ' : '</li><li>', array_map('esc_html', $missing)) . '</li>';
+        };
         $objective_tables = function (int $eid, array $data) use ($objectifs, $sous_by_obj, $hide_master_only, $mode_calcul, $is_class_print, $teacher_details, $total_max) {
             $h = '';
             $hidden_master_pts = 0.0;
@@ -2626,6 +2633,9 @@ class LOGIEVAL_Public {
                 .ok { color: #067030; } .ko { color: #B00000; } .eq { color: #B45309; }
                 td.ne { color: #6B7280; font-weight: 400; font-style: italic; font-size: 8pt; }
                 .nc-note { background: #F3F4F6; border-left: 3px solid #9CA3AF; padding: 5px 8px; }
+                .nobs { background: #F3F4F6; border-left: 4px solid #313A45; padding: 8px 12px; font-size: 9pt; }
+                .nobs ul { margin: 0 0 6px; padding-left: 16px; } .nobs li { margin: 0 0 4px; }
+                .nobs p { margin: 0; font-size: 8.5pt; } .nobs .nc-pts { color: #5B6673; font-size: 8pt; }
                 .td { font-size: 7pt; line-height: 1.25; margin: 0 0 2px; } .td i { color: #5B6673; }
                 .info-line { font-size: 8pt; margin: 6px 0 0; }
                 .closing { margin-top: 22px; padding-top: 8px; border-top: 1px solid #C9D2DC; font-size: 7.5pt; font-style: italic; color: #5B6673; }
@@ -2673,6 +2683,12 @@ class LOGIEVAL_Public {
                 </tbody>
             </table>
             <?php if ($notes_valid): ?><p class="avg">Moyenne de classe : <?=esc_html(number_format(LOGIEVAL_Calculator::round_half(array_sum($notes_valid) / count($notes_valid)), 1))?> / 6</p><?php endif ?>
+            <?php $no_all = ''; foreach ($eleves as $no_el) { $no_res = $results[(int)$no_el['id']] ?? null; if ($no_res) $no_all .= $not_observed_html($no_res, true); }
+            if ($no_all !== ''): ?>
+            <div class="section">Ce qui n’a pas été observé</div>
+            <div class="nobs"><ul><?=$no_all?></ul>
+                <p><b>Non décompté :</b> aucun enseignant n’a pu observer ces critères : ils ne comptent ni dans les points obtenus ni dans le maximum de l’élève, et n’ont donc aucun effet sur sa note.</p></div>
+            <?php endif ?>
             <div class="section">Enseignants de la classe</div>
             <table>
                 <thead><tr><th>Enseignant</th><th style="width:26%">Rôle</th><th style="width:30%">Évaluation terminée le</th></tr></thead>
@@ -2717,6 +2733,11 @@ class LOGIEVAL_Public {
                 </div>
                 <div class="note"><div class="k">Note</div><div class="n"><?= ($res && $res['note'] !== null) ? esc_html(number_format((float)$res['note'],1)) : '—' ?><small> / 6</small></div></div>
             </div>
+            <?php $no = $res ? $not_observed_html($res) : ''; if ($no !== ''): ?>
+            <div class="section">Ce qui n’a pas été observé</div>
+            <div class="nobs"><ul><?=$no?></ul>
+                <p><b>Non décompté :</b> <?=esc_html(number_format(LOGIEVAL_Exporter::not_counted_pts($res, $total_max), 2))?> pts retirés du maximum. Aucun enseignant n’a pu observer ces critères : ils ne comptent ni dans les points obtenus ni dans le maximum, et n’ont donc aucun effet sur la note.</p></div>
+            <?php endif ?>
         </section>
         <section class="page">
             <?=$band()?>

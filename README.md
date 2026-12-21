@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.52
+
+- **LogiEval : « Ce qui n'a pas été observé » en première page.** Dans le PDF (impression) et le Word, la première page liste les critères qu'aucun enseignant n'a évalués (objectif entier ou sous-critères), avec les points retirés du maximum et le rappel qu'ils n'ont aucun effet sur la note. Rapport de classe : une ligne par élève concerné.
+
 ## Nouveautés 1.56.51
 
 - **LogiEval : critères non décomptés dans les rapports.** Dans le PDF (impression) et le Word, un sous-critère qu'aucun enseignant n'a évalué n'affiche plus « 0.00 / 1.00 » mais « Non évalué · non décompté », en gris. Sous les résultats de l'élève, une ligne indique combien de points ont été retirés du maximum et rappelle que ces critères ne comptent ni dans les points ni dans le maximum, donc pas dans la note.
