@@ -33,8 +33,8 @@ trait LogiEval_Secure_Evaluations_Student_Session {
 			wp_send_json_success( $out );
 		}
 
-			if ( ! empty( $out['seb_required'] ) ) {
-			self::forgive_failed_code_entry(); // refus SEB : ce n'est pas un mauvais code
+			if ( ! empty( $out['seb_required'] ) || ! empty( $out['code_ok'] ) ) {
+			self::forgive_failed_code_entry(); // refus SEB ou évaluation pas ouverte : ce n'est pas un mauvais code
 		}
 			wp_send_json_error( $out, 403 );
 		}
@@ -484,13 +484,17 @@ trait LogiEval_Secure_Evaluations_Student_Session {
 		$t = LogiEval_Secure_Database::tables();
 		$plain_code = strtoupper( preg_replace( '/\s+/', '', sanitize_text_field( $plain_code ) ) );
 
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t['codes']} WHERE user_id=%d AND status='active' ORDER BY id DESC", $user_id ), ARRAY_A );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t['codes']} WHERE user_id=%d AND status IN ('active','revoked','used','submitted_locked') ORDER BY id DESC", $user_id ), ARRAY_A );
+		$all_rows = $rows; // 1.56.54 : gardés pour expliquer la vraie cause d'un refus
 		// LogiOne 1.50.0 : la vérification d'un code (wp_check_password) est coûteuse. On ne compare le code saisi
 		// qu'aux codes de l'élève dont l'évaluation est ouverte maintenant (contrôles simples, sans calcul) :
 		// un élève avec 30 codes d'anciennes évaluations ne déclenche plus 30 calculs à chaque essai.
 		// Les contrôles complets (ouverture, autorisation, SEB) restent faits après la correspondance, comme avant.
 		$open_cache = array();
 		$rows       = array_values( array_filter( $rows, static function ( $code ) use ( &$open_cache ) {
+			if ( 'active' !== (string) ( $code['status'] ?? 'active' ) ) {
+				return false;
+			}
 			$eid = (int) $code['evaluation_id'];
 			if ( ! isset( $open_cache[ $eid ] ) ) {
 				$evaluation         = self::get_evaluation( $eid );
@@ -504,8 +508,11 @@ trait LogiEval_Secure_Evaluations_Student_Session {
 			}
 
 			$evaluation = self::get_evaluation( (int) $code['evaluation_id'] );
-			if ( ! $evaluation || 'deleted' === (string) ( $evaluation['status'] ?? '' ) || ! self::evaluation_is_open( $evaluation ) || ! self::user_can_access_evaluation( $user_id, $evaluation ) ) {
-				return array( 'success' => false, 'message' => __( 'Évaluation indisponible ou non autorisée.', 'logieval-secure' ) );
+			if ( ! $evaluation || 'deleted' === (string) ( $evaluation['status'] ?? '' ) || ! self::evaluation_is_open( $evaluation ) ) {
+				return array( 'success' => false, 'code_ok' => true, 'message' => self::closed_evaluation_message( $evaluation ) );
+			}
+			if ( ! self::user_can_access_evaluation( $user_id, $evaluation ) ) {
+				return array( 'success' => false, 'code_ok' => true, 'message' => __( 'Votre code est correct, mais votre compte ne fait pas partie des élèves choisis pour cette évaluation. Prévenez votre enseignant.', 'logieval-secure' ) );
 			}
 
 			// Safe Exam Browser exigé : refus hors de SEB (ou avec une autre configuration), avant toute session.
@@ -564,7 +571,65 @@ trait LogiEval_Secure_Evaluations_Student_Session {
 		}
 
 		// Only the connected student's codes can grant access. Avoid a global password-hash scan.
-		return array( 'success' => false, 'message' => __( 'Code invalide ou non attribué à votre compte, ou évaluation pas ouverte en ce moment. Vérifiez le code et le compte connecté.', 'logieval-secure' ) );
+		return self::explain_code_refusal( $all_rows, $plain_code );
+	}
+
+	/**
+	 * LogiOne 1.56.54 : cause exacte d'un code refusé. On ne regarde que les codes de l'élève connecté, et on ne
+	 * vérifie (calcul coûteux) que ceux dont les 4 derniers caractères correspondent au code saisi.
+	 */
+	private static function explain_code_refusal( array $rows, string $plain_code ): array {
+		$account = trim( (string) wp_get_current_user()->display_name );
+		if ( '' === $plain_code ) {
+			return array( 'success' => false, 'message' => __( 'Saisissez votre code personnel.', 'logieval-secure' ) );
+		}
+		$has_active = false;
+		foreach ( $rows as $code ) {
+			$code_status = (string) ( $code['status'] ?? 'active' );
+			$has_active  = $has_active || 'revoked' !== $code_status;
+			if ( substr( $plain_code, -4 ) !== (string) ( $code['code_preview'] ?? '' ) || ! wp_check_password( $plain_code, $code['code_hash'] ) ) {
+				continue;
+			}
+			if ( in_array( $code_status, array( 'used', 'submitted_locked' ), true ) ) {
+				return array( 'success' => false, 'code_ok' => true, 'message' => __( 'Ce code a déjà été utilisé : votre évaluation est terminée. En cas d’erreur, prévenez votre enseignant.', 'logieval-secure' ) );
+			}
+			if ( 'revoked' === $code_status ) {
+				return array( 'success' => false, 'code_ok' => true, 'message' => __( 'Ce code a été désactivé : vous ne faites plus partie des élèves choisis pour cette évaluation. Prévenez votre enseignant.', 'logieval-secure' ) );
+			}
+			return array( 'success' => false, 'code_ok' => true, 'message' => self::closed_evaluation_message( self::get_evaluation( (int) $code['evaluation_id'] ) ) );
+		}
+		if ( ! $has_active ) {
+			/* translators: %s: nom du compte connecté */
+			return array( 'success' => false, 'message' => sprintf( __( 'Aucun code n’est attribué au compte connecté (%s). Vérifiez que vous êtes connecté avec votre propre compte.', 'logieval-secure' ), $account ) );
+		}
+		/* translators: %s: nom du compte connecté */
+		return array( 'success' => false, 'message' => sprintf( __( 'Ce code ne correspond à aucun code du compte connecté (%s). Vérifiez chaque caractère, puis que vous êtes connecté avec votre propre compte. Si votre enseignant a régénéré les codes, demandez-lui la nouvelle fiche.', 'logieval-secure' ), $account ) );
+	}
+
+	/** Le code est bon, mais l'évaluation ne peut pas commencer : pas encore ouverte, terminée, brouillon, supprimée. */
+	private static function closed_evaluation_message( ?array $evaluation ): string {
+		$status = (string) ( $evaluation['status'] ?? 'deleted' );
+		if ( 'deleted' === $status ) {
+			return __( 'Votre code est correct, mais cette évaluation a été supprimée. Prévenez votre enseignant.', 'logieval-secure' );
+		}
+		if ( 'draft' === $status ) {
+			return __( 'Votre code est correct, mais cette évaluation n’est pas encore publiée. Prévenez votre enseignant.', 'logieval-secure' );
+		}
+		if ( 'published' !== $status ) {
+			return __( 'Votre code est correct, mais cette évaluation est fermée. Prévenez votre enseignant.', 'logieval-secure' );
+		}
+		$now    = time();
+		$opens  = self::site_time_to_ts( (string) ( $evaluation['opens_at'] ?? '' ) );
+		$closes = self::site_time_to_ts( (string) ( $evaluation['closes_at'] ?? '' ) );
+		if ( $closes && $closes < $now ) {
+			/* translators: 1: date, 2: heure */
+			return sprintf( __( 'Votre code est correct, mais cette évaluation est fermée depuis le %1$s à %2$s. Prévenez votre enseignant.', 'logieval-secure' ), wp_date( 'd.m.Y', $closes ), wp_date( 'H:i', $closes ) );
+		}
+		if ( $opens > $now ) {
+			/* translators: 1: date, 2: heure, 3: heure actuelle */
+			return sprintf( __( 'Votre code est correct, mais l’évaluation n’est pas encore ouverte. Elle s’ouvrira le %1$s à %2$s (il est %3$s). Saisissez à nouveau votre code à ce moment-là.', 'logieval-secure' ), wp_date( 'd.m.Y', $opens ), wp_date( 'H:i', $opens ), wp_date( 'H:i', $now ) );
+		}
+		return __( 'Votre code est correct. L’évaluation vient de s’ouvrir : saisissez à nouveau votre code.', 'logieval-secure' );
 	}
 
 	public static function save_answer( array $attempt, int $question_id, $answer ): void {
