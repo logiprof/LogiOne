@@ -67,6 +67,10 @@ Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées
 
 - **LogiInfo : nouveau cours « Intelligence artificielle – Créer mon outil IA ».** 10 leçons de 45 minutes orientées pratique : chaque élève part d'un problème réel, choisit celui où l'IA peut l'aider, puis conçoit, teste et présente son propre outil, uniquement avec des outils gratuits. Dans **LogiInfo › Cours et fichiers**, nouvelle carte : installez `IA2026.zip`, puis « Créer le cours, ses modules et ses leçons » (en brouillon). Les dossiers des élèves (leçons 4, 8 et 10) arrivent dans les remises habituelles ; les étapes cochées sont dans **Progression des élèves**, onglet « IA ». Les prompts des leçons ont un bouton « Copier ».
 
+## Nouveautés 1.56.53
+
+- **LogiExam : codes en minuscules sur les fiches.** Les fiches « Code personnel d'évaluation » impriment le code en minuscules. Les nouveaux codes n'utilisent plus les caractères faciles à confondre (0 et o, 1, i et l). L'élève peut saisir son code en minuscules ou en majuscules : les deux sont acceptés, y compris pour les codes déjà distribués.
+
 ## Nouveautés 1.56.52
 
 - **LogiEval : « Ce qui n'a pas été observé » en première page.** Dans le PDF (impression) et le Word, la première page liste les critères qu'aucun enseignant n'a évalués (objectif entier ou sous-critères), avec les points retirés du maximum et le rappel qu'ils n'ont aucun effet sur la note. Rapport de classe : une ligne par élève concerné.

@@ -131,7 +131,7 @@ final class LogiEval_Secure_Shortcodes {
 					<p class="les-formative-jump"><a href="#les-formatif"><?php esc_html_e( 'Vous voulez vous entraîner ? Les tests formatifs (sans code, non notés) sont plus bas ↓', 'logieval-secure' ); ?></a></p>
 				</div>
 				<form class="les-access-card" data-les-start-form>
-					<label><?php esc_html_e( 'Code personnel', 'logieval-secure' ); ?><input name="code" autocomplete="one-time-code" inputmode="text" required placeholder="EXAM-1234"></label>
+					<label><?php esc_html_e( 'Code personnel', 'logieval-secure' ); ?><input name="code" autocomplete="one-time-code" inputmode="text" required placeholder="ex. abcd2345ef" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
 					<button type="submit"><?php esc_html_e( "Entrer dans l'évaluation", 'logieval-secure' ); ?></button>
 					<p class="les-message" data-les-message></p>
 				</form>

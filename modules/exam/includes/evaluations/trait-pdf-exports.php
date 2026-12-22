@@ -316,7 +316,7 @@ trait LogiEval_Secure_Evaluations_Pdf_Exports {	private static function codes_co
 			$row = $existing[ (int) $user_id ] ?? null;
 			if ( $row && 'revoked' === (string) $row['status'] ) {
 				// Élève de nouveau visé (classe remise) : nouveau code actif.
-				$plain = strtoupper( wp_generate_password( 10, false, false ) );
+				$plain = self::new_plain_code();
 				$wpdb->update( $t['codes'], array( 'code_hash' => wp_hash_password( $plain ), 'code_preview' => substr( $plain, -4 ), 'code_encrypted' => LogiEval_Secure_AI::encrypt( $plain ), 'status' => 'active', 'session_token' => null ), array( 'id' => (int) $row['id'] ) );
 				$created++;
 				continue;
@@ -324,7 +324,7 @@ trait LogiEval_Secure_Evaluations_Pdf_Exports {	private static function codes_co
 			if ( $row ) {
 				continue;
 			}
-			$plain = strtoupper( wp_generate_password( 10, false, false ) );
+			$plain = self::new_plain_code();
 			$wpdb->insert(
 				$t['codes'],
 				array(
@@ -361,6 +361,20 @@ trait LogiEval_Secure_Evaluations_Pdf_Exports {	private static function codes_co
 		return $codes;
 	}
 
+	/**
+	 * LogiOne 1.56.53 : code personnel de 10 caractères sans caractères ambigus (0/O, 1/I/L), car il est imprimé
+	 * en minuscules sur les fiches. Gardé en majuscules : la saisie de l'élève est mise en majuscules avant contrôle,
+	 * donc minuscules et majuscules marchent, comme pour les codes déjà distribués.
+	 */
+	private static function new_plain_code(): string {
+		$alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+		$code     = '';
+		for ( $i = 0; $i < 10; $i++ ) {
+			$code .= $alphabet[ random_int( 0, strlen( $alphabet ) - 1 ) ];
+		}
+		return $code;
+	}
+
 	public static function generate_codes( int $evaluation_id ): array {
 		global $wpdb;
 		$t          = LogiEval_Secure_Database::tables();
@@ -373,7 +387,7 @@ trait LogiEval_Secure_Evaluations_Pdf_Exports {	private static function codes_co
 		$user_ids = self::resolve_student_ids( $evaluation );
 		$codes    = array();
 		foreach ( $user_ids as $user_id ) {
-			$plain = strtoupper( wp_generate_password( 10, false, false ) );
+			$plain = self::new_plain_code();
 			$hash  = wp_hash_password( $plain );
 			$exists = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$t['codes']} WHERE evaluation_id=%d AND user_id=%d", $evaluation_id, $user_id ) );
 			if ( $exists ) {
@@ -1103,7 +1117,7 @@ trait LogiEval_Secure_Evaluations_Pdf_Exports {	private static function codes_co
 			$student_rows[] = array(
 				'name'  => self::student_full_name( $user_id ),
 				'group' => self::group_label_for_user( $evaluation, $user_id ),
-				'code'  => strtoupper( preg_replace( '/\s+/', '', (string) $code ) ),
+				'code'  => strtolower( preg_replace( '/\s+/', '', (string) $code ) ), // 1.56.53 : en minuscules sur la fiche
 			);
 		}
 		usort( $student_rows, static fn( $a, $b ) => strnatcasecmp( $a['name'], $b['name'] ) );
