@@ -63,6 +63,10 @@ Les droits sont enregistrés par identifiant de rôle. Ils ne sont jamais dédui
 
 Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées à chaque enseignant (listes, écrans, exports et requêtes directes). LogiExam garde sa règle actuelle : chaque enseignant gère ses propres évaluations.
 
+## Nouveautés 1.56.55
+
+- **LogiPlanning : export du planning complet.** Sur la page d'un planning, deux nouveaux boutons : « Programme PDF » ouvre un programme imprimable (une section par mois : date et jour, matière, modalité, horaire, enseignants et contenu des catégories avec le titre complet des modules, p. ex. « M101 Histoire de la logistique »), à enregistrer en PDF avec « Imprimer / PDF » ; « Excel » télécharge le tableau, qui contient maintenant aussi une colonne « Contenu (modules) ». Le programme est aussi disponible dans l'onglet « Export / Agenda », avec une période au choix.
+
 ## Nouveautés 1.56.54
 
 - **LogiExam : la vraie cause quand un code est refusé.** L'élève voit pourquoi il ne peut pas entrer : évaluation pas encore ouverte (avec la date et l'heure d'ouverture), déjà fermée, pas publiée ou supprimée, code déjà utilisé ou désactivé, code faux ou mauvais compte (le nom du compte connecté est affiché). Un code correct saisi trop tôt n'est plus compté comme une erreur : l'élève n'est plus bloqué par « Trop de tentatives ».

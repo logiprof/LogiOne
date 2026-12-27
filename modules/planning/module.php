@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class LogiOne_Planning {
-	const VERSION   = '1.2.7';
+	const VERSION   = '1.2.8';
 	const PAGE      = 'logiplanning-lms';
 	const SHORTCODE = 'logiplanning_lms';
 	const NONCE     = 'logiplanning_lms_nonce';
@@ -36,6 +36,7 @@ final class LogiOne_Planning {
 		add_action( 'admin_post_lplms_delete_message', array( __CLASS__, 'handle_delete_message' ) );
 		add_action( 'admin_post_lplms_export_ics', array( __CLASS__, 'handle_export_ics' ) );
 		add_action( 'admin_post_lplms_export_excel', array( __CLASS__, 'handle_export_excel' ) );
+		add_action( 'admin_post_lplms_export_program', array( __CLASS__, 'handle_export_program' ) );
 		add_action( 'admin_post_lplms_download_ics', array( __CLASS__, 'handle_public_export_ics' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'register_assets' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'register_assets' ) );
@@ -520,6 +521,9 @@ final class LogiOne_Planning {
 			<?php if ( $plan ) : ?>
 				<p class="lplms-days-summary"><?php echo esc_html( sprintf( _n( '%d journée', '%d journées', count( $days ), 'logiplanning-lms' ), count( $days ) ) . ' · ' . self::get_group_labels( self::get_plan_group_ids( $plan ) ) ); ?></p>
 				<a class="button" href="<?php echo esc_url( self::admin_url( 'import', array( 'plan_id' => $plan_id ) ) ); ?>"><?php esc_html_e( 'Importer un fichier', 'logiplanning-lms' ); ?></a>
+				<?php // LogiOne 1.56.55 : export du planning complet depuis la page du planning. ?>
+				<a class="button" target="_blank" href="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'lplms_export_program', 'plan_id' => $plan_id ), admin_url( 'admin-post.php' ) ), 'lplms_export_program' ) ); ?>"><?php esc_html_e( 'Programme PDF', 'logiplanning-lms' ); ?></a>
+				<a class="button" href="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'lplms_export_excel', 'plan_id' => $plan_id ), admin_url( 'admin-post.php' ) ), 'lplms_export_excel' ) ); ?>"><?php esc_html_e( 'Excel', 'logiplanning-lms' ); ?></a>
 			<?php endif; ?>
 		</div>
 
@@ -824,6 +828,16 @@ final class LogiOne_Planning {
 			<label><?php esc_html_e( 'Début', 'logiplanning-lms' ); ?><input type="date" name="start"></label>
 			<label><?php esc_html_e( 'Fin', 'logiplanning-lms' ); ?><input type="date" name="end"></label>
 			<?php submit_button( __( 'Exporter le tableau Excel', 'logiplanning-lms' ) ); ?>
+		</form>
+		<form method="get" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="lplms-panel" target="_blank">
+			<input type="hidden" name="action" value="lplms_export_program">
+			<?php wp_nonce_field( 'lplms_export_program' ); ?>
+			<h3><?php esc_html_e( 'Programme imprimable (PDF)', 'logiplanning-lms' ); ?></h3>
+			<p class="description"><?php esc_html_e( 'Toutes les journées de cours avec la matière, l’horaire, les enseignants et le contenu des catégories (modules). S’ouvre dans un nouvel onglet : « Imprimer / PDF » pour l’enregistrer.', 'logiplanning-lms' ); ?></p>
+			<label><?php esc_html_e( 'Plan', 'logiplanning-lms' ); ?><?php self::render_plan_select( 'plan_id', 0 ); ?></label>
+			<label><?php esc_html_e( 'Début', 'logiplanning-lms' ); ?><input type="date" name="start"></label>
+			<label><?php esc_html_e( 'Fin', 'logiplanning-lms' ); ?><input type="date" name="end"></label>
+			<?php submit_button( __( 'Ouvrir le programme', 'logiplanning-lms' ) ); ?>
 		</form>
 		<form method="get" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="lplms-panel">
 			<input type="hidden" name="action" value="lplms_export_ics">
@@ -1645,6 +1659,7 @@ final class LogiOne_Planning {
 						<th><?php echo esc_html__( 'Vacances', 'logiplanning-lms' ); ?></th>
 						<th><?php echo esc_html__( 'Catégories Sensei', 'logiplanning-lms' ); ?></th>
 						<th><?php echo esc_html__( 'Modules liés', 'logiplanning-lms' ); ?></th>
+						<th><?php echo esc_html__( 'Contenu (modules)', 'logiplanning-lms' ); ?></th>
 						<th><?php echo esc_html__( 'Message', 'logiplanning-lms' ); ?></th>
 					</tr>
 				</thead>
@@ -1669,6 +1684,7 @@ final class LogiOne_Planning {
 							<td><?php echo esc_html( $day->is_vacation ? __( 'Oui', 'logiplanning-lms' ) : __( 'Non', 'logiplanning-lms' ) ); ?></td>
 							<td><?php echo esc_html( $day->is_vacation ? '' : self::get_category_labels( $category_ids ) ); ?></td>
 							<td><?php echo esc_html( $day->is_vacation ? '' : implode( ', ', self::get_course_codes_for_categories( $category_ids ) ) ); ?></td>
+							<td><?php echo $day->is_vacation ? '' : implode( '<br style="mso-data-placement:same-cell">', array_map( 'esc_html', self::get_course_titles_for_categories( $category_ids ) ) ); // phpcs:ignore ?></td>
 							<td><?php echo esc_html( wp_strip_all_tags( self::get_day_message( $day, self::get_branch( $day->branch_id ) ) ) ); ?></td>
 						</tr>
 					<?php endforeach; ?>
@@ -2098,6 +2114,145 @@ final class LogiOne_Planning {
 			return array();
 		}
 		return get_posts( array( 'post_type' => 'course', 'post_status' => 'publish', 'posts_per_page' => -1, 'orderby' => 'title', 'order' => 'ASC', 'tax_query' => array( array( 'taxonomy' => 'course-category', 'field' => 'term_id', 'terms' => $category_ids ) ) ) );
+	}
+
+	/** LogiOne 1.56.55 : titres des modules des catégories (« M101 Histoire de la logistique »), triés par code. */
+	private static function get_course_titles_for_categories( $category_ids ) {
+		static $cache = array();
+		$key = implode( ',', array_map( 'absint', (array) $category_ids ) );
+		if ( isset( $cache[ $key ] ) ) {
+			return $cache[ $key ];
+		}
+		$titles = array();
+		foreach ( self::get_courses_for_categories( $category_ids ) as $course ) {
+			$title = trim( html_entity_decode( wp_strip_all_tags( get_the_title( $course ) ), ENT_QUOTES, 'UTF-8' ) );
+			if ( '' !== $title ) {
+				$titles[] = $title;
+			}
+		}
+		$titles = array_values( array_unique( $titles ) );
+		usort( $titles, 'strnatcasecmp' );
+		return $cache[ $key ] = $titles;
+	}
+
+	/** LogiOne 1.56.55 : programme imprimable du planning complet (impression ou PDF depuis le navigateur). */
+	public static function handle_export_program() {
+		if ( ! self::current_user_can_manage_plugin() || ! check_admin_referer( 'lplms_export_program' ) ) {
+			wp_die( esc_html__( 'Accès non autorisé.', 'logiplanning-lms' ) );
+		}
+		$plan_id = absint( $_GET['plan_id'] ?? 0 );
+		$plan    = self::get_plan( $plan_id );
+		if ( ! $plan ) {
+			self::redirect( 'export', 'error' );
+		}
+		$start = sanitize_text_field( wp_unslash( $_GET['start'] ?? '' ) );
+		$end   = sanitize_text_field( wp_unslash( $_GET['end'] ?? '' ) );
+		$days  = self::get_days( $plan_id, $start, $end );
+		$groups = self::get_group_labels( self::get_plan_group_ids( $plan ) );
+		$nb_course = 0;
+		$modules   = array();
+		foreach ( $days as $day ) {
+			if ( ! $day->is_vacation ) {
+				++$nb_course;
+				foreach ( self::get_course_titles_for_categories( self::decode_ids( $day->course_category_ids ) ) as $m ) {
+					$modules[ $m ] = true;
+				}
+			}
+		}
+		$first = $days ? reset( $days )->training_date : '';
+		$last  = $days ? end( $days )->training_date : '';
+		nocache_headers();
+		header( 'Content-Type: text/html; charset=utf-8' );
+		?><!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title><?php echo esc_html( $plan->title . ' – programme' ); ?></title>
+<style>
+	@page { size: A4 landscape; margin: 12mm 10mm; }
+	* { box-sizing: border-box; }
+	body { font-family: "Helvetica Neue", Arial, sans-serif; color: #1f2933; margin: 0; padding: 24px; font-size: 12px; background: #f4f5f2; }
+	.sheet { max-width: 1120px; margin: 0 auto; background: #fff; padding: 26px 30px; box-shadow: 0 2px 14px rgba(0,0,0,.08); }
+	.bar { display: flex; justify-content: flex-end; gap: 8px; max-width: 1120px; margin: 0 auto 12px; }
+	.bar button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; background: #313A45; color: #fff; }
+	header { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; border-bottom: 4px solid #F5C400; padding-bottom: 12px; margin-bottom: 14px; }
+	h1 { font-size: 22px; margin: 0 0 4px; color: #313A45; }
+	.sub { color: #5b6673; font-size: 12px; }
+	.stats { display: flex; gap: 10px; }
+	.stat { background: #313A45; color: #fff; border-radius: 8px; padding: 6px 12px; text-align: center; }
+	.stat b { display: block; font-size: 18px; color: #F5C400; }
+	h2 { font-size: 14px; color: #313A45; margin: 18px 0 6px; text-transform: capitalize; break-after: avoid; }
+	table { width: 100%; border-collapse: collapse; }
+	th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: #5b6673; border-bottom: 2px solid #313A45; padding: 5px 6px; }
+	td { border-bottom: 1px solid #e3e7e1; padding: 6px; vertical-align: top; }
+	tr { break-inside: avoid; }
+	td.date { white-space: nowrap; font-weight: 700; width: 110px; }
+	td.date small { display: block; font-weight: 400; color: #5b6673; }
+	td.branch { width: 170px; font-weight: 700; border-left: 5px solid var(--c, #b8c0cc); }
+	td.mod { width: 90px; } td.time { width: 90px; white-space: nowrap; } td.teach { width: 170px; }
+	.chip { display: inline-block; font-size: 10px; border-radius: 999px; padding: 1px 7px; background: #eef1ec; }
+	.chip.dist { background: #e0ecff; color: #1d4ed8; }
+	ul.mods { margin: 0; padding-left: 14px; } ul.mods li { margin: 0 0 2px; }
+	.none { color: #9aa3ad; font-style: italic; }
+	tr.vac td { background: repeating-linear-gradient(135deg, #fff, #fff 8px, #f4f5f2 8px, #f4f5f2 16px); color: #5b6673; font-weight: 700; }
+	tr.past td { color: #4b5563; }
+	footer { margin-top: 18px; font-size: 10px; color: #8a94a0; display: flex; justify-content: space-between; }
+	@media print { body { background: #fff; padding: 0; } .sheet { box-shadow: none; padding: 0; max-width: none; } .bar { display: none; } }
+</style></head><body>
+<div class="bar"><button type="button" onclick="window.print()"><?php esc_html_e( 'Imprimer / PDF', 'logiplanning-lms' ); ?></button></div>
+<div class="sheet">
+	<header>
+		<div>
+			<h1><?php echo esc_html( $plan->title ); ?></h1>
+			<div class="sub"><?php echo esc_html( $groups ); ?><?php echo $first ? ' · ' . esc_html( self::format_date( $first ) . ' – ' . self::format_date( $last ) ) : ''; ?></div>
+		</div>
+		<div class="stats">
+			<div class="stat"><b><?php echo (int) $nb_course; ?></b><?php esc_html_e( 'jours de cours', 'logiplanning-lms' ); ?></div>
+			<div class="stat"><b><?php echo count( $modules ); ?></b><?php esc_html_e( 'modules', 'logiplanning-lms' ); ?></div>
+		</div>
+	</header>
+	<?php
+	$month = '';
+	$today = current_time( 'Y-m-d' );
+	$open  = false;
+	foreach ( $days as $day ) :
+		$key = substr( (string) $day->training_date, 0, 7 );
+		if ( $key !== $month ) {
+			if ( $open ) {
+				echo '</tbody></table>';
+			}
+			$month = $key;
+			$open  = true;
+			echo '<h2>' . esc_html( date_i18n( 'F Y', strtotime( $day->training_date . ' 12:00:00' ) ) ) . '</h2>';
+			echo '<table><thead><tr><th>' . esc_html__( 'Date', 'logiplanning-lms' ) . '</th><th>' . esc_html__( 'Matière', 'logiplanning-lms' ) . '</th><th>' . esc_html__( 'Modalité', 'logiplanning-lms' ) . '</th><th>' . esc_html__( 'Horaire', 'logiplanning-lms' ) . '</th><th>' . esc_html__( 'Enseignant(s)', 'logiplanning-lms' ) . '</th><th>' . esc_html__( 'Contenu (modules)', 'logiplanning-lms' ) . '</th></tr></thead><tbody>';
+		}
+		$ts       = strtotime( $day->training_date . ' 12:00:00' );
+		$date_cell = '<td class="date">' . esc_html( date_i18n( 'd.m.Y', $ts ) ) . '<small>' . esc_html( date_i18n( 'l', $ts ) ) . '</small></td>';
+		if ( $day->is_vacation ) {
+			echo '<tr class="vac">' . $date_cell . '<td colspan="5">' . esc_html__( 'Vacances', 'logiplanning-lms' ) . ( $day->day_type ? ' · ' . esc_html( $day->day_type ) : '' ) . '</td></tr>'; // phpcs:ignore
+			continue;
+		}
+		$branch   = self::get_branch( $day->branch_id );
+		$color    = $branch && ! empty( $branch->color ) ? $branch->color : '#b8c0cc';
+		$teachers = array_filter( array_unique( array_map( 'trim', array_merge( array( (string) $day->teacher ), array_values( (array) self::decode_teacher_by_group( $day ) ) ) ) ) );
+		$titles   = self::get_course_titles_for_categories( self::decode_ids( $day->course_category_ids ) );
+		$dist     = 'distance' === $day->modality;
+		echo '<tr class="' . ( $day->training_date < $today ? 'past' : '' ) . '">' . $date_cell; // phpcs:ignore
+		echo '<td class="branch" style="--c:' . esc_attr( $color ) . '">' . esc_html( self::get_branch_name( $day->branch_id ) ) . ( $day->day_type ? '<br><span class="chip">' . esc_html( $day->day_type ) . '</span>' : '' ) . '</td>';
+		echo '<td class="mod"><span class="chip' . ( $dist ? ' dist' : '' ) . '">' . esc_html( self::format_modality( $day->modality ) ) . '</span></td>';
+		echo '<td class="time">' . esc_html( $day->schedule ) . '</td>';
+		echo '<td class="teach">' . ( $teachers ? implode( '<br>', array_map( 'esc_html', $teachers ) ) : '<span class="none">—</span>' ) . '</td>';
+		echo '<td>' . ( $titles ? '<ul class="mods"><li>' . implode( '</li><li>', array_map( 'esc_html', $titles ) ) . '</li></ul>' : '<span class="none">' . esc_html__( 'Aucun module lié', 'logiplanning-lms' ) . '</span>' ) . '</td></tr>';
+	endforeach;
+	if ( $open ) {
+		echo '</tbody></table>';
+	}
+	if ( ! $days ) {
+		echo '<p class="none">' . esc_html__( 'Aucune journée sur cette période.', 'logiplanning-lms' ) . '</p>';
+	}
+	?>
+	<footer><span>LogiPlanning · <?php echo esc_html( $plan->title ); ?></span><span><?php echo esc_html( sprintf( __( 'Édité le %s', 'logiplanning-lms' ), date_i18n( 'd.m.Y' ) ) ); ?></span></footer>
+</div>
+</body></html>
+		<?php
+		exit;
 	}
 
 	private static function get_course_codes_for_categories( $category_ids ) {
