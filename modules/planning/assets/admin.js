@@ -512,6 +512,17 @@
 				});
 			});
 			preview.innerHTML = codes.length ? escapeHtml(codes.join(', ')) : '<span>Aucun module lié</span>';
+			// LogiOne 1.56.54 : pastilles des catégories visibles dans la ligne de la journée.
+			var chips = scope.querySelector('[data-lplms-day-cats]');
+			if (chips) {
+				var names = [];
+				picker.querySelectorAll('input[type="checkbox"]:checked').forEach(function (input) {
+					names.push((input.parentNode.textContent || '').trim());
+				});
+				chips.innerHTML = '<span class="lplms-day-cats-label">Catégories :</span>' + (names.length
+					? names.map(function (n) { return '<span class="lplms-day-cat">' + escapeHtml(n) + '</span>'; }).join('')
+					: '<span class="lplms-day-cat is-none">aucune</span>');
+			}
 		}
 
 		document.querySelectorAll('[data-lplms-category-picker]').forEach(function (picker) {

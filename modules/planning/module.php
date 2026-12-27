@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class LogiOne_Planning {
-	const VERSION   = '1.2.6';
+	const VERSION   = '1.2.7';
 	const PAGE      = 'logiplanning-lms';
 	const SHORTCODE = 'logiplanning_lms';
 	const NONCE     = 'logiplanning_lms_nonce';
@@ -566,7 +566,7 @@ final class LogiOne_Planning {
 				$branch  = self::get_branch( $item->branch_id );
 				$color   = $branch && ! empty( $branch->color ) ? $branch->color : '#b8c0cc';
 				$state   = $item->training_date < $today ? ' is-past' : ( $item->training_date === $today ? ' is-today' : '' );
-				$extras  = array_filter( array( $item->day_type, $category_ids ? sprintf( _n( '%d catégorie', '%d catégories', count( $category_ids ), 'logiplanning-lms' ), count( $category_ids ) ) : '', $item->message_id ? __( 'message', 'logiplanning-lms' ) : '', trim( wp_strip_all_tags( (string) $item->custom_message ) ) !== '' ? __( 'message personnalisé', 'logiplanning-lms' ) : '' ) );
+				$extras  = array_filter( array( $item->day_type, $item->message_id ? __( 'message', 'logiplanning-lms' ) : '', trim( wp_strip_all_tags( (string) $item->custom_message ) ) !== '' ? __( 'message personnalisé', 'logiplanning-lms' ) : '' ) );
 				?>
 				<div class="lplms-day-row<?php echo esc_attr( $state . ( $item->is_vacation ? ' is-vacation' : '' ) ); ?>" data-lplms-day-row style="--branch: <?php echo esc_attr( $color ); ?>">
 					<div class="lplms-day-main">
@@ -581,6 +581,26 @@ final class LogiOne_Planning {
 							<a class="button-link" href="<?php echo esc_url( self::admin_url( 'days', array( 'plan_id' => $plan_id, 'day_id' => $id ) ) . '#lplms-day-form' ); ?>"><?php esc_html_e( 'Modifier', 'logiplanning-lms' ); ?></a>
 							<a class="button-link lplms-delete" href="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'lplms_delete_day', 'id' => $id, 'plan_id' => $plan_id ), admin_url( 'admin-post.php' ) ), 'lplms_delete_day_' . $id ) ); ?>" onclick="return confirm('<?php echo esc_js( __( 'Supprimer cette journée ?', 'logiplanning-lms' ) ); ?>');"><?php esc_html_e( 'Supprimer', 'logiplanning-lms' ); ?></a>
 						</div>
+					</div>
+					<?php // LogiOne 1.56.54 : catégories de la journée visibles sans ouvrir « Plus ». ?>
+					<div class="lplms-day-cats" data-lplms-vacation-field data-lplms-day-cats>
+						<span class="lplms-day-cats-label"><?php esc_html_e( 'Catégories :', 'logiplanning-lms' ); ?></span>
+						<?php
+						$cat_names = array();
+						foreach ( $category_ids as $cat_id ) {
+							$term = get_term( $cat_id, 'course-category' );
+							if ( $term && ! is_wp_error( $term ) ) {
+								$cat_names[] = $term->name;
+							}
+						}
+						if ( $cat_names ) {
+							foreach ( $cat_names as $cat_name ) {
+								echo '<span class="lplms-day-cat">' . esc_html( $cat_name ) . '</span>';
+							}
+						} else {
+							echo '<span class="lplms-day-cat is-none">' . esc_html__( 'aucune', 'logiplanning-lms' ) . '</span>';
+						}
+						?>
 					</div>
 					<details class="lplms-day-more">
 						<summary><?php esc_html_e( 'Plus', 'logiplanning-lms' ); ?><?php echo $extras ? ' <span>· ' . esc_html( implode( ' · ', $extras ) ) . '</span>' : ''; ?></summary>

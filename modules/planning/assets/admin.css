@@ -340,3 +340,10 @@
 .lplms-admin .lplms-day-main .lplms-group-specific-fields > label input { font-size: 14px; line-height: 2; }
 .lplms-admin .lplms-day-main input:not([type=checkbox]), .lplms-admin .lplms-day-main select { min-height: 30px; margin: 0; }
 @media (max-width: 1100px) { .lplms-admin .lplms-day-main .lplms-group-specific-fields > label { font-size: 12px; line-height: 1.4; display: grid; gap: 2px; } }
+
+/* LogiOne 1.56.54 : catégories de la journée visibles dans la liste */
+.lplms-day-cats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+.lplms-day-cats-label { font-size: 12px; font-weight: 600; color: #50575e; }
+.lplms-day-cat { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.5; background: color-mix(in srgb, var(--branch, #2271b1) 16%, #fff); color: #1d2327; border: 1px solid color-mix(in srgb, var(--branch, #2271b1) 45%, #fff); }
+.lplms-day-cat.is-none { background: #f6f7f7; border-color: #dcdcde; color: #8c8f94; font-weight: 400; font-style: italic; }
+.lplms-day-row.is-vacation .lplms-day-cats { display: none; }

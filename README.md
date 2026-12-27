@@ -67,6 +67,10 @@ Le périmètre « Classes affectées » limite LogiNotes aux classes attribuées
 
 - **LogiExam : la vraie cause quand un code est refusé.** L'élève voit pourquoi il ne peut pas entrer : évaluation pas encore ouverte (avec la date et l'heure d'ouverture), déjà fermée, pas publiée ou supprimée, code déjà utilisé ou désactivé, code faux ou mauvais compte (le nom du compte connecté est affiché). Un code correct saisi trop tôt n'est plus compté comme une erreur : l'élève n'est plus bloqué par « Trop de tentatives ».
 
+## Nouveautés 1.56.54
+
+- **LogiPlanning : catégories visibles sur chaque journée.** Dans un planning, chaque journée affiche directement ses catégories de cours Sensei sous forme de pastilles (aux couleurs de la branche), sans ouvrir « Plus ». « aucune » s'affiche quand la journée n'en a pas. Les pastilles se mettent à jour dès que tu coches ou décoches une catégorie.
+
 ## Nouveautés 1.56.53
 
 - **LogiInfo : nouveau cours « Intelligence artificielle – Créer mon outil IA ».** 10 leçons de 45 minutes orientées pratique : chaque élève part d'un problème réel, choisit celui où l'IA peut l'aider, puis conçoit, teste et présente son propre outil, uniquement avec des outils gratuits. Dans **LogiInfo › Cours et fichiers**, nouvelle carte : installez `IA2026.zip`, puis « Créer le cours, ses modules et ses leçons » (en brouillon). Les dossiers des élèves (leçons 4, 8 et 10) arrivent dans les remises habituelles ; les étapes cochées sont dans **Progression des élèves**, onglet « IA ». Les prompts des leçons ont un bouton « Copier ».
